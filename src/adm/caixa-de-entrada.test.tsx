@@ -56,7 +56,7 @@ function servidor(
       return json({ ok: true });
     }
     if (endereco === '/api/caixa-de-entrada/atualizar') {
-      if (corpo.id === 'sem-copia') return json({ erro: 'Este item não está mais na sua loja. Para ter a versão do Festa salva, copie de novo em "Models Festa Salva".' }, 400);
+      if (corpo.id === 'sem-copia') return json({ erro: 'Este item não está mais na sua loja. Para ter a versão do Festa salva, copie de novo em "Modelos festa salva".' }, 400);
       atualizados.add(corpo.id);
       lidas.add(corpo.id);
       return json({ ok: true });
@@ -82,7 +82,7 @@ function servidor(
         sistema: [{ id: 'n1', data: '2026-11-07', titulo: 'Central de novidades na caixa de entrada', texto: 'Texto da novidade.' }],
       });
     if (endereco.startsWith('/api/plataforma/destinatarios')) {
-      if (inicio.foraDosModelos) return json({ erro: 'Este produto não está em "Models Festa Salva": está fora da vitrine ou sem receita.' }, 400);
+      if (inicio.foraDosModelos) return json({ erro: 'Este produto não está em "Modelos festa salva": está fora da vitrine ou sem receita.' }, 400);
       // a entrada e2 já foi para o Buffet Um (proposta 10a)
       const jaFoi = endereco.includes('origem=registro&id=e2');
       return json({ buffets: [{ id: 'b1', nome: 'Buffet Um', ...(jaFoi && { jaRecebeu: true }) }, { id: 'b2', nome: 'Buffet Dois' }] });
@@ -331,7 +331,7 @@ describe('a central de avisos nas telas', () => {
 
     const n1 = (await screen.findByRole('button', { name: /Novidade n1/ })).closest('li')!;
     await u.click(within(n1).getByRole('button', { name: /Novidade n1/ }));
-    expect(await within(n1).findByRole('link', { name: 'Ver em Models Festa Salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
+    expect(await within(n1).findByRole('link', { name: 'Ver em Modelos festa salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
     expect(within(n1).queryByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeNull();
     // abrir ao clicar (11/11/2026): o produto do aviso, inteiro e só para ler
     await u.click(within(n1).getByRole('button', { name: 'Ver produto' }));
@@ -354,7 +354,7 @@ describe('a central de avisos nas telas', () => {
     expect(await within(s1).findByText('Só o texto.')).toBeInTheDocument();
     expect(within(s1).queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
     expect(within(s1).queryByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeNull();
-    expect(within(s1).queryByRole('link', { name: 'Ver em Models Festa Salva' })).toBeNull();
+    expect(within(s1).queryByRole('link', { name: 'Ver em Modelos festa salva' })).toBeNull();
   });
 
   it('no Regra 3, o ADM que não é da plataforma: sem a aba "Novidades do Regra 3"', async () => {

@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { ESTILO, JanelaDoProduto } from './janela-do-produto';
 
 /**
- * Abrir um produto ou uma receita de Models Festa Salva (pedido da dona de 11/11/2026: "abrir produtos e receitas ao
+ * Abrir um produto ou uma receita de Modelos festa salva (pedido da dona de 11/11/2026: "abrir produtos e receitas ao
  * clicar", com a informação inteira). O que a loja já tem abre a cópia dela, como em Produtos e Receitas (a janela do
  * produto, com a edição de sempre, e a página da receita); no próprio Regra 3, o item é dele. O que a loja ainda não
  * copiou abre a janela só de leitura do Festa salva (`JanelaDoModelo`), com "Copiar para a minha loja". Cada item é lido

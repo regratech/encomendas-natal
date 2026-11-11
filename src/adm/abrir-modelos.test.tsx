@@ -1,5 +1,5 @@
 /**
- * Abrir produtos e receitas ao clicar (pedido da dona de 11/11/2026) em Models Festa Salva e na caixa de entrada: o que a
+ * Abrir produtos e receitas ao clicar (pedido da dona de 11/11/2026) em Modelos festa salva e na caixa de entrada: o que a
  * loja já tem abre a cópia dela (a janela do produto, com a edição de sempre; a página da receita); o que ela ainda não
  * copiou abre a janela só de leitura do Festa salva, inteira, com "Copiar para a minha loja". Cada item com os próprios dados.
  */
@@ -79,7 +79,7 @@ function servidor() {
 
 const painel = () => within(screen.getByRole('tabpanel'));
 
-describe('Models Festa Salva: abrir ao clicar', () => {
+describe('Modelos festa salva: abrir ao clicar', () => {
   let s: ReturnType<typeof servidor>;
   beforeEach(() => {
     s = servidor();

@@ -1,5 +1,5 @@
 /**
- * As respostas de mentira de `/api/nossos-modelos*` para a prévia local de Models Festa Salva (11/11/2026): a lista (os
+ * As respostas de mentira de `/api/nossos-modelos*` para a prévia local de Modelos festa salva (11/11/2026): a lista (os
  * produtos e as receitas do exemplo, alguns já na loja), a janela só de leitura de um produto e de uma receita (com as
  * fotos de exemplo de `src/previa/amostras/`) e copiar. Só na prévia: nada é gravado e nada vai para o build.
  */

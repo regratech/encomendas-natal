@@ -1,5 +1,5 @@
 /**
- * "Models Festa Salva" (desenho de 09/11/2026), de ponta a ponta na memória: a lista do catálogo do Regra 3 (produtos com a
+ * "Modelos festa salva" (desenho de 09/11/2026), de ponta a ponta na memória: a lista do catálogo do Regra 3 (produtos com a
  * marca do Natal, receitas) com o que o buffet já copiou, a cópia de receitas (só a receita e os insumos dela), a marca
  * do Natal (só o administrador do Regra 3 muda) e a regra dura: nenhum produto entra sem a receita dele.
  */

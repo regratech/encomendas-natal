@@ -63,7 +63,7 @@ async function montar() {
   return { dona, adm, em };
 }
 
-describe('Models Festa Salva: ver o produto e a receita antes de copiar', () => {
+describe('Modelos festa salva: ver o produto e a receita antes de copiar', () => {
   it('o produto oferecido vem inteiro (cadastro, preço de venda, fotos, vídeos e a receita com ingredientes e modo de preparo), sem custo', async () => {
     const { adm } = await montar();
     const r = await adm.buscar(`/api/nossos-modelos/produtos/${encodeURIComponent(P1.id)}`);

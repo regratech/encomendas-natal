@@ -57,7 +57,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
     vi.spyOn(permissoes, 'podeAcessar').mockImplementation((_perfil, area) => !semAcesso.includes(area));
 
     expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cardápio', 'Relatório', 'Configurações']);
-    expect(menuDoPerfil('adm')[2].itens?.map((i) => i.nome)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Models Festa Salva']);
+    expect(menuDoPerfil('adm')[2].itens?.map((i) => i.nome)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Modelos festa salva']);
     expect(menuDoPerfil('adm')[0].itens?.map((i) => i.nome)).toEqual(['Entregas']);
 
     const { unmount } = await abrirNoAdm('/adm/insumos');

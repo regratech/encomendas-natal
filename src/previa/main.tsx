@@ -58,7 +58,7 @@ async function montarApp(busca: URLSearchParams) {
     }),
   );
   const repositorios = criarRepositoriosLocais(guardado);
-  // Models Festa Salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
+  // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3') await modelosDeMentira(repositorios, previa === 'modelos-regra3');
   // o administrador entrado (a vitrine do Regra 3 só abre para ele), menos na página de entrar
   try {
@@ -96,7 +96,7 @@ function clicarQuandoAparecer(texto: string | null) {
       botao.click();
     }
   }, 200);
-  setTimeout(() => clearInterval(vigia), 15000);
+  setTimeout(() => clearInterval(vigia), 120000);
 }
 
 const busca = new URLSearchParams(window.location.search);

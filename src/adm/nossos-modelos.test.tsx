@@ -1,5 +1,5 @@
 /**
- * "Models Festa Salva" nas telas (desenho de 09/11/2026): o item do menu logo acima de Relatório, as abas Produtos, Receitas e
+ * "Modelos festa salva" nas telas (desenho de 09/11/2026): o item do menu logo acima de Relatório, as abas Produtos, Receitas e
  * Eventos (Natal) com as caixinhas, "Já está na sua loja", copiar (produtos com a receita pelas rotas de "Produtos
  * Festa salva"; receitas sozinhas), excluir o copiado com o aviso de sempre, e no Regra 3 só a marca do Natal.
  */
@@ -99,15 +99,15 @@ describe('Nossos modelos nas telas', () => {
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
     await u.click(menu.getByRole('button', { name: 'Cardápio' }));
     const links = menu.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(links.indexOf('Produtos'), links.indexOf('Produtos') + 5)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Models Festa Salva', 'Relatório']);
-    expect(menu.getByRole('link', { name: 'Models Festa Salva' })).toHaveAttribute('href', '/adm/nossos-modelos');
+    expect(links.slice(links.indexOf('Produtos'), links.indexOf('Produtos') + 5)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Modelos festa salva', 'Relatório']);
+    expect(menu.getByRole('link', { name: 'Modelos festa salva' })).toHaveAttribute('href', '/adm/nossos-modelos');
   });
 
   it('Produtos: "Já está na sua loja", copia os marcados que faltam e exclui o copiado com o aviso', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
-    expect(await screen.findByRole('heading', { name: 'Models Festa Salva', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Modelos festa salva', level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Produtos', 'Receitas', 'Eventos']);
     await painel().findByText(/Torta de frango/);
     expect(within(linhaDa('Torta de frango')).getByText('Já está na sua loja')).toBeInTheDocument();

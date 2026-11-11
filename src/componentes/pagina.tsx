@@ -2,7 +2,7 @@ import { AlertTriangle, Info, Loader2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** `icone`: o ícone ao lado do título (o mesmo do menu, como em Models Festa Salva). */
+/** `icone`: o ícone ao lado do título (o mesmo do menu, como em Modelos festa salva). */
 export function Cabecalho({ titulo, texto, acao, icone: Icone }: { titulo: string; texto?: ReactNode; acao?: ReactNode; icone?: LucideIcon }) {
   return (
     <div className="mb-6 mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

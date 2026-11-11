@@ -104,7 +104,7 @@ describe('"Produtos Festa salva" nas telas', () => {
     montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
     const painel = await abrirAba(u, 'Produtos Festa salva');
-    expect(within(painel).getByRole('link', { name: 'Ver em Models Festa Salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
+    expect(within(painel).getByRole('link', { name: 'Ver em Modelos festa salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
     // a cópia, com a busca, a seleção e o resto da linha de sempre; o painel de importar saiu
     const linha = within(painel).getByText(/Torta mousse de alho poró/i).closest('li')!;
     expect(within(linha).getByLabelText(`${copia.nome}: disponibilidade`)).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('"Produtos Festa salva" nas telas', () => {
     await screen.findAllByRole('tab');
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Minhas receitas', 'Receitas Festa salva']);
     const painel = await abrirAba(u, 'Receitas Festa salva');
-    expect(within(painel).getByRole('link', { name: 'Ver em Models Festa Salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=receitas');
+    expect(within(painel).getByRole('link', { name: 'Ver em Modelos festa salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=receitas');
     expect(within(painel).getAllByRole('link', { name: /preparo|ingrediente/ })).toHaveLength(1);
     expect(within(painel).getByRole('link', { name: new RegExp(receitas[0].titulo, 'i') })).toHaveAttribute('href', `/adm/receitas/${receitas[0].id}`);
     expect(within(painel).getByLabelText(`Selecionar ${receitas[0].titulo}`)).toBeInTheDocument();

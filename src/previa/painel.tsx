@@ -41,7 +41,7 @@ const LOGOS = [
   { id: 'alto', nome: 'Logo alto' },
 ];
 
-/** Models Festa Salva (11/11/2026): o menu e a página com o nome e o ícone novos, e as janelas só de leitura (um produto e uma receita que a loja ainda não copiou). */
+/** Modelos festa salva (11/11/2026): o menu e a página com o nome e o ícone novos, e as janelas só de leitura (um produto e uma receita que a loja ainda não copiou). */
 const MODELOS = '/adm/nossos-modelos?previa=modelos';
 const clicar = (nome: string) => '&clicar=' + encodeURIComponent(emFrase(nome));
 const PRODUTO_DE_EXEMPLO = PRODUTOS_DA_PLANILHA[1].nome;
