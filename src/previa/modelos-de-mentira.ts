@@ -3,6 +3,7 @@
  * produtos e as receitas do exemplo, alguns já na loja), a janela só de leitura de um produto e de uma receita (com as
  * fotos de exemplo de `src/previa/amostras/`) e copiar. Só na prévia: nada é gravado e nada vai para o build.
  */
+import type { EventoDosModelosNaTela } from '@/dados/nossos-modelos';
 import type { Repositorios } from '@/dados/repositorios';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Receita } from '@/dominio/produtos';
@@ -42,6 +43,13 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
   const receitas = await repos.receitas.listar();
   // a cada quatro produtos e a cada três receitas, um já está na loja (os outros abrem a janela só de leitura)
   const naLoja = new Set<string>([...produtos.filter((_, i) => i % 4 === 0).map((p) => p.id), ...receitas.filter((_, i) => i % 3 === 0).map((r) => r.id)]);
+  // os eventos de exemplo (11/11/2026): o Natal com quase todos, a Páscoa com datas e descrição e um sem nada
+  const ids = produtos.map((p) => p.id);
+  const eventos: EventoDosModelosNaTela[] = [
+    { id: 'natal', nome: 'Natal', produtos: ids.slice(0, Math.max(1, ids.length - 2)) },
+    { id: 'pascoa', nome: 'Páscoa', inicio: '2027-03-20', fim: '2027-03-28', descricao: 'Colombas, ovos recheados e tortas para o almoço de domingo.', produtos: ids.slice(0, 3) },
+    { id: 'maes', nome: 'Dia das mães', inicio: '2027-05-01', produtos: [] },
+  ];
   const original = globalThis.fetch.bind(globalThis);
   globalThis.fetch = async (entrada: RequestInfo | URL, opcoes: RequestInit = {}) => {
     const endereco = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.pathname + entrada.search : entrada.url;
@@ -53,6 +61,7 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
         regra3,
         produtos: produtos.map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: true, noBuffet: !regra3 && naLoja.has(p.id) })),
         receitas: receitas.map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria || 'Sem categoria', noBuffet: !regra3 && naLoja.has(r.id), ...(regra3 && { oferecida: true }) })),
+        eventos,
       });
     const doProduto = /^\/api\/nossos-modelos\/produtos\/([^/]+)$/.exec(caminho);
     if (doProduto) {
@@ -83,6 +92,24 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
     if (caminho === '/api/produtos-festasalva/importar' || caminho === '/api/nossos-modelos/receitas/copiar') {
       (corpo.ids as string[]).forEach((id) => naLoja.add(id));
       return json({ ok: true });
+    }
+    // os eventos (11/11/2026): criar, mudar, excluir e pôr ou tirar itens, só na memória
+    if (caminho === '/api/nossos-modelos/eventos') {
+      const novo = { id: globalThis.crypto.randomUUID(), ...corpo, produtos: [] };
+      eventos.push(novo);
+      return json({ evento: novo });
+    }
+    const doEvento = /^\/api\/nossos-modelos\/eventos\/([^/]+)(?:\/(excluir|itens))?$/.exec(caminho);
+    if (doEvento) {
+      const i = eventos.findIndex((e) => e.id === decodeURIComponent(doEvento[1]));
+      if (i < 0) return json({ erro: 'Este evento não existe mais. Atualize a página.' }, 400);
+      const e = eventos[i];
+      if (doEvento[2] === 'excluir') eventos.splice(i, 1);
+      else if (doEvento[2] === 'itens') {
+        const ids = corpo.ids as string[];
+        eventos[i] = { ...e, produtos: corpo.dentro ? [...e.produtos, ...ids.filter((x) => !e.produtos.includes(x))] : e.produtos.filter((x) => !ids.includes(x)) };
+      } else eventos[i] = { ...corpo, id: e.id, produtos: e.produtos };
+      return json({ ok: true, evento: eventos[i] });
     }
     return json({ erro: 'Endereço não encontrado' }, 404);
   };

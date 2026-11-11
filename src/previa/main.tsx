@@ -17,6 +17,7 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
 import { aplicarTemaGuardado } from '@/lib/tema';
 import '@/index.css';
+import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
 
@@ -44,8 +45,17 @@ const BANNERS: Record<string, BannerDaVitrine> = {
 
 async function montarApp(busca: URLSearchParams) {
   // o acesso guardado no navegador, como nos testes de tela (só nesta prévia, nunca nas telas publicadas)
-  registrarAcessoLocal(criarAcessoLocal);
   const previa = busca.get('previa') ?? '';
+  // os anexos dos avisos (11/11/2026): no Regra 3, a administradora da plataforma (o "Novo aviso" aparece)
+  registrarAcessoLocal(
+    previa === 'avisos-regra3'
+      ? (repos) => {
+          const local = criarAcessoLocal(repos);
+          return { ...local, estado: async (caminho?: string) => ({ ...(await local.estado(caminho)), outrosBuffets: true }) };
+        }
+      : criarAcessoLocal,
+  );
+  if (previa === 'avisos' || previa === 'avisos-regra3') avisosDeMentira(previa === 'avisos-regra3');
   const guardado = memoria();
   const logo = busca.get('logo');
   guardado.setItem(
@@ -90,7 +100,9 @@ async function montarApp(busca: URLSearchParams) {
 function clicarQuandoAparecer(texto: string | null) {
   if (!texto) return;
   const vigia = setInterval(() => {
-    const botao = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+    // o texto exato ou, sem ele, o botão que tem o texto (o aviso da caixa: o título junto da data)
+    const botoes = [...document.querySelectorAll('button')];
+    const botao = botoes.find((b) => b.textContent?.trim() === texto) ?? botoes.find((b) => b.textContent?.includes(texto));
     if (botao) {
       clearInterval(vigia);
       botao.click();
