@@ -14,6 +14,21 @@
  *  - o "Conectar Conta Google" saiu (pedido da dona de 16/10/2026): o Google aparece só na página de entrar, para os
  *    clientes novos; quem já tem conta entra com a senha;
  *  - cancelar no Google, erro, cookie vencido ou de outro navegador: volta para a página de entrar com o aviso.
+ *
+ * TODAS AS LOJAS (11/11/2026, pedido da dona). O mesmo e-mail em duas lojas são duas contas sem ligação nenhuma (F1).
+ * No Regra 3 o e-mail do Auth é o e-mail de verdade e o Google é a própria conta (como acima). Nas outras lojas a conta
+ * do Auth tem o e-mail interno da loja, que o Google nunca alcança: lá o Google SÓ PROVA O E-MAIL. O usuário do Supabase
+ * que o Google abriu (um novo, ou a conta do Regra 3 do mesmo e-mail, ligada sozinha pelo Supabase) nunca abre nada na
+ * loja: a sessão dele acaba na hora, a ligação automática é desfeita e o usuário que nasceu só para isso é apagado. Com
+ * o e-mail que o Google CONFIRMOU (`email_verified` da identidade Google, gravado pelo próprio Supabase):
+ *  - a conta de cliente desta loja com esse e-mail: entra nela (a sessão é aberta pelo servidor, `entrarPeloServidor`);
+ *  - nenhuma conta nesta loja: confirma o nome e o telefone (`/completar-cadastro`) e a conta de cliente nasce NESTA
+ *    loja (sem senha; a pessoa cria uma pelo "Esqueci minha senha" se quiser);
+ *  - o e-mail da equipe ou do administrador desta loja: recusado (entra com a senha);
+ *  - o Google não confirmou o e-mail: recusado.
+ * A regra da conta que já existe (11/11/2026): o cliente que tem conta com senha numa loja e entra pelo Google com o
+ * mesmo e-mail, confirmado pelo Google, entra na conta DELA, só naquela loja. Vale também no Regra 3 (e a ligação fica
+ * marcada, `google_conectado`). A equipe e o administrador continuam nunca entrando pelo Google sem a ligação antiga.
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context, Hono } from 'hono';
@@ -26,13 +41,24 @@ import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
 import { MENSAGEM_SEM_PERMISSAO } from './app';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
 import type { Execucao } from './fonte-de-dados';
-import { ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import {
+  ErroDeAutenticacao,
+  identidadeDasDeclaracoes,
+  normalizarEmail,
+  parDoPkce,
+  pareceEmail,
+  type Declaracoes,
+  type ServicoDeAutenticacao,
+  type SessaoDoSupabase,
+  type UsuarioDoSupabase,
+} from './autenticacao';
 import { buffetDoPedido, REGRA_3 } from './buffets';
-import type { MembrosDosBuffets } from './membros';
+import { ehEmailInterno, identidadeDoEmail, identidadeNoBuffet, type MembrosDosBuffets } from './membros';
 import { caminhoDosCookies, enderecoDaLoja, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google ainda não está disponível.';
 export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O tempo para concluir acabou. Entre pelo Google de novo.';
+const MENSAGEM_JA_TEM_CONTA = 'Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.';
 
 const COOKIE_DO_FLUXO = 'encomendas_google';
 const COOKIE_PENDENTE = 'encomendas_google_pendente';
@@ -66,6 +92,22 @@ interface Pendente {
   /** O buffet do endereço (F1). */
   f?: string;
 }
+/**
+ * A conta nova pelo Google esperando a confirmação numa loja que NÃO é o Regra 3 (11/11/2026): só o e-mail que o Google
+ * provou (já sem sessão nenhuma do Supabase) e o nome que ele mandou, assinados pelo servidor e só desta loja.
+ */
+interface PendenteDaLoja {
+  /** Marca deste tipo (nunca confundido com o pendente do Regra 3). */
+  k: 'prova';
+  /** O e-mail confirmado pelo Google. */
+  e: string;
+  /** O nome que o Google mandou (só para preencher). */
+  n: string;
+  r: string;
+  x: number;
+  /** O buffet do endereço que começou. */
+  f: string;
+}
 
 export interface DependenciasDoGoogle {
   autenticacao: ServicoDeAutenticacao;
@@ -75,7 +117,7 @@ export interface DependenciasDoGoogle {
   agora: () => number;
   /** Abre a sessão pelo papel da participação no buffet (o mesmo de entrar com a senha). */
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
-  /** As participações nos buffets (F1): a conta nova pelo Google ganha a dela, no Regra 3. */
+  /** As participações nos buffets (F1): a conta nova pelo Google ganha a dela, na loja onde nasceu. */
   membros: MembrosDosBuffets;
   /** A vitrine do Regra 3 fechada (só para os administradores): a conta nova pelo Google é recusada. */
   fechadoAosClientes(c: Context): boolean;
@@ -89,23 +131,21 @@ export interface DependenciasDoGoogle {
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 
 /**
- * Vários buffets (F1): entrar com Google é SÓ do Regra 3 (lá o e-mail do Auth é o e-mail de verdade, e o Google liga a
- * conta pelo e-mail; nos outros buffets a conta do Auth tem o e-mail interno). Nos outros endereços o botão some
- * (`oculto`) e todas as rotas do Google recusam no servidor. Os cookies assinados do fluxo levam o buffet do endereço
- * que começou e a volta confere que é o mesmo.
+ * Entrar com Google em TODAS as lojas (11/11/2026; de 27/10 até aqui só no Regra 3). Os cookies assinados do fluxo levam
+ * o buffet do endereço que começou e a volta confere que é o mesmo. Na raiz do endereço principal (o entrar geral dos
+ * administradores) o Google não existe: o botão some (`oculto`) e as rotas recusam.
  */
 export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   const { autenticacao, sessoes, agora } = d;
 
-  // antes de todas as rotas do Google: fora do Regra 3, recusado (a pergunta "está disponível?" responde que não, oculto)
+  // a raiz do endereço principal (só administradores, sem loja de cliente): sem Google
   app.use('/api/sessao/google/*', async (c, next) => {
-    if (buffetDoPedido(c).id === REGRA_3) return next();
+    if (!c.get('raiz')) return next();
     if (c.req.path.replace(/\/+$/, '') === CAMINHO_DO_GOOGLE && c.req.method === 'GET') return c.json({ disponivel: false, oculto: true });
-    if (c.req.path === `${CAMINHO_DO_GOOGLE}/retorno`) return c.redirect(paraEntrar(c, 'indisponivel'), 302);
     return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 403);
   });
   app.use(CAMINHO_DO_GOOGLE, async (c, next) => {
-    if (buffetDoPedido(c).id === REGRA_3) return next();
+    if (!c.get('raiz')) return next();
     return c.json({ disponivel: false, oculto: true });
   });
   // a chave que assina os cookies do Google: a do ambiente, ou nova a cada vez que o servidor liga (um fluxo dura minutos)
@@ -197,6 +237,124 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     }
   }
 
+  /** A ligação que o Supabase fez sozinho, pelo e-mail, sai (a conta fica como era). */
+  const desfazerLigacaoAutomatica = (sessao: SessaoDoSupabase) =>
+    autenticacao.google.desligar(sessao.tokenDeAcesso).catch((e: unknown) => console.error('Google: ligação automática não desfeita.', e instanceof Error ? e.message : e));
+
+  /** O e-mail que o Google confirmou para este usuário (a identidade Google gravada pelo Supabase); sem ela, nada. */
+  async function provaDoGoogle(usuarioId: string): Promise<{ usuario: UsuarioDoSupabase; email: string; nome: string } | undefined> {
+    const usuario = await autenticacao.admin.obter(usuarioId).catch(() => undefined);
+    const google = usuario?.google;
+    if (!usuario || !google?.verificado) return undefined;
+    const email = normalizarEmail(google.email);
+    return pareceEmail(email) && !ehEmailInterno(email) ? { usuario, email, nome: google.nome } : undefined;
+  }
+
+  /**
+   * No Regra 3 (11/11/2026): a conta de cliente ATIVA do Regra 3 deste usuário, com o mesmo e-mail que o Google
+   * confirmou, fica ligada ao Google (`google_conectado`) e entra. A equipe e o administrador, nunca.
+   */
+  async function ligarClienteConfirmado(declaracoes: Declaracoes): Promise<boolean> {
+    const noRegra3 = await identidadeNoBuffet(d.membros, REGRA_3, declaracoes);
+    if (noRegra3?.papel !== 'cliente' || !noRegra3.ativo) return false;
+    const prova = await provaDoGoogle(declaracoes.sub);
+    if (!prova || prova.email !== normalizarEmail(noRegra3.email)) return false;
+    await autenticacao.admin.atualizar(prova.usuario.id, { appMetadata: { ...prova.usuario.appMetadata, google_conectado: true } });
+    return true;
+  }
+
+  /**
+   * O usuário do Supabase que o Google abriu numa loja que não é o Regra 3 não abre nada aqui (11/11/2026): a sessão
+   * dele acaba; se nasceu agora (sem papel, sem participação, só com o Google), some; se é uma conta do Regra 3 que o
+   * Supabase ligou sozinho ao Google, a ligação sai (a conta do Regra 3 fica como era).
+   */
+  async function largarUsuarioDoGoogle(sessao: SessaoDoSupabase, usuario: UsuarioDoSupabase | undefined) {
+    if (usuario && !usuario.appMetadata.papel && !(await d.membros.doUsuario(usuario.id)) && (usuario.provedores ?? []).every((p) => p === 'google')) {
+      await descartarNovo(sessao, usuario.id);
+      return;
+    }
+    if (usuario && usuario.appMetadata.google_conectado !== true) await desfazerLigacaoAutomatica(sessao);
+    await sessoes.descartar(sessao);
+  }
+
+  /**
+   * A volta do Google numa loja que não é o Regra 3 (11/11/2026): o e-mail confirmado pelo Google abre a conta de cliente
+   * DESTA loja com esse e-mail (a sessão é aberta pelo servidor), ou leva a criar a conta nesta loja. Nunca abre a conta
+   * de outra loja, nem a da equipe ou do administrador daqui.
+   */
+  async function voltaNaLoja(c: Context, sessao: SessaoDoSupabase, declaracoes: Declaracoes, voltar: string, recusar: (aviso: AvisoDoGoogle) => Response) {
+    const buffet = buffetDoPedido(c).id;
+    const prova = await provaDoGoogle(declaracoes.sub);
+    await largarUsuarioDoGoogle(sessao, prova?.usuario ?? (await autenticacao.admin.obter(declaracoes.sub).catch(() => undefined)));
+    if (!prova) return recusar('nao-verificado');
+    const membro = await d.membros.porEmail(buffet, prova.email);
+    if (membro) {
+      if (membro.papel !== 'cliente') return recusar('nao-conectado');
+      if (!membro.ativo) return recusar('desativada');
+      try {
+        const aberta = await d.abrirPeloPapel(c, await autenticacao.admin.entrarPeloServidor(identidadeDoEmail(buffet, prova.email)));
+        return c.redirect(naLoja(c, destinoDepoisDeEntrar(aberta.papel, voltar)), 302);
+      } catch (erro) {
+        if (erro instanceof ErroDeAutenticacao && erro.motivo === 'bloqueado') return recusar('desativada');
+        if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_CONTA_DESATIVADA) return recusar('desativada');
+        if (!(erro instanceof ErroDeAcesso)) console.error('Google: a conta da loja não abriu.', erro instanceof Error ? erro.message : erro);
+        return recusar('sem-conta');
+      }
+    }
+    if (await (await execucaoComContas(c)).executar((repos, armazenamento) => emailJaTemConta(repos, armazenamento, prova.email))) return recusar('ja-tem-conta');
+    gravar(c, COOKIE_PENDENTE, { k: 'prova', e: prova.email, n: prova.nome, r: voltar, x: agora() + VALIDADE_DO_PENDENTE, f: buffet } satisfies PendenteDaLoja, VALIDADE_DO_PENDENTE, 'Strict');
+    return c.redirect(naLoja(c, PAGINA_COMPLETAR_CADASTRO), 302);
+  }
+
+  /** A conta nova pelo Google esperando a confirmação numa loja que não é o Regra 3 (só desta loja). */
+  function pendenteDaLoja(c: Context): PendenteDaLoja | undefined {
+    const buffet = buffetDoPedido(c).id;
+    if (buffet === REGRA_3) return undefined;
+    const p = ler<PendenteDaLoja>(c, COOKIE_PENDENTE);
+    return p && p.k === 'prova' && p.f === buffet && typeof p.e === 'string' && pareceEmail(p.e) && !ehEmailInterno(p.e) ? p : undefined;
+  }
+
+  /**
+   * Confirma o nome e o telefone numa loja que não é o Regra 3: a conta de cliente nasce NESTA loja (o usuário do Auth
+   * com o e-mail interno da loja, sem senha, e a participação) e a pessoa já entra. Uma falha no meio não deixa usuário
+   * solto.
+   */
+  async function concluirNaLoja(c: Context, p: PendenteDaLoja, dados: { nome: string; sobrenome: string; whatsapp: string }) {
+    const buffet = buffetDoPedido(c).id;
+    const email = p.e;
+    const identidade = identidadeDoEmail(buffet, email);
+    let semConta: string | undefined;
+    try {
+      if (await d.membros.porEmail(buffet, email)) throw new ErroDeAcesso(MENSAGEM_JA_TEM_CONTA);
+      const exec = await execucaoComContas(c);
+      if (await exec.executar((repos, armazenamento) => emailJaTemConta(repos, armazenamento, email))) throw new ErroDeAcesso(MENSAGEM_JA_TEM_CONTA);
+      const usuario = await autenticacao.admin.criar({ email: identidade, appMetadata: { papel: 'cliente', buffet_id: buffet } });
+      semConta = usuario.id;
+      const conta = await exec.executar(async (repos) => {
+        const criada = await repos.contas.criar({ nome: dados.nome, sobrenome: dados.sobrenome, email, senha: globalThis.crypto.randomUUID() });
+        const completa: Conta = { ...criada, dados: { nomeCompleto: `${dados.nome} ${dados.sobrenome}`, email, whatsapp: dados.whatsapp } };
+        await repos.contas.salvar(completa);
+        return completa;
+      });
+      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id, buffet_id: buffet } });
+      await d.membros.gravar({ buffetId: buffet, usuarioId: usuario.id, email, papel: 'cliente', contaId: conta.id, ativo: true });
+      semConta = undefined; // ligado: daqui em diante o usuário fica
+      const aberta = await d.abrirPeloPapel(c, await autenticacao.admin.entrarPeloServidor(identidade));
+      apagar(c, COOKIE_PENDENTE);
+      return c.json({ papel: aberta.papel, destino: destinoDepoisDeEntrar(aberta.papel, p.r), cliente: { ...conta, resumoDaSenha: '' } });
+    } catch (erro) {
+      if (semConta) {
+        const id = semConta;
+        await d.membros.apagar(id).catch(() => undefined);
+        await autenticacao.admin.apagar(id).catch((e: unknown) => console.error('Google: usuário sem conta não apagado.', e instanceof Error ? e.message : e));
+      }
+      if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_JA_TEM_CONTA, acesso: true }, 400);
+      console.error('Google: conta nova não criada.', erro instanceof Error ? erro.message : erro);
+      return c.json({ erro: 'Não foi possível criar a conta agora. Tente de novo.' }, 502);
+    }
+  }
+
   /** O Google está ligado no Supabase? (a tela mostra o botão ativo ou desligado) */
   app.get('/api/sessao/google', async (c) => c.json({ disponivel: await autenticacao.google.disponivel() }));
 
@@ -251,13 +409,16 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       await sessoes.descartar(sessao);
       return recusar('erro');
     }
+    // fora do Regra 3: o Google só prova o e-mail; a conta é a desta loja (11/11/2026)
+    if (buffetDoPedido(c).id !== REGRA_3) return voltaNaLoja(c, sessao, declaracoes, voltar, recusar);
     const id = identidadeDasDeclaracoes(declaracoes);
 
     // uma conta que já existe: com papel (as antigas) ou com participação em algum buffet (F1)
     if (id.papel || (await d.membros.doUsuario(id.usuarioId))) {
-      // uma conta que já existe: só se o Google foi ligado de propósito (nunca pela ligação automática do e-mail)
-      if (!id.googleConectado) {
-        await autenticacao.google.desligar(sessao.tokenDeAcesso).catch((e: unknown) => console.error('Google: ligação automática não desfeita.', e instanceof Error ? e.message : e));
+      // uma conta que já existe: só se o Google foi ligado de propósito (nunca pela ligação automática do e-mail), ou
+      // (11/11/2026) se é a conta de CLIENTE do Regra 3 com o mesmo e-mail, confirmado pelo Google: a ligação fica
+      if (!id.googleConectado && !(await ligarClienteConfirmado(declaracoes))) {
+        await desfazerLigacaoAutomatica(sessao);
         await sessoes.descartar(sessao);
         return recusar('nao-conectado');
       }
@@ -283,8 +444,9 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
 
   /** A conta nova pelo Google que espera a confirmação: o e-mail e o nome que o Google mandou (só para preencher). */
   async function pendenteValido(c: Context) {
+    if (buffetDoPedido(c).id !== REGRA_3) return undefined;
     const pendente = ler<Pendente>(c, COOKIE_PENDENTE);
-    if (!pendente || pendente.f !== buffetDoPedido(c).id) return undefined;
+    if (!pendente || pendente.f !== REGRA_3 || typeof pendente.a !== 'string' || typeof pendente.t !== 'string') return undefined;
     const atual = await declaracoesDe({ tokenDeAcesso: pendente.a, tokenDeRenovacao: pendente.t });
     // já tem conta (papel antigo ou participação, F1): não está mais esperando
     if (!atual || identidadeDasDeclaracoes(atual.d).papel || (await d.membros.doUsuario(atual.d.sub))) return undefined;
@@ -292,6 +454,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   }
 
   app.get('/api/sessao/google/pendente', async (c) => {
+    const daLoja = pendenteDaLoja(c);
+    if (daLoja) return c.json({ email: daLoja.e, nome: texto(daLoja.n).slice(0, 120) });
     const p = await pendenteValido(c);
     if (!p) {
       apagar(c, COOKIE_PENDENTE);
@@ -312,6 +476,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const digitos = whatsapp.replace(/\D/g, '').length;
     if (!nome || !sobrenome) return c.json({ erro: 'Preencha o nome e o sobrenome.', acesso: true }, 400);
     if (digitos !== 10 && digitos !== 11) return c.json({ erro: 'Informe o WhatsApp com DDD.', acesso: true }, 400);
+    const daLoja = pendenteDaLoja(c);
+    if (daLoja) return concluirNaLoja(c, daLoja, { nome, sobrenome, whatsapp });
     const p = await pendenteValido(c);
     if (!p) {
       apagar(c, COOKIE_PENDENTE);
@@ -320,14 +486,14 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const email = normalizarEmail(texto(p.d.email));
     try {
       const conta = await (await execucaoComContas(c)).executar(async (repos, armazenamento) => {
-        if (await emailJaTemConta(repos, armazenamento, email)) throw new ErroDeAcesso('Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.');
+        if (await emailJaTemConta(repos, armazenamento, email)) throw new ErroDeAcesso(MENSAGEM_JA_TEM_CONTA);
         const criada = await repos.contas.criar({ nome, sobrenome, email, senha: globalThis.crypto.randomUUID() });
         const completa: Conta = { ...criada, dados: { nomeCompleto: `${nome} ${sobrenome}`, email, whatsapp } };
         await repos.contas.salvar(completa);
         return completa;
       });
       await autenticacao.admin.atualizar(p.d.sub, { appMetadata: { papel: 'cliente', conta_id: conta.id, google_conectado: true, buffet_id: REGRA_3 } });
-      // a participação no Regra 3 (o Google só existe lá; F1)
+      // a participação no Regra 3 (aqui o Google é a própria conta; F1)
       await d.membros.gravar({ buffetId: REGRA_3, usuarioId: p.d.sub, email, papel: 'cliente', contaId: conta.id, ativo: true });
       // o token novo traz o papel e a conta
       const nova = await autenticacao.renovar(p.sessao.tokenDeRenovacao);
@@ -341,7 +507,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     }
   });
 
-  /** Desistiu de criar a conta: o usuário do Google que nasceu agora some. */
+  /** Desistiu de criar a conta: o usuário do Google que nasceu agora some (nas outras lojas ele já sumiu na volta). */
   app.post('/api/sessao/google/cancelar', async (c) => {
     const p = await pendenteValido(c);
     apagar(c, COOKIE_PENDENTE);

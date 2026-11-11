@@ -98,8 +98,8 @@ export interface Acesso {
    */
   entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /**
-   * Entrar com Google: o provedor está ligado? `'oculto'`: não existe neste endereço (vários buffets, F1: o Google é só
-   * do Regra 3) e o botão nem aparece.
+   * Entrar com Google: o provedor está ligado? `'oculto'`: não existe neste endereço (desde 11/11/2026 o Google vale em todas as
+   * lojas; só a raiz do endereço principal, o entrar geral dos administradores, responde assim) e o botão nem aparece.
    */
   googleDisponivel(): Promise<boolean | 'oculto'>;
   /** Começa a entrar pelo Google: o endereço do Google (a tela leva o navegador até lá). */

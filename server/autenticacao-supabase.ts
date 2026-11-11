@@ -87,6 +87,7 @@ export function usuarioDe(u: User): UsuarioDoSupabase {
   const listados = Array.isArray(doApp.providers) ? (doApp.providers as unknown[]) : [];
   const provedores = [...new Set([...listados, ...(u.identities ?? []).map((i) => i.provider)])].filter((p): p is string => typeof p === 'string');
   const atualizado = u.updated_at ? Date.parse(u.updated_at) : NaN;
+  const google = identidadeGoogle(u);
   return {
     id: u.id,
     email: (u.email ?? '').toLowerCase(),
@@ -96,7 +97,19 @@ export function usuarioDe(u: User): UsuarioDoSupabase {
     provedores,
     ...(Number.isFinite(atualizado) && { atualizadoEm: Math.floor(atualizado / 1000) }),
     ...(u.created_at && { criadoEm: u.created_at }),
+    ...(google && { google }),
   };
+}
+
+/** A identidade Google do usuário, pelo que o Supabase gravou dela (`identity_data`, vinda do Google). */
+function identidadeGoogle(u: User): UsuarioDoSupabase['google'] {
+  const identidade = (u.identities ?? []).find((i) => i.provider === 'google');
+  if (!identidade) return undefined;
+  const dados = (identidade.identity_data ?? {}) as Record<string, unknown>;
+  const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const email = texto(dados.email).toLowerCase();
+  if (!email) return undefined;
+  return { email, verificado: dados.email_verified === true, nome: (texto(dados.full_name) || texto(dados.name)).slice(0, 120) };
 }
 
 /**
@@ -289,6 +302,17 @@ export function criarAutenticacaoSupabase(
         if (error && error.status === 404) return undefined;
         if (error) throw falha('Gerar o link', error);
         return data.properties?.hashed_token || undefined;
+      },
+      async entrarPeloServidor(identidade) {
+        // o link de entrar (sem e-mail: `generateLink` só devolve) conferido aqui mesmo, num cliente novo deste pedido
+        const { data, error } = await admin.generateLink({ type: 'magiclink', email: identidade });
+        if (error && (error.status === 404 || motivoDoErro(error) === 'credenciais')) throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: sem usuário');
+        if (error) throw falha('Gerar o link de entrar', error);
+        const tokenHash = data.properties?.hashed_token;
+        if (!tokenHash) throw new ErroDeAutenticacao('outro', 'Entrar pelo servidor: o Supabase não devolveu o link');
+        const conferido = await publico().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+        if (conferido.error) throw falha('Entrar pelo servidor', conferido.error);
+        return sessaoDe(conferido.data, 'Entrar pelo servidor');
       },
     },
   };

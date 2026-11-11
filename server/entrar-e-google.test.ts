@@ -215,11 +215,14 @@ describe('Entrar com Google', () => {
     }
   });
 
-  it('cliente que já tem conta com senha: o Google do mesmo e-mail não entra sozinho (entrar com a senha e conectar)', async () => {
+  it('cliente que já tem conta com senha (11/11/2026): o Google do mesmo e-mail, confirmado pelo Google, entra na conta dela; sem a confirmação, não', async () => {
     const { app, falsa } = await montar();
+    const semConfirmar = navegador(app);
+    expect(await peloGoogle(semConfirmar, falsa, { email: 'ana@ex.com', verificado: false }, '/finalizar')).toMatch(/^\/entrar\?google=/);
+    expect((await sessao(semConfirmar)).cliente).toBeNull();
     const n = navegador(app);
-    expect(await peloGoogle(n, falsa, { email: 'ana@ex.com' }, '/finalizar')).toBe('/entrar?google=nao-conectado&voltar=%2Ffinalizar');
-    expect((await sessao(n)).cliente).toBeNull();
+    expect(await peloGoogle(n, falsa, { email: 'ana@ex.com' }, '/finalizar')).toBe('/finalizar');
+    expect((await sessao(n)).cliente?.email).toBe('ana@ex.com');
   });
 
   it('o "Conectar Conta Google" saiu: o servidor não liga o Google a uma conta que já existe, nem a pedido de quem está dentro', async () => {
@@ -229,8 +232,9 @@ describe('Entrar com Google', () => {
     expect((await corpo(ana.postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }))).status).toBe(404);
     // a sessão não diz mais nada do Google: só quem está dentro, em cada área
     expect(await sessao(ana)).toEqual({ adm: false, equipe: null, cliente: expect.objectContaining({ email: 'ana@ex.com' }) });
-    // o Google do mesmo e-mail continua mandando entrar com a senha
-    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/entrar?google=nao-conectado');
+    // o Google do mesmo e-mail (confirmado pelo Google) entra na conta dela (11/11/2026); a equipe, nunca
+    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/');
+    expect(await peloGoogle(navegador(app), falsa, { email: 'rita@equipe.com' })).toBe('/entrar?google=nao-conectado');
   });
 
   it('cancelar, cookie vencido ou de outro navegador, cadastro fechado no Supabase e e-mail que já tem conta: volta para entrar com o aviso', async () => {

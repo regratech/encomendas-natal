@@ -4,7 +4,7 @@
  * inteiro (como o de verdade): só a identidade interna dos outros buffets (`membros.ts`) faz as duas contas existirem.
  *
  * Aqui: isolamento (senha, sessão, administrador, desativar), as contas do Regra 3 de antes (sem participação) que
- * continuam iguais, a administradora da plataforma, o Google só no Regra 3, "Esqueci minha senha" nos outros buffets,
+ * continuam iguais, a administradora da plataforma, o Google em cada loja (desde 11/11/2026, ver `google-em-todas-as-lojas.test.ts`), "Esqueci minha senha" nos outros buffets,
  * criar conta e equipe por buffet, e a varredura que confere que o e-mail interno nunca sai numa resposta.
  */
 import { describe, expect, it } from 'vitest';
@@ -273,7 +273,7 @@ describe('as contas do Regra 3 de antes continuam iguais', () => {
   });
 });
 
-describe('o que é só do Regra 3', () => {
+describe('o que é só de cada loja', () => {
   it('"Esqueci minha senha" nos outros buffets: a mensagem para falar com o administrador ou com o buffet, e nenhum e-mail sai', async () => {
     const { em, falsa } = montar();
     expect((await em(HOST_B).criarConta(novaConta('ana@ex.com', 'senha-do-b'))).status).toBe(200);
@@ -283,22 +283,18 @@ describe('o que é só do Regra 3', () => {
     expect(falsa.enviados).toEqual([]);
   });
 
-  it('entrar com Google: oculto e recusado no servidor nos outros buffets; no Regra 3, igual', async () => {
+  it('entrar com Google (11/11/2026): em todas as lojas; a volta só vale na loja que começou', async () => {
     const { em, noHost } = montar();
     expect(await corpo(em(HOST_A).buscar('/api/sessao/google'))).toEqual({ disponivel: true });
-    expect(await corpo(em(HOST_B).buscar('/api/sessao/google'))).toEqual({ disponivel: false, oculto: true });
-    expect((await em(HOST_B).postar('/api/sessao/google/entrar', {})).status).toBe(403);
-    for (const caminho of ['/api/sessao/google/pendente', '/api/sessao/google/concluir', '/api/sessao/google/cancelar']) {
-      const r = await em(HOST_B).postar(caminho, {});
-      expect(r.status, caminho).toBe(403);
-    }
+    expect(await corpo(em(HOST_B).buscar('/api/sessao/google'))).toEqual({ disponivel: true });
+    expect((await em(HOST_B).postar('/api/sessao/google/entrar', {})).status).toBe(200);
+    // sem a confirmação pendente desta loja: nada
+    expect((await em(HOST_B).buscar('/api/sessao/google/pendente')).status).toBe(404);
+    expect((await em(HOST_B).postar('/api/sessao/google/concluir', { nome: 'A', sobrenome: 'B', whatsapp: '(11) 98888-7777' })).status).toBe(400);
+    // a volta sem o cookie do fluxo: como vencido
     const retorno = await noHost(HOST_B).request('/api/sessao/google/retorno?code=x');
     expect(retorno.status).toBe(302);
-    expect(retorno.headers.get('location')).toContain('google=indisponivel');
-    // o fluxo começado no Regra 3 não vale se a volta cair em outro endereço (cookie assinado com o buffet)
-    const a = em(HOST_A);
-    const comeco = await a.postar('/api/sessao/google/entrar', {});
-    expect(comeco.status).toBe(200);
+    expect(retorno.headers.get('location')).toContain('google=expirou');
   });
 
   it('a volta do Google levada a outro endereço, com o cookie do fluxo do Regra 3, não abre nada lá', async () => {
@@ -309,7 +305,7 @@ describe('o que é só do Regra 3', () => {
     const cookies = [...a.cookies].map(([n, v]) => `${n}=${v}`).join('; ');
     const r = await noHost(HOST_B).request(`${volta.pathname}${volta.search}`, { headers: { Cookie: cookies } });
     expect(r.status).toBe(302);
-    expect(r.headers.get('location')).toContain('google=indisponivel');
+    expect(r.headers.get('location')).toContain('google=expirou');
     expect(r.headers.getSetCookie().filter((l) => l.startsWith('ens_'))).toEqual([]);
     expect(membros.todos()).toEqual([]);
   });

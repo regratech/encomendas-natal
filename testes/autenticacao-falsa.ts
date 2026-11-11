@@ -45,6 +45,8 @@ interface Usuario {
   provedores: string[];
   /** O e-mail da conta Google ligada, quando há. */
   google?: string;
+  /** O que o Google disse desse e-mail (confirmado ou não) e o nome (a identidade Google, como o Supabase grava). */
+  googleDados?: { verificado: boolean; nome: string };
   atualizadoEm: number;
   /** Quando foi criado (ISO; só os criados pelo servidor). */
   criadoEm?: string;
@@ -78,6 +80,8 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
   const codigos = new Map<string, { usuarioId: string; desafio: string }>();
   /** Os e-mails com link que "saíram" (para o teste pegar o `token_hash`). */
   const enviados: { email: string; endereco: string; tokenHash: string }[] = [];
+  /** As identidades que entraram pelo servidor (`entrarPeloServidor`), para os testes conferirem. */
+  const entradasPeloServidor: string[] = [];
   /** O que o projeto do Supabase tem ligado (os testes mudam). */
   const ajustes = { google: opcoes.google ?? true, cadastroAberto: opcoes.cadastroAberto ?? true, ligacaoManual: true };
   let contador = 0;
@@ -92,6 +96,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
     provedores: [...u.provedores],
     atualizadoEm: u.atualizadoEm,
     ...(u.criadoEm && { criadoEm: u.criadoEm }),
+    ...(u.google && { google: { email: u.google, verificado: u.googleDados?.verificado ?? true, nome: u.googleDados?.nome ?? '' } }),
   });
 
   function emitir(sessao: SessaoFalsa): SessaoDoSupabase {
@@ -200,6 +205,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
         if (!ajustes.ligacaoManual) throw new ErroDeAutenticacao('nao-autorizado', 'Manual linking is disabled');
         u.provedores = u.provedores.filter((p) => p !== 'google');
         delete u.google;
+        delete u.googleDados;
       },
     },
     admin: {
@@ -253,6 +259,12 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
         links.set(tokenHash, u.id);
         return tokenHash;
       },
+      async entrarPeloServidor(identidade) {
+        const u = porEmail(identidade);
+        if (!u) throw new ErroDeAutenticacao('credenciais', 'User not found');
+        entradasPeloServidor.push(u.email);
+        return novaSessao(u, 'otp');
+      },
     },
   };
 
@@ -260,7 +272,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
    * A pessoa no Google: escolhe a conta (`email`) ou cancela. Devolve o endereço para onde o Supabase manda o
    * navegador de volta (o `retorno` do servidor, com `code` ou com o erro).
    */
-  function escolherNoGoogle(endereco: string, escolha: { email: string; nome?: string } | 'cancelar'): string {
+  function escolherNoGoogle(endereco: string, escolha: { email: string; nome?: string; verificado?: boolean } | 'cancelar'): string {
     const id = new URL(endereco).searchParams.get('fluxo') ?? '';
     const fluxo = fluxos.get(id);
     if (!fluxo) throw new Error('Fluxo do Google desconhecido.');
@@ -268,6 +280,8 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
     const voltar = (parametros: Record<string, string>) => `${fluxo.retorno}${fluxo.retorno.includes('?') ? '&' : '?'}${new URLSearchParams(parametros)}`;
     if (escolha === 'cancelar') return voltar({ error: 'access_denied', error_code: 'access_denied', error_description: 'The user denied the request' });
     const email = normalizarEmail(escolha.email);
+    /** O que o Google diz do e-mail, gravado na identidade Google (o Supabase atualiza a cada entrada). */
+    const googleDados = { verificado: escolha.verificado ?? true, nome: escolha.nome ?? '' };
     const codigo = (u: Usuario) => {
       const c = `codigo-${novoId()}`;
       codigos.set(c, { usuarioId: u.id, desafio: fluxo.desafio });
@@ -279,27 +293,35 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
       if (!u) return voltar({ error: 'server_error', error_code: 'user_not_found', error_description: 'User not found' });
       if (jaLigado && jaLigado.id !== u.id) return voltar({ error: 'server_error', error_code: 'identity_already_exists', error_description: 'Identity is already linked to another user' });
       u.google = email;
+      u.googleDados = googleDados;
       if (!u.provedores.includes('google')) u.provedores.push('google');
       return codigo(u);
     }
-    if (jaLigado) return codigo(jaLigado);
+    if (jaLigado) {
+      jaLigado.googleDados = googleDados;
+      return codigo(jaLigado);
+    }
     // a ligação automática do Supabase: o e-mail confirmado que já tem usuário fica com ele
     const doEmail = porEmail(email);
-    if (doEmail) {
+    // como o Supabase: só liga sozinho o e-mail que o Google confirmou
+    if (doEmail && googleDados.verificado) {
       doEmail.google = email;
+      doEmail.googleDados = googleDados;
       if (!doEmail.provedores.includes('google')) doEmail.provedores.push('google');
       return codigo(doEmail);
     }
+    if (doEmail) return voltar({ error: 'server_error', error_code: 'email_exists', error_description: 'Email not verified by the provider' });
     if (!ajustes.cadastroAberto) return voltar({ error: 'access_denied', error_code: 'signup_disabled', error_description: 'Signups not allowed for this instance' });
     const novo: Usuario = {
       id: novoId(),
       email,
       appMetadata: {},
-      userMetadata: { full_name: escolha.nome ?? '', email_verified: true },
+      userMetadata: { full_name: escolha.nome ?? '', email_verified: googleDados.verificado },
       bloqueado: false,
       jaEntrou: false,
       provedores: ['google'],
       google: email,
+      googleDados,
       atualizadoEm: segundos(),
     };
     usuarios.set(novo.id, novo);
@@ -309,6 +331,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
   return {
     servico,
     enviados,
+    entradasPeloServidor,
     ajustes,
     escolherNoGoogle,
     usuarioPorEmail: (email: string) => {

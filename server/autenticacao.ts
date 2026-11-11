@@ -76,6 +76,12 @@ export interface UsuarioDoSupabase {
   atualizadoEm?: number;
   /** Quando o usuário foi criado (ISO). */
   criadoEm?: string;
+  /**
+   * A identidade Google ligada ao usuário (11/11/2026), como o PRÓPRIO Supabase gravou ao entrar pelo Google (a pessoa
+   * não muda): o e-mail da conta Google, se o Google confirmou esse e-mail, e o nome. É a prova do e-mail para entrar
+   * com Google nas lojas.
+   */
+  google?: { email: string; verificado: boolean; nome: string };
 }
 
 export type MotivoDoErro =
@@ -144,6 +150,12 @@ export interface ServicoDeAutenticacao {
      * manda é o servidor, pelo Resend (`carteiro-de-senha.ts`). Sem usuário: `undefined`.
      */
     gerarLinkDeSenha(identidade: string): Promise<string | undefined>;
+    /**
+     * Entrar com Google nas lojas (11/11/2026): a sessão do usuário com esta identidade, aberta SÓ pelo servidor (um link
+     * de entrar gerado e conferido aqui mesmo, sem e-mail nenhum), depois de o Google provar o e-mail da pessoa. Nunca é
+     * chamado sem essa prova. Sem usuário: `ErroDeAutenticacao` com o motivo `credenciais`.
+     */
+    entrarPeloServidor(identidade: string): Promise<SessaoDoSupabase>;
   };
 }
 
@@ -160,7 +172,7 @@ export const autenticacaoIndisponivel: ServicoDeAutenticacao = (() => {
     criarSenha: falhar,
     enviarLinkDeSenha: falhar,
     google: { disponivel: async () => false, enderecoParaEntrar: falhar, enderecoParaConectar: falhar, trocarCodigo: falhar, desligar: falhar },
-    admin: { listar: falhar, obter: falhar, criar: falhar, atualizar: falhar, apagar: falhar, gerarLinkDeSenha: falhar },
+    admin: { listar: falhar, obter: falhar, criar: falhar, atualizar: falhar, apagar: falhar, gerarLinkDeSenha: falhar, entrarPeloServidor: falhar },
   };
 })();
 

@@ -180,7 +180,7 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
   });
 
   it('entrar com Google pela loja com barra: o endereço de volta leva o nome da loja', async () => {
-    // entrar com Google é só do Regra 3 (nas outras lojas a rota recusa): a loja dele pelo caminho é /regra3
+    // a loja do Regra 3 pelo caminho é /regra3 (as outras lojas, pelo nome delas: ver "em /fulano" abaixo)
     const falsa = criarAutenticacaoFalsa();
     const retornos: string[] = [];
     const original = falsa.servico.google.enderecoParaEntrar.bind(falsa.servico.google);
@@ -233,6 +233,20 @@ describe('o Google pela loja com barra volta para as páginas da loja (Tarefa 3,
     expect((await clienteEm(outro, `${ORIGEM}/regra3/api/sessao`))?.email).toBe('nina@gmail.com');
 
     expect(await peloGoogle(navegadorComCaminhos(app), '/regra3', 'cancelar')).toBe('/regra3/entrar?google=cancelado');
+  });
+
+  it('em /fulano (11/11/2026, o Google em todas as lojas): a volta, a confirmação e a sessão ficam na loja dele; o Regra 3 não vê nada', async () => {
+    const { app, peloGoogle } = montarComGoogle();
+    const n = navegadorComCaminhos(app);
+    expect(await peloGoogle(n, '/fulano', { email: 'nina@gmail.com', nome: 'Nina Nova' })).toBe('/fulano/completar-cadastro');
+    // o cookie pendente é de /fulano/api: em /regra3/api não chega
+    expect((await n.buscar(`${ORIGEM}/regra3/api/sessao/google/pendente`)).status).toBe(404);
+    expect((await n.postar(`${ORIGEM}/fulano/api/sessao/google/concluir`, NINA)).status).toBe(200);
+    expect((await clienteEm(n, `${ORIGEM}/fulano/api/sessao`))?.email).toBe('nina@gmail.com');
+    expect(await clienteEm(n, `${ORIGEM}/regra3/api/sessao`)).toBeNull();
+    const outro = navegadorComCaminhos(app);
+    expect(await peloGoogle(outro, '/fulano', { email: 'nina@gmail.com' })).toBe('/fulano/');
+    expect(await peloGoogle(navegadorComCaminhos(app), '/fulano', 'cancelar')).toBe('/fulano/entrar?google=cancelado');
   });
 
   it('num host legado (a raiz é o Regra 3 por HOSTS_LEGADOS): os mesmos redirecionamentos, sem prefixo', async () => {

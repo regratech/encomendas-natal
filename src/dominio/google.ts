@@ -12,6 +12,7 @@ export const AVISOS_DO_GOOGLE = {
   'ja-tem-conta': 'Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.',
   desativada: 'Esta conta está desativada. Fale com o responsável pela loja.',
   'sem-conta': 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.',
+  'nao-verificado': 'O Google não confirmou este e-mail. Entre com o e-mail e a senha.',
 } as const;
 
 export type AvisoDoGoogle = keyof typeof AVISOS_DO_GOOGLE;

@@ -34,7 +34,7 @@ const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.m
 /**
  * "Continuar com Google" (rodada 5; o rótulo mudou no redesign de 16/10/2026): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o
  * navegador até lá. Quando o Google não está ligado no Supabase, o botão aparece desligado, com o aviso embaixo.
- * Vários buffets (F1): fora do Regra 3 o servidor diz `oculto` e nada aparece (nem o separador `antes`).
+ * Fora das lojas (a raiz do endereço principal) o servidor diz `oculto` e nada aparece (nem o separador `antes`); desde 11/11/2026 o botão vale em todas as lojas.
  */
 export function EntrarComGoogle({ voltar, antes }: { voltar?: string; antes?: ReactNode }) {
   const acesso = useAcesso();
