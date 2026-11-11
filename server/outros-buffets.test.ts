@@ -191,6 +191,17 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     expect((await resultado<{ numero: number }[]>(n.chamar('pedidos', 'listar'))).map((p) => p.numero)).toEqual([5410]);
   });
 
+  it('a loja nova nasce com o conjunto de cores "Preto e cinza"; o Regra 3 fica com o dele; cada loja troca depois (pedido da dona de 11/11/2026)', async () => {
+    const { dona, em, bancos } = montar();
+    const n = await dona();
+    const antesDoR3 = await resultado<{ conjunto: string }>(n.chamar('identidade', 'obter'));
+    const B = (await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }))).buffet.id;
+    expect(JSON.parse(bancos.armazenamentoDe(B).getItem('encomendas:identidade-visual') ?? 'null')).toEqual({ conjunto: 'preto-e-cinza' });
+    const publica = await resultado<{ conjunto: string }>(em('buffet-b.exemplo.test').chamar('identidade', 'obter'));
+    expect(publica.conjunto).toBe('preto-e-cinza');
+    expect((await resultado<{ conjunto: string }>(n.chamar('identidade', 'obter'))).conjunto).toBe(antesDoR3.conjunto);
+  });
+
   it('a loja nova nasce com a vitrine desligada (sem o horário automático), guardada na configuração dela; o ADM liga depois (pedido da dona de 11/11/2026)', async () => {
     const { dona, em, bancos } = montar();
     const n = await dona();

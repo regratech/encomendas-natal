@@ -211,6 +211,9 @@ export const CHAVES_DO_CATALOGO = {
   descricoesSemeadas: 'encomendas:descricoes-semeadas',
 } as const;
 const CHAVE_DA_CONFIGURACAO = 'encomendas:configuracao';
+const CHAVE_DA_IDENTIDADE_VISUAL = 'encomendas:identidade-visual';
+/** O conjunto de cores com que toda loja nova nasce (pedido da dona de 11/11/2026); depois, cada loja escolhe o dela. */
+export const CONJUNTO_DA_LOJA_NOVA = 'preto-e-cinza';
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
 
 /**
@@ -368,7 +371,7 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
     .filter((i) => i.ativo !== false)
     .map(({ ultimaMovimentacaoEm: _u, naoUso: _n, origemNoRegra3: _o, ...i }) => ({ ...i, saldo: 0 }));
   const novo = fonte.abrir(buffetId);
-  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO), CHAVE_DA_CONFIGURACAO]);
+  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO), CHAVE_DA_CONFIGURACAO, CHAVE_DA_IDENTIDADE_VISUAL]);
   await novo.executar(async (_repos, arm) => {
     arm.setItem(CHAVES_DO_CATALOGO.produtos, '[]');
     arm.setItem(CHAVES_DO_CATALOGO.receitas, '[]');
@@ -379,6 +382,9 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
     // a vitrine desligada até a dona ligar (o resto da configuração continua o de fábrica)
     const configuracao = JSON.parse(arm.getItem(CHAVE_DA_CONFIGURACAO) ?? 'null') as Record<string, unknown> | null;
     arm.setItem(CHAVE_DA_CONFIGURACAO, JSON.stringify({ chavePix: '', whatsapp: '', ...configuracao, vitrineAberta: { ...VITRINE_ABERTA_PADRAO, ligada: false } }));
+    // as cores "Preto e cinza" até a loja escolher outras (o que já estiver guardado nela fica)
+    const identidade = JSON.parse(arm.getItem(CHAVE_DA_IDENTIDADE_VISUAL) ?? 'null') as Record<string, unknown> | null;
+    arm.setItem(CHAVE_DA_IDENTIDADE_VISUAL, JSON.stringify({ ...identidade, conjunto: CONJUNTO_DA_LOJA_NOVA }));
   });
 }
 
