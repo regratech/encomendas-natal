@@ -130,7 +130,8 @@ import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
-import { avisosDaPlataforma, enviarAviso, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO } from './caixa-de-entrada';
+import { anexoParaBaixar, avisosDaPlataforma, enviarAviso, lerAnexo, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO, MENSAGENS_DOS_ANEXOS } from './caixa-de-entrada';
+import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
@@ -1683,12 +1684,53 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (!para.length) return c.json({ erro: MENSAGEM_SEM_DESTINATARIOS, acesso: true }, 400);
     }
     try {
-      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto), ...(para && { para }) }) });
+      // os anexos (11/11/2026): fotos, vídeos e PDF pelo envio de sempre, e links
+      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto), ...(para && { para }) }, dados.anexos) });
     } catch (erro) {
-      if (erro instanceof Error && erro.message === MENSAGEM_AVISO_SEM_TEXTO) return c.json({ erro: erro.message, acesso: true }, 400);
+      if (erro instanceof Error && (erro.message === MENSAGEM_AVISO_SEM_TEXTO || MENSAGENS_DOS_ANEXOS.includes(erro.message))) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });
+
+  /**
+   * Um anexo (foto, vídeo ou PDF) de um aviso (11/11/2026): só o administrador da loja a quem o aviso vale (pela lista do
+   * aviso; o id do anexo precisa estar nele) e, no Regra 3, a administradora da plataforma (os avisos enviados). O vídeo
+   * sai aos pedaços (`Range`), para tocar na hora; o PDF, para baixar.
+   */
+  app.get('/api/caixa-de-entrada/anexos/:aviso/:anexo', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    const buffetId = buffetDoPedido(c).id;
+    const todos = buffetId === REGRA_3 && (await ehAdministradorDaPlataforma(c, quem.lidas.adm));
+    const anexo = await anexoParaBaixar(fonte, buffetId, c.req.param('aviso'), c.req.param('anexo'), todos);
+    if (!anexo) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const chave = PREFIXO_DOS_ANEXOS + anexo.id;
+    const cache = 'private, max-age=300';
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(REGRA_3, chave);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', cache);
+      return c.redirect(endereco, 302);
+    }
+    const texto = await lerAnexo(fonte, anexo.id);
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
+    if (!achado || achado[1] !== anexo.mime) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    const disposicao = anexo.tipo === 'arquivo' ? `attachment; filename*=UTF-8''${encodeURIComponent(anexo.nome ?? 'arquivo.pdf')}` : 'inline';
+    return responderComTrechos(c, bytes, { 'Content-Type': achado[1], 'Cache-Control': cache, 'Content-Disposition': disposicao, 'X-Content-Type-Options': 'nosniff' });
+  });
+
+  /** Os bytes inteiros ou, com `Range` ("bytes=100-", "bytes=100-199", "bytes=-500"), só o trecho pedido. */
+  function responderComTrechos(c: Context, bytes: Buffer, cabecalhos: Record<string, string>) {
+    const todos = { ...cabecalhos, 'Accept-Ranges': 'bytes' };
+    const trecho = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('Range') ?? '');
+    if (!trecho || (!trecho[1] && !trecho[2])) return c.body(new Uint8Array(bytes), 200, { ...todos, 'Content-Length': String(bytes.length) });
+    const inicio = trecho[1] ? Number(trecho[1]) : Math.max(0, bytes.length - Number(trecho[2]));
+    const fim = trecho[1] && trecho[2] ? Math.min(Number(trecho[2]), bytes.length - 1) : bytes.length - 1;
+    if (inicio > fim || inicio >= bytes.length) return c.body(null, 416, { 'Content-Range': `bytes */${bytes.length}` });
+    return c.body(new Uint8Array(bytes.subarray(inicio, fim + 1)), 206, { ...todos, 'Content-Range': `bytes ${inicio}-${fim}/${bytes.length}`, 'Content-Length': String(fim - inicio + 1) });
+  }
 
   /**
    * A central de avisos do Regra 3 (desenho de 09/11/2026): as novidades do Regra 3, os destinatários e "Compartilhar".
@@ -1744,10 +1786,17 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           : undefined;
     if (!origem) return c.json({ erro: MENSAGEM_NOVIDADE_DESCONHECIDA, acesso: true }, 400);
     try {
-      const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), { origem, para: paraDoCorpo(corpo.para), titulo: texto(corpo.titulo), texto: texto(corpo.texto) });
+      const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), {
+        origem,
+        para: paraDoCorpo(corpo.para),
+        titulo: texto(corpo.titulo),
+        texto: texto(corpo.texto),
+        anexos: corpo.anexos,
+      });
       return c.json({ aviso: { id: aviso.id }, buffets });
     } catch (erro) {
       const conhecidas = [
+        ...MENSAGENS_DOS_ANEXOS,
         MENSAGEM_SEM_DESTINATARIOS,
         MENSAGEM_NOVIDADE_DESCONHECIDA,
         MENSAGEM_AVISO_SEM_TEXTO,

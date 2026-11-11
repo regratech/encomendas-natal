@@ -24,8 +24,26 @@ import {
   type AvisoDaPlataforma,
   type CaixaDeEntrada,
 } from '@/dominio/caixa-de-entrada';
+import {
+  anexosDoAviso,
+  linkConferido,
+  MAXIMO_DE_ANEXOS,
+  MENSAGEM_ANEXO_INVALIDO,
+  MENSAGEM_LINK_INVALIDO,
+  MENSAGEM_MAXIMO_DE_ANEXOS,
+  MENSAGEM_TAMANHO_DA_FOTO_DO_AVISO,
+  MENSAGEM_TAMANHO_DO_ARQUIVO_DO_AVISO,
+  MENSAGEM_TAMANHO_DO_VIDEO_DO_AVISO,
+  MENSAGEM_TIPO_DO_ANEXO,
+  nomeDoAnexo,
+  PREFIXO_DOS_ANEXOS,
+  recusaDoArquivoDoAnexo,
+  type AnexoDoAviso,
+  type AnexoPedido,
+} from '@/dominio/anexos-do-aviso';
 import { REGRA_3 } from './buffets';
 import { CHAVES_DE_QUEM_PEDE } from './chaves-dos-metodos';
+import { arquivoDoEnvio, idDaReferencia, PREFIXO_DOS_ENVIOS } from './envios';
 import type { Execucao, FonteDeDados } from './fonte-de-dados';
 
 export const MENSAGEM_AVISO_SEM_TEXTO = 'Escreva o título e o texto do aviso.';
@@ -44,13 +62,84 @@ export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os
  * espaços das pontas e cortados no tamanho máximo; sem um deles, `MENSAGEM_AVISO_SEM_TEXTO`.
  */
-export async function enviarAviso(fonte: FonteDeDados, dados: DadosDoAviso): Promise<AvisoDaPlataforma> {
+export async function enviarAviso(fonte: FonteDeDados, dados: DadosDoAviso, anexos?: unknown): Promise<AvisoDaPlataforma> {
   const aviso = novoAviso(dados);
+  const pedidos = anexosPedidos(anexos);
   const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
-  await exec.executar(async (_repos, arm) => guardarAviso(arm, aviso));
-  return aviso;
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVE_DOS_AVISOS_DA_PLATAFORMA, ...chavesDosEnvios(pedidos)]);
+  return exec.executar(async (_repos, arm) => {
+    const comAnexos = comOsAnexos(aviso, guardarAnexos(arm, pedidos));
+    guardarAviso(arm, comAnexos);
+    return comAnexos;
+  });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Os anexos (pedido da dona de 11/11/2026; regras em `@/dominio/anexos-do-aviso`). Os arquivos chegam pelo envio de
+// sempre (`envio:<id>`, nos dados do Regra 3, onde a administradora da plataforma está) e, na mesma gravação do aviso,
+// passam para as chaves dos anexos (os envios saem). Uma recusa não grava nada.
+
+/** Os anexos pedidos pela tela (sem conferir o arquivo ainda); mais que o máximo: `MENSAGEM_MAXIMO_DE_ANEXOS`. */
+export function anexosPedidos(valor: unknown): AnexoPedido[] {
+  if (valor === undefined || valor === null) return [];
+  if (!Array.isArray(valor)) throw new Error(MENSAGEM_ANEXO_INVALIDO);
+  if (valor.length > MAXIMO_DE_ANEXOS) throw new Error(MENSAGEM_MAXIMO_DE_ANEXOS);
+  return valor.map((v) => {
+    const a = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+    const tipo = a.tipo;
+    if (tipo !== 'foto' && tipo !== 'video' && tipo !== 'arquivo' && tipo !== 'link') throw new Error(MENSAGEM_ANEXO_INVALIDO);
+    const nome = nomeDoAnexo(a.nome);
+    if (tipo === 'link') {
+      const url = linkConferido(a.url);
+      if (!url) throw new Error(MENSAGEM_LINK_INVALIDO);
+      return { tipo, url, ...(nome && { nome }) };
+    }
+    if (!idDaReferencia(a.arquivo)) throw new Error(MENSAGEM_ANEXO_INVALIDO);
+    return { tipo, arquivo: a.arquivo as string, ...(nome && { nome }) };
+  });
+}
+
+/** As chaves dos envios dos anexos (para carregar antes). */
+export const chavesDosEnvios = (pedidos: readonly AnexoPedido[]) => pedidos.flatMap((p) => (idDaReferencia(p.arquivo) ? [PREFIXO_DOS_ENVIOS + idDaReferencia(p.arquivo)] : []));
+
+/**
+ * Dentro de uma execução do Regra 3: confere cada arquivo enviado (o tipo pelos primeiros bytes, o do anexo e o limite
+ * dele), grava cada um na chave do anexo e tira o envio. Devolve os anexos para o aviso.
+ */
+export function guardarAnexos(arm: Storage, pedidos: readonly AnexoPedido[]): AnexoDoAviso[] {
+  const prontos = pedidos.map((p) => {
+    if (p.tipo === 'link') return { anexo: { id: globalThis.crypto.randomUUID(), tipo: p.tipo, url: p.url!, ...(p.nome && { nome: p.nome }) } };
+    const chaveDoEnvio = PREFIXO_DOS_ENVIOS + idDaReferencia(p.arquivo)!;
+    const lido = arquivoDoEnvio(arm.getItem(chaveDoEnvio), 'adm');
+    if ('recusa' in lido) throw new Error(MENSAGEM_ANEXO_INVALIDO);
+    const achado = /^data:([^;,]+);base64,/.exec(lido.dataUrl.slice(0, 200))!;
+    const tamanho = Buffer.byteLength(lido.dataUrl.slice(achado[0].length), 'base64');
+    const recusa = recusaDoArquivoDoAnexo(p.tipo, achado[1], tamanho);
+    if (recusa) throw new Error(recusa);
+    const anexo: AnexoDoAviso = { id: globalThis.crypto.randomUUID(), tipo: p.tipo, mime: achado[1], tamanho, ...(p.nome && { nome: p.nome }) };
+    return { anexo, chaveDoEnvio, dataUrl: lido.dataUrl };
+  });
+  for (const p of prontos) {
+    if (!p.dataUrl) continue;
+    arm.setItem(PREFIXO_DOS_ANEXOS + p.anexo.id, JSON.stringify(p.dataUrl));
+    arm.removeItem(p.chaveDoEnvio!);
+  }
+  return prontos.map((p) => p.anexo);
+}
+
+/** O aviso com os anexos (sem nenhum, como antes). */
+export const comOsAnexos = (aviso: AvisoDaPlataforma, anexos: AnexoDoAviso[]): AvisoDaPlataforma => (anexos.length ? { ...aviso, anexos } : aviso);
+
+/** As mensagens das recusas dos anexos (as rotas respondem com elas). */
+export const MENSAGENS_DOS_ANEXOS = [
+  MENSAGEM_MAXIMO_DE_ANEXOS,
+  MENSAGEM_ANEXO_INVALIDO,
+  MENSAGEM_LINK_INVALIDO,
+  MENSAGEM_TIPO_DO_ANEXO,
+  MENSAGEM_TAMANHO_DA_FOTO_DO_AVISO,
+  MENSAGEM_TAMANHO_DO_VIDEO_DO_AVISO,
+  MENSAGEM_TAMANHO_DO_ARQUIVO_DO_AVISO,
+];
 
 export type DadosDoAviso = Pick<AvisoDaPlataforma, 'titulo' | 'texto'> & Partial<Pick<AvisoDaPlataforma, 'tipo' | 'para' | 'paraTodos' | 'acao'>>;
 
@@ -71,9 +160,33 @@ export function novoAviso(dados: DadosDoAviso): AvisoDaPlataforma {
   };
 }
 
-/** Guarda o aviso nos dados do Regra 3 (dentro de uma execução do Regra 3). */
+/**
+ * Guarda o aviso nos dados do Regra 3 (dentro de uma execução do Regra 3). Os arquivos dos anexos dos avisos que saem da
+ * lista (os mais antigos, depois do limite) saem também.
+ */
 export function guardarAviso(arm: Storage, aviso: AvisoDaPlataforma) {
-  arm.setItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA, JSON.stringify(comAvisoNovo(avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)), aviso)));
+  const antes = avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA));
+  const depois = comAvisoNovo(antes, aviso);
+  arm.setItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA, JSON.stringify(depois));
+  const ficam = new Set(depois.map((a) => a.id));
+  for (const saiu of antes.filter((a) => !ficam.has(a.id))) for (const anexo of anexosDoAviso(saiu)) if (anexo.tipo !== 'link') arm.removeItem(PREFIXO_DOS_ANEXOS + anexo.id);
+}
+
+/**
+ * O anexo (foto, vídeo ou arquivo) de um aviso que vale para esta loja (no Regra 3, a administradora da plataforma vê
+ * todos os avisos: `todos`), ou `undefined`. Só o anexo da lista do aviso (nunca uma chave pedida pela tela).
+ */
+export async function anexoParaBaixar(fonte: FonteDeDados, buffetId: string, avisoId: string, anexoId: string, todos: boolean): Promise<AnexoDoAviso | undefined> {
+  const avisos = todos ? await avisosDaPlataforma(fonte) : await avisosDoBuffet(fonte, buffetId);
+  const aviso = avisos.find((a) => a.id === avisoId);
+  return aviso ? anexosDoAviso(aviso).find((a) => a.id === anexoId && a.tipo !== 'link') : undefined;
+}
+
+/** O conteúdo guardado do anexo (a data URL em JSON), dos dados do Regra 3. */
+export async function lerAnexo(fonte: FonteDeDados, anexoId: string): Promise<string | null> {
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, PREFIXO_DOS_ANEXOS + anexoId]);
+  return exec.executar(async (_repos, arm) => arm.getItem(PREFIXO_DOS_ANEXOS + anexoId));
 }
 
 const CHAVES_DA_CAIXA = [...CHAVES_DE_QUEM_PEDE, CHAVE_DA_CAIXA_DO_BUFFET];

@@ -55,7 +55,7 @@ import {
   NOME_DO_NATAL,
   type EventoDosModelos,
 } from '@/dominio/eventos-dos-modelos';
-import { avisosDaPlataforma, avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
+import { anexosPedidos, avisosDaPlataforma, avisosDoBuffet, chavesDosEnvios, comOsAnexos, enviarAviso, guardarAnexos, guardarAviso, novoAviso } from './caixa-de-entrada';
 import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
@@ -1264,7 +1264,7 @@ export async function destinatarios(
 export async function compartilharNovidade(
   fonte: FonteDeDados,
   ativos: readonly Destinatario[],
-  pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string },
+  pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string; anexos?: unknown },
 ): Promise<{ aviso: AvisoDaPlataforma; buffets: number }> {
   const podem = new Set(ativos.map((b) => b.id).filter((id) => id !== REGRA_3));
   const { origem } = pedido;
@@ -1277,6 +1277,8 @@ export async function compartilharNovidade(
   const ja = jaReceberam(registroLido, avisosLidos, origem, new Date().toISOString());
   const para = pedido.para === 'todos' ? [...podem].filter((id) => !ja.has(id)) : [...new Set(pedido.para)].filter((id) => podem.has(id));
   if (!para.length) throw new Error(pedido.para === 'todos' && podem.size ? MENSAGEM_JA_RECEBERAM : MENSAGEM_SEM_DESTINATARIOS);
+  // os anexos (11/11/2026): conferidos antes de tudo; os arquivos entram na mesma gravação do aviso
+  const anexosDaTela = anexosPedidos(pedido.anexos);
   const aviso = novoAviso({
     tipo,
     titulo: pedido.titulo,
@@ -1291,8 +1293,9 @@ export async function compartilharNovidade(
   const todasAsLojas = [...new Set([...recebidosDe(anterior, avisosLidos), ...para])];
   const marca: Compartilhamento = { em: aviso.em, buffets: todasAsLojas.length, avisoId: aviso.id, para: todasAsLojas };
   const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
-  await exec.executar(async (_repos, arm) => {
+  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA, ...chavesDosEnvios(anexosDaTela)]);
+  const gravado = await exec.executar(async (_repos, arm) => {
+    const comAnexos = comOsAnexos(aviso, guardarAnexos(arm, anexosDaTela));
     if (origem.tipo !== 'modelo') {
       const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
       arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comCompartilhamento(registro, origem, marca)));
@@ -1301,9 +1304,10 @@ export async function compartilharNovidade(
       const oferecidas = lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? [];
       if (!oferecidas.includes(item.id)) arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...oferecidas, item.id]));
     }
-    guardarAviso(arm, aviso);
+    guardarAviso(arm, comAnexos);
+    return comAnexos;
   });
-  return { aviso, buffets: para.length };
+  return { aviso: gravado, buffets: para.length };
 }
 
 /**

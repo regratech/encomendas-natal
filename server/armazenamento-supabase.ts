@@ -17,6 +17,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buscarMedido } from './medicao';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 import { join } from 'node:path';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 import { REGRA_3 } from './buffets';
@@ -25,7 +26,7 @@ export const TABELA = 'documentos';
 export const BUCKET = 'arquivos';
 
 /** As chaves cujo valor é um arquivo (data URL): vão para o Storage, não para a tabela. */
-export const PREFIXOS_DE_ARQUIVO = [PREFIXO_DAS_MIDIAS, 'encomendas:embalagem-imagem:', 'encomendas:comprovante:', 'encomendas:envio:'] as const;
+export const PREFIXOS_DE_ARQUIVO = [PREFIXO_DAS_MIDIAS, 'encomendas:embalagem-imagem:', 'encomendas:comprovante:', 'encomendas:envio:', PREFIXO_DOS_ANEXOS] as const;
 export const CHAVES_DE_ARQUIVO = [CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, CHAVE_DA_CAPA_DO_BUFFET] as const;
 export const ehChaveDeArquivo = (chave: string) =>
   (CHAVES_DE_ARQUIVO as readonly string[]).includes(chave) || PREFIXOS_DE_ARQUIVO.some((p) => chave.startsWith(p));

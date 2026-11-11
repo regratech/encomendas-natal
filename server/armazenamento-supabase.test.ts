@@ -86,6 +86,8 @@ describe('arquivo e valor', () => {
     expect(ehChaveDeArquivo(MIDIA)).toBe(true);
     expect(ehChaveDeArquivo(COMPROVANTE)).toBe(true);
     expect(ehChaveDeArquivo('encomendas:embalagem-imagem:caixa-1')).toBe(true);
+    // os anexos dos avisos (11/11/2026): no Storage, como as fotos dos produtos
+    expect(ehChaveDeArquivo('encomendas:aviso-anexo:0b8a4f7e-1d2c-4b5a-9e8f-7a6b5c4d3e2f')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:logo-do-buffet')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:logo-escuro-do-buffet')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:capa-do-buffet')).toBe(true);

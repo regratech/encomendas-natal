@@ -14,6 +14,7 @@
  */
 import { criarRepositoriosLocais, type OpcoesDosRepositorios, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import type { ArmazenamentoDoServidor } from './armazenamento';
@@ -336,7 +337,8 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
 
     /** Depois de um conflito: as fotos e vídeos novos (id novo a cada gravação) não ficam soltos no Storage. */
     async function desfazerMidias(gravados: [string, string][]) {
-      const midias = gravados.map(([c]) => c).filter((c) => c.startsWith(PREFIXO_DAS_MIDIAS));
+      // e os anexos dos avisos (11/11/2026), também com id novo a cada gravação
+      const midias = gravados.map(([c]) => c).filter((c) => c.startsWith(PREFIXO_DAS_MIDIAS) || c.startsWith(PREFIXO_DOS_ANEXOS));
       if (midias.length) await banco.apagarArquivos(midias).catch(() => undefined);
     }
 
