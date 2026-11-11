@@ -27,7 +27,7 @@ const SEM_ANEXOS: AvisoDaPlataforma = { id: 'aviso-2', tipo: 'aviso', titulo: 'H
 
 /** Troca o `fetch` da página: a caixa, os avisos da plataforma e o envio de arquivos respondem com os dados de exemplo. */
 export function avisosDeMentira(regra3: boolean) {
-  const enviados = [{ ...COM_ANEXOS, para: ['b1', 'b2'], destinatarios: ['Doces da Ana', 'Buffet Alegria'] }, { ...SEM_ANEXOS, paraTodos: true }];
+  const enviados = [{ ...COM_ANEXOS, para: ['b1', 'b2'], destinatarios: ['Doces finos', 'Buffet alegria'] }, { ...SEM_ANEXOS, paraTodos: true }];
   const original = globalThis.fetch.bind(globalThis);
   globalThis.fetch = async (entrada: RequestInfo | URL, opcoes: RequestInit = {}) => {
     const endereco = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.pathname + entrada.search : entrada.url;
@@ -38,7 +38,7 @@ export function avisosDeMentira(regra3: boolean) {
     if (caminho === '/api/caixa-de-entrada/lidas') return json({ ok: true });
     if (caminho === '/api/plataforma/novidades') return json({ entradas: [], sistema: [] });
     if (caminho === '/api/plataforma/destinatarios')
-      return json({ buffets: [{ id: 'b1', nome: 'Doces da Ana' }, { id: 'b2', nome: 'Buffet Alegria' }, { id: 'b3', nome: 'Casa do Bolo' }] });
+      return json({ buffets: [{ id: 'b1', nome: 'Doces finos' }, { id: 'b2', nome: 'Buffet alegria' }, { id: 'b3', nome: 'Casa do bolo' }] });
     if (caminho === '/api/plataforma/avisos') {
       if (opcoes.method !== 'POST') return json({ avisos: enviados });
       const aviso = { id: globalThis.crypto.randomUUID(), tipo: 'aviso', titulo: corpo.titulo, texto: corpo.texto, em: new Date().toISOString(), paraTodos: !corpo.para, anexos: [] };
