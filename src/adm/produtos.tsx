@@ -159,9 +159,12 @@ export function Produtos() {
                   Categorias
                 </Button>
               )}
-              <Button onClick={() => setNovo(true)}>
-                <Plus aria-hidden /> Novo produto
-              </Button>
+              {/* "Novo produto" só em "Meus produtos" (pedido da dona de 11/11/2026) */}
+              {aba === 'meus-produtos' && (
+                <Button onClick={() => setNovo(true)}>
+                  <Plus aria-hidden /> Novo produto
+                </Button>
+              )}
             </div>
           )
         }

@@ -154,12 +154,15 @@ export function Receitas() {
         acao={
           <div className="flex flex-wrap gap-2">
             <BotaoImportarPlanilha tipos={['receitas']} />
-            <Button asChild>
-              <Link to="/adm/receitas/nova">
-                <Plus aria-hidden />
-                Nova receita
-              </Link>
-            </Button>
+            {/* "Nova receita" só em "Minhas receitas" (pedido da dona de 11/11/2026) */}
+            {aba === 'minhas-receitas' && (
+              <Button asChild>
+                <Link to="/adm/receitas/nova">
+                  <Plus aria-hidden />
+                  Nova receita
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
