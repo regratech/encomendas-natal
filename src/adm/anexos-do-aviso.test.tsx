@@ -88,7 +88,18 @@ describe('anexos dos avisos nas telas', () => {
     await u.type(form.getByLabelText('Texto'), 'Segue o catálogo.');
     expect(form.getByText('Até 5 anexos: fotos de até 1 MB (as grandes são reduzidas), vídeos de até 20 MB, PDF de até 2 MB e links.')).toBeInTheDocument();
 
-    await u.click(form.getByRole('button', { name: 'Link' }));
+    // um botão só, "Anexar", com o menu das três opções (pedido da dona de 11/11/2026)
+    expect(form.queryByRole('button', { name: 'Foto ou vídeo' })).toBeNull();
+    const anexar = form.getByRole('button', { name: 'Anexar' });
+    expect(anexar).toHaveAttribute('aria-expanded', 'false');
+    await u.click(anexar);
+    const menu = within(form.getByRole('menu', { name: 'Anexar' }));
+    expect(menu.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Foto ou vídeo', 'Arquivo PDF', 'Link']);
+    await u.keyboard('{Escape}');
+    expect(form.queryByRole('menu')).toBeNull();
+    await u.click(anexar);
+    await u.click(within(form.getByRole('menu', { name: 'Anexar' })).getByRole('menuitem', { name: 'Link' }));
+    expect(form.queryByRole('menu')).toBeNull();
     await u.type(form.getByLabelText('Endereço do link'), 'festasalva.com.br');
     await u.click(form.getByRole('button', { name: 'Adicionar link' }));
     expect(form.getByText(MENSAGEM_LINK_INVALIDO)).toBeInTheDocument();

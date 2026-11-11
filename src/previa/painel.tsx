@@ -159,8 +159,8 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
     titulo: 'Novo aviso com anexos (a administradora da plataforma)',
     quadros: [
       { titulo: 'Computador', rota: '/adm/caixa-de-entrada?previa=avisos-regra3', largura: COMPUTADOR, altura: 1500 },
-      { titulo: 'Computador: link aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Link', largura: COMPUTADOR, altura: 1500 },
-      { titulo: 'Celular', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Link', largura: CELULAR, altura: 1900 },
+      { titulo: 'Computador: o menu de Anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Celular: o menu de Anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: CELULAR, altura: 1900 },
     ],
   },
   'avisos-loja': {

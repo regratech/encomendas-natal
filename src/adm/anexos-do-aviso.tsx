@@ -6,7 +6,7 @@
  *    botões e o PDF para baixar. Os arquivos saem por uma rota que confere que o aviso é para a loja.
  */
 import { Download, ExternalLink, FileText, ImagePlus, Link2, Paperclip, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -42,7 +42,7 @@ export const anexosParaEnviar = (anexos: AnexoEscolhido[]): AnexoPedido[] => ane
 
 const ROTULO_DO_TIPO = { foto: 'Foto', video: 'Vídeo', arquivo: 'PDF', link: 'Link' } as const;
 
-/** A escolha dos anexos: os botões de juntar (foto ou vídeo, PDF, link), a lista com "Tirar" e os limites. */
+/** A escolha dos anexos: o botão "Anexar" (foto ou vídeo, PDF, link), a lista com "Tirar" e os limites. */
 export function EscolhaDosAnexos({ anexos, aoMudar, desligada }: { anexos: AnexoEscolhido[]; aoMudar(a: AnexoEscolhido[]): void; desligada?: boolean }) {
   const id = useId();
   const midia = useRef<HTMLInputElement>(null);
@@ -127,20 +127,14 @@ export function EscolhaDosAnexos({ anexos, aoMudar, desligada }: { anexos: Anexo
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={desligada || cheio || lendo} onClick={() => midia.current?.click()}>
-          <ImagePlus aria-hidden />
-          Foto ou vídeo
-        </Button>
-        <Button type="button" variant="outline" size="sm" disabled={desligada || cheio || lendo} onClick={() => pdf.current?.click()}>
-          <FileText aria-hidden />
-          Arquivo PDF
-        </Button>
-        <Button type="button" variant="outline" size="sm" aria-expanded={comLink} disabled={desligada || cheio} onClick={() => setComLink((v) => !v)}>
-          <Link2 aria-hidden />
-          Link
-        </Button>
-      </div>
+      <MenuDeAnexar
+        desligado={desligada || cheio}
+        opcoes={[
+          { nome: 'Foto ou vídeo', icone: ImagePlus, desligada: lendo, aoEscolher: () => midia.current?.click() },
+          { nome: 'Arquivo PDF', icone: FileText, desligada: lendo, aoEscolher: () => pdf.current?.click() },
+          { nome: 'Link', icone: Link2, aoEscolher: () => setComLink(true) },
+        ]}
+      />
       <input
         ref={midia}
         type="file"
@@ -182,6 +176,63 @@ export function EscolhaDosAnexos({ anexos, aoMudar, desligada }: { anexos: Anexo
       )}
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
     </fieldset>
+  );
+}
+
+/**
+ * O botão do clipe, "Anexar" (pedido da dona de 11/11/2026: um botão só no lugar dos três), que abre um menu pequeno com
+ * as opções. Fecha ao escolher, com Esc ou com um clique fora.
+ */
+function MenuDeAnexar({ opcoes, desligado }: { opcoes: { nome: string; icone: typeof Paperclip; desligada?: boolean; aoEscolher(): void }[]; desligado?: boolean }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const idDoMenu = useId();
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (!caixa.current?.contains(e.target as Node)) setAberto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setAberto(false);
+      botao.current?.focus();
+    };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', tecla);
+    caixa.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', fora);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [aberto]);
+  return (
+    <div ref={caixa} className="relative w-fit">
+      <Button ref={botao} type="button" variant="outline" size="sm" aria-haspopup="menu" aria-expanded={aberto} aria-controls={aberto ? idDoMenu : undefined} disabled={desligado} onClick={() => setAberto((v) => !v)}>
+        <Paperclip aria-hidden />
+        Anexar
+      </Button>
+      {aberto && (
+        <div id={idDoMenu} role="menu" aria-label="Anexar" className="absolute left-0 top-[calc(100%+0.375rem)] z-30 grid min-w-48 gap-0.5 rounded-md border border-border bg-card p-1 shadow-elevado">
+          {opcoes.map(({ nome, icone: Icone, desligada, aoEscolher }) => (
+            <button
+              key={nome}
+              type="button"
+              role="menuitem"
+              disabled={desligada}
+              onClick={() => {
+                setAberto(false);
+                aoEscolher();
+              }}
+              className="flex items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:opacity-50"
+            >
+              <Icone className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              {nome}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
