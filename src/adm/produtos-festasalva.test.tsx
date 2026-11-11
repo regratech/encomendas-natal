@@ -116,6 +116,30 @@ describe('"Produtos Festa salva" nas telas', () => {
     expect(within(painel).queryByText(/Torta mousse de alho poró/i)).toBeNull();
   });
 
+  it('"Novo produto" só na aba "Meus produtos" (pedido da dona de 11/11/2026)', async () => {
+    const u = userEvent.setup();
+    montar('/adm/produtos', OUTRO_BUFFET);
+    await entrar(u);
+    expect(await screen.findByRole('button', { name: 'Novo produto' })).toBeInTheDocument();
+    await abrirAba(u, 'Na vitrine');
+    expect(screen.queryByRole('button', { name: 'Novo produto' })).toBeNull();
+    await abrirAba(u, 'Produtos Festa salva');
+    expect(screen.queryByRole('button', { name: 'Novo produto' })).toBeNull();
+    await abrirAba(u, 'Meus produtos');
+    expect(screen.getByRole('button', { name: 'Novo produto' })).toBeInTheDocument();
+  });
+
+  it('"Nova receita" só na aba "Minhas receitas" (pedido da dona de 11/11/2026)', async () => {
+    const u = userEvent.setup();
+    montar('/adm/receitas', OUTRO_BUFFET);
+    await entrar(u);
+    expect(await screen.findByRole('link', { name: 'Nova receita' })).toBeInTheDocument();
+    await abrirAba(u, 'Receitas Festa salva');
+    expect(screen.queryByRole('link', { name: 'Nova receita' })).toBeNull();
+    await abrirAba(u, 'Minhas receitas');
+    expect(screen.getByRole('link', { name: 'Nova receita' })).toBeInTheDocument();
+  });
+
   it('a linha da cópia abre a janela do produto do buffet', async () => {
     await comACopia();
     const u = userEvent.setup();

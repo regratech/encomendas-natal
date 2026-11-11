@@ -63,7 +63,7 @@ function useFiltro<T extends { nome: string; categoria: string }>(itens: T[], ro
 
 /**
  * `/adm/nossos-modelos` (desenho de 09/11/2026): o catálogo do Regra 3 que o buffet copia quando quiser, em três abas:
- * Produtos (cada um vem com a receita), Receitas (só a receita) e Eventos › Natal ("Pegar tudo do Natal" ou "Escolher
+ * Produtos (cada um vem com a receita), Receitas (só a receita) e Eventos › Natal ("Adicionar todos à minha loja" ou "Escolher
  * itens"). O que o buffet já tem aparece como "Já está no seu buffet" e não duplica; o produto copiado pode sair do
  * buffet ("Excluir", com o aviso de sempre). No Regra 3 a página mostra o catálogo, a marca do Natal de cada produto, o
  * "Oferecer" de cada receita e, em cada produto e receita, "Avisar os buffets" (desenho de 09/11/2026, item 4), que abre a
@@ -233,7 +233,7 @@ function Natal({
             <ChevronDown aria-hidden className={cn('transition-transform', escolhendo && 'rotate-180')} />
           </Button>
           <Button disabled={ocupado || faltam.length === 0} onClick={() => void aoCopiar(faltam).catch(() => undefined)}>
-            Pegar tudo do Natal
+            Adicionar todos à minha loja
           </Button>
         </div>
       </CabecalhoDoNatal>

@@ -226,7 +226,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
           { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
           { id: 'meu-buffet', titulo: comNumero('Minha loja', meuBuffet), icone: Store },
           // só a administradora da plataforma, no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
-          ...(regra3 && outrosBuffets ? [{ id: 'novidades', titulo: 'Novidades do Regra 3', icone: Sparkles }] : []),
+          ...(regra3 && outrosBuffets ? [{ id: 'novidades', titulo: 'Novidades Festa salva', icone: Sparkles }] : []),
         ]}
       />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="mt-5 grid gap-6">
@@ -570,7 +570,7 @@ function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
   if (linhas.length === 0) return <Vazia />;
   return (
     <>
-      <ul aria-label="Novidades do Regra 3" className="grid gap-2">
+      <ul aria-label="Novidades Festa salva" className="grid gap-2">
         {linhas.map((l) => (
           <li key={l.chave} className={cn(CARTAO, 'flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-3')}>
             <span className="min-w-0 flex-1">

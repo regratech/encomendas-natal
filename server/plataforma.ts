@@ -20,6 +20,7 @@ import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, unidadeDeVendaDe } from '@/dominio/produtos';
 import { precoDaVitrine } from '@/dominio/vitrine';
+import { VITRINE_ABERTA_PADRAO } from '@/dominio/vitrine-aberta';
 import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
@@ -196,6 +197,7 @@ export const CHAVES_DO_CATALOGO = {
   insumos: 'encomendas:insumos',
   descricoesSemeadas: 'encomendas:descricoes-semeadas',
 } as const;
+const CHAVE_DA_CONFIGURACAO = 'encomendas:configuracao';
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
 
 /**
@@ -339,6 +341,8 @@ async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[
  * quiser pelo botão "Produtos Festa salva" (`importarDoRegra3`). Os insumos são a única parte que vai para todo buffet
  * novo (pedido da dona de 05/11/2026): os ativos do Regra 3, com saldo zero, sem a última movimentação e sem a marca
  * "Não uso" (o buffet decide por si). São do buffet (sem `origemNoRegra3`): o "Excluir" dos Produtos Festa salva não os tira.
+ * A loja nova nasce com a vitrine desligada (pedido da dona de 11/11/2026, ela liga depois), guardada na configuração dela:
+ * a de fábrica (`VITRINE_ABERTA_PADRAO`, sem o horário automático) com a chave desligada. As lojas que já existem não mudam.
  */
 export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string) {
   if (buffetId === REGRA_3) throw new Error('O Regra 3 já tem os dados dele.');
@@ -347,7 +351,7 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
     .filter((i) => i.ativo !== false)
     .map(({ ultimaMovimentacaoEm: _u, naoUso: _n, origemNoRegra3: _o, ...i }) => ({ ...i, saldo: 0 }));
   const novo = fonte.abrir(buffetId);
-  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO)]);
+  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO), CHAVE_DA_CONFIGURACAO]);
   await novo.executar(async (_repos, arm) => {
     arm.setItem(CHAVES_DO_CATALOGO.produtos, '[]');
     arm.setItem(CHAVES_DO_CATALOGO.receitas, '[]');
@@ -355,6 +359,9 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
     arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify(insumosIniciais));
     // a marca das descrições da semente: elas nunca entram nos produtos de outro buffet
     arm.setItem(CHAVES_DO_CATALOGO.descricoesSemeadas, 'true');
+    // a vitrine desligada até a dona ligar (o resto da configuração continua o de fábrica)
+    const configuracao = JSON.parse(arm.getItem(CHAVE_DA_CONFIGURACAO) ?? 'null') as Record<string, unknown> | null;
+    arm.setItem(CHAVE_DA_CONFIGURACAO, JSON.stringify({ chavePix: '', whatsapp: '', ...configuracao, vitrineAberta: { ...VITRINE_ABERTA_PADRAO, ligada: false } }));
   });
 }
 

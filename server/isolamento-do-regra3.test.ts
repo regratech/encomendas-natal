@@ -14,6 +14,7 @@ import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import type { Insumo } from '@/dominio/insumos';
 import type { Pedido } from '@/dominio/pedidos';
 import type { Produto } from '@/dominio/produtos';
+import { VITRINE_ABERTA_PADRAO } from '@/dominio/vitrine-aberta';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, resultado } from '../testes/navegador';
@@ -115,6 +116,9 @@ function montar(opcoes: { enviadorDoAdm?: (buffetId: string) => EnviadorDeEmail 
     const B = ((await r.json()) as { buffet: { id: string } }).buffet.id;
     const admB = em(HOST_B);
     expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    // a loja nova nasce com a vitrine desligada (11/11/2026): o ADM de B liga, para as encomendas dos testes
+    const configDeB = await resultado<Record<string, unknown>>(admB.chamar('configuracao', 'obter'));
+    expect((await admB.chamar('configuracao', 'salvar', { ...configDeB, vitrineAberta: { ...VITRINE_ABERTA_PADRAO, ligada: true } })).status).toBe(200);
     const antes = await fotografiaDoRegra3();
     return { dona, B, admB, reposB: criarRepositoriosRemotos('/api', admB.buscar), antes };
   }

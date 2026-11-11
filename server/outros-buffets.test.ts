@@ -12,6 +12,7 @@ import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
+import { situacaoDaVitrine, textoDaVitrineFechada, VITRINE_ABERTA_PADRAO } from '@/dominio/vitrine-aberta';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, navegadorComCaminhos, resultado } from '../testes/navegador';
@@ -188,6 +189,27 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     const doR3 = await resultado<Produto[]>(n.chamar('produtos', 'listar'));
     expect(doR3.find((p) => p.id === P1.id)?.nome).toBe(P1.nome);
     expect((await resultado<{ numero: number }[]>(n.chamar('pedidos', 'listar'))).map((p) => p.numero)).toEqual([5410]);
+  });
+
+  it('a loja nova nasce com a vitrine desligada (sem o horário automático), guardada na configuração dela; o ADM liga depois (pedido da dona de 11/11/2026)', async () => {
+    const { dona, em, bancos } = montar();
+    const n = await dona();
+    const B = (await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }))).buffet.id;
+    const guardada = JSON.parse(bancos.armazenamentoDe(B).getItem('encomendas:configuracao') ?? 'null') as { vitrineAberta?: unknown } | null;
+    expect(guardada?.vitrineAberta).toEqual({ ...VITRINE_ABERTA_PADRAO, ligada: false });
+    // quem visita a loja vê a vitrine fechada
+    const visitante = em('buffet-b.exemplo.test');
+    const publica = await resultado<{ vitrineAberta?: unknown }>(visitante.chamar('configuracao', 'obter'));
+    const situacao = situacaoDaVitrine(publica.vitrineAberta, new Date());
+    expect(situacao.aberta).toBe(false);
+    expect(textoDaVitrineFechada(situacao.proxima)).toBe('Vitrine fechada no momento.');
+    // o administrador da loja liga a vitrine e ela abre
+    const admB = em('buffet-b.exemplo.test');
+    expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    const config = await resultado<Record<string, unknown>>(admB.chamar('configuracao', 'obter'));
+    await resultado(admB.chamar('configuracao', 'salvar', { ...config, vitrineAberta: { ...VITRINE_ABERTA_PADRAO, ligada: true } }));
+    const depois = await resultado<{ vitrineAberta?: unknown }>(em('buffet-b.exemplo.test').chamar('configuracao', 'obter'));
+    expect(situacaoDaVitrine(depois.vitrineAberta, new Date()).aberta).toBe(true);
   });
 });
 
@@ -516,6 +538,9 @@ describe('apagar definitivamente e o cron', () => {
     expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
     expect((await admB.postar('/api/produtos-festasalva/importar', { ids: [P1.id, P2.id] })).status).toBe(200);
     expect((await admB.chamar('usuarios', 'salvar', { nome: 'Rita Cozinha', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha-b1' })).status).toBe(200);
+    // a loja nova nasce com a vitrine desligada (11/11/2026): o ADM liga antes da primeira encomenda
+    const configDeB = await resultado<Record<string, unknown>>(admB.chamar('configuracao', 'obter'));
+    expect((await admB.chamar('configuracao', 'salvar', { ...configDeB, vitrineAberta: { ...VITRINE_ABERTA_PADRAO, ligada: true } })).status).toBe(200);
     const cida = em(HOST_B);
     expect((await cida.criarConta(CIDA)).status).toBe(200);
     expect((await cida.chamar('pedidos', 'criar', PEDIDO_DA_CIDA)).status).toBe(200);

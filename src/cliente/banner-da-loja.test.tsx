@@ -34,11 +34,11 @@ describe('o banner da vitrine (10/11/2026)', () => {
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
   });
 
-  it('carrossel automático: a foto fica 6 segundos; o vídeo toca uma vez e passa quando termina', () => {
+  it('carrossel automático: a foto fica 4 segundos; o vídeo toca uma vez e passa quando termina', () => {
     vi.useFakeTimers();
     const { container } = render(<BannerDaLoja modo="carrossel" passagem="automatica" midias={[foto('a'), video('b'), foto('c')]} />);
     expect(ativa(container)).toBe('a');
-    act(() => vi.advanceTimersByTime(5900));
+    act(() => vi.advanceTimersByTime(3900));
     expect(ativa(container)).toBe('a');
     act(() => vi.advanceTimersByTime(200));
     expect(ativa(container)).toBe('b');
@@ -49,7 +49,7 @@ describe('o banner da vitrine (10/11/2026)', () => {
     expect(ativa(container)).toBe('b');
     fireEvent.ended(v);
     expect(ativa(container)).toBe('c');
-    act(() => vi.advanceTimersByTime(6000));
+    act(() => vi.advanceTimersByTime(4000));
     expect(ativa(container)).toBe('a');
   });
 

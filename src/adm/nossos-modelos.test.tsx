@@ -91,7 +91,7 @@ describe('Nossos modelos nas telas', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('o item do menu é o 4º de Cardápio (proposta 12)', async () => {
+  it('o item do menu é o 1º de Cardápio (pedido da dona de 11/11/2026)', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrar(u);
@@ -99,7 +99,7 @@ describe('Nossos modelos nas telas', () => {
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
     await u.click(menu.getByRole('button', { name: 'Cardápio' }));
     const links = menu.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(links.indexOf('Produtos'), links.indexOf('Produtos') + 5)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Modelos festa salva', 'Relatório']);
+    expect(links.slice(links.indexOf('Modelos festa salva'), links.indexOf('Modelos festa salva') + 5)).toEqual(['Modelos festa salva', 'Produtos', 'Receitas', 'Embalagens', 'Relatório']);
     expect(menu.getByRole('link', { name: 'Modelos festa salva' })).toHaveAttribute('href', '/adm/nossos-modelos');
   });
 
@@ -182,7 +182,7 @@ describe('Nossos modelos nas telas', () => {
     expect(s.pedidos.some((p) => p.endereco === '/api/produtos-festasalva/importar')).toBe(false);
   });
 
-  it('Eventos › Natal: "Pegar tudo do Natal" copia os do Natal que faltam; "Escolher itens" mostra só os do Natal', async () => {
+  it('Eventos › Natal: "Adicionar todos à minha loja" copia os do Natal que faltam; "Escolher itens" mostra só os do Natal', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
@@ -191,9 +191,9 @@ describe('Nossos modelos nas telas', () => {
     await u.click(painel().getByRole('button', { name: 'Escolher itens' }));
     expect(painel().getByText(/Salada de grãos/)).toBeInTheDocument();
     expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
-    await u.click(painel().getByRole('button', { name: 'Pegar tudo do Natal' }));
+    await u.click(painel().getByRole('button', { name: 'Adicionar todos à minha loja' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada'] }));
-    await waitFor(() => expect(painel().getByRole('button', { name: 'Pegar tudo do Natal' })).toBeDisabled());
+    await waitFor(() => expect(painel().getByRole('button', { name: 'Adicionar todos à minha loja' })).toBeDisabled());
   });
 
   it('no Regra 3: sem copiar; a marca do Natal de cada produto muda na hora', async () => {
@@ -212,7 +212,7 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/natal')?.corpo).toEqual({ id: 'bolo', natal: true }));
     await waitFor(() => expect((painel().getByLabelText('Bolo de cenoura: Natal') as HTMLInputElement).checked).toBe(true));
     await u.click(screen.getByRole('tab', { name: 'Eventos' }));
-    expect(painel().queryByRole('button', { name: 'Pegar tudo do Natal' })).toBeNull();
+    expect(painel().queryByRole('button', { name: 'Adicionar todos à minha loja' })).toBeNull();
     expect(await painel().findByText(/Bolo de cenoura/)).toBeInTheDocument();
   });
 

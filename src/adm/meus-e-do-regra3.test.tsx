@@ -71,7 +71,8 @@ describe('ADM: Receitas "Minhas receitas" e "Do Regra 3"', () => {
     ).toHaveLength(1);
     await u.type(screen.getByRole('searchbox', { name: 'Buscar receita' }), 'zzzz');
     expect(screen.getByText('Nenhuma receita encontrada.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Nova receita/ })).toBeInTheDocument();
+    // "Nova receita" só em "Minhas receitas" (pedido da dona de 11/11/2026)
+    expect(screen.queryByRole('link', { name: /Nova receita/ })).toBeNull();
   });
 
   it('no Regra 3, não há a aba "Do Regra 3" e todas as receitas estão em "Minhas receitas"', async () => {
