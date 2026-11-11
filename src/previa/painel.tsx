@@ -50,7 +50,7 @@ const RECEITAS_NA_PREVIA = '/adm/nossos-modelos?aba=receitas&previa=modelos' + c
 
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },
-  'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 6 segundos cada)', quadros: banner('banner-automatico') },
+  'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 4 segundos cada)', quadros: banner('banner-automatico') },
   'banner-manual': { titulo: 'Banner em carrossel manual (setas dos lados; no celular, arrastar)', quadros: banner('banner-manual') },
   logos: {
     titulo: 'Logos de formatos diferentes no topo, na capa e na página de entrar',

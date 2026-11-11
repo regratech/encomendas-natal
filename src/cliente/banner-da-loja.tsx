@@ -26,7 +26,7 @@ const ARRASTE_MINIMO = 40;
  * O banner da vitrine (pedido da dona de 10/11/2026), no mesmo espaço da foto de capa de antes (`className` traz a
  * altura): cada mídia ocupa o espaço inteiro, cortada no centro (`object-cover`), sem distorcer, e a troca é um esmaecer
  * suave. Os vídeos tocam sempre sem som e na linha. Estático: uma mídia (o vídeo em volta). Carrossel automático: a
- * foto fica 6 segundos, o vídeo toca uma vez e passa ao terminar. Carrossel manual: as setas dos lados e o dedo
+ * foto fica 4 segundos, o vídeo toca uma vez e passa ao terminar. Carrossel manual: as setas dos lados e o dedo
  * arrastando; o vídeo em volta. Com o movimento reduzido no aparelho, nada passa sozinho (fica como o manual) e a troca
  * é direta, sem esmaecer.
  */
@@ -42,7 +42,7 @@ export function BannerDaLoja({ modo, passagem, midias, className }: { modo: Modo
 
   const passar = useCallback((passo: number) => setAtual((i) => (lista.length ? (((i + passo) % lista.length) + lista.length) % lista.length : 0)), [lista.length]);
 
-  // a foto do automático fica 6 segundos; o vídeo passa quando termina (onEnded)
+  // a foto do automático fica 4 segundos; o vídeo passa quando termina (onEnded)
   const ativa = lista[indice];
   useEffect(() => {
     if (!automatica || !ativa || ativa.video) return;

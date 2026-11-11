@@ -2,7 +2,7 @@
  * O banner da vitrine (pedido da dona de 10/11/2026): a faixa larga no alto da loja, que antes era só a foto de capa.
  *
  *  - "Estático": uma mídia, foto OU vídeo; o vídeo toca sem som, em volta.
- *  - "Carrossel": até 3 mídias, cada uma foto ou vídeo. Na passagem "Automática" a foto fica 6 segundos e o vídeo passa
+ *  - "Carrossel": até 3 mídias, cada uma foto ou vídeo. Na passagem "Automática" a foto fica 4 segundos (6 até 11/11/2026) e o vídeo passa
  *    quando termina (toca uma vez); na "Manual" quem passa é a pessoa, pelas setas dos lados (ou arrastando no celular),
  *    e o vídeo fica em volta.
  *
@@ -43,7 +43,7 @@ export const MAXIMO_DE_MIDIAS_DO_BANNER = 3;
 export const TAMANHO_MAXIMO_DA_FOTO_DO_BANNER = 1024 * 1024;
 export const TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER = 15 * 1024 * 1024;
 /** Quanto tempo uma foto fica no carrossel automático. */
-export const TEMPO_DA_FOTO_NO_CARROSSEL = 6000;
+export const TEMPO_DA_FOTO_NO_CARROSSEL = 4000;
 export const TIPOS_DA_MIDIA_DO_BANNER: readonly string[] = [...TIPOS_DA_IMAGEM, ...TIPOS_DO_VIDEO];
 
 export const MENSAGEM_BANNER_INVALIDO = 'Escolha como o banner aparece.';
