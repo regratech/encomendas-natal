@@ -148,6 +148,8 @@ export const MENSAGEM_ENTRE_DE_NOVO = 'Sua sessão expirou. Entre novamente para
 export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_SEM_CONTA = 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.';
 export const MENSAGEM_SEM_PERMISSAO = 'Você não tem acesso a esta ação.';
+/** A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026; texto para ela aprovar). */
+export const MENSAGEM_LOJA_DE_TESTES = 'Esta loja é de testes e só pode ser acessada pela administração geral.';
 export const MENSAGEM_ADM_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CONTA_JA_EXISTE = 'Já existe uma conta com esse e-mail.';
@@ -227,6 +229,13 @@ export interface OpcoesDoApp {
    * públicos. Nada é apagado (clientes, pedidos e produtos ficam).
    */
   vitrineDoRegra3SoParaAdministradores?: boolean;
+  /**
+   * A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026: "ninguém
+   * além de mim"; ligada pelo `criarAppSemEstado`): o ADM do Regra 3 de quem não está em `administradores_da_plataforma`
+   * e as contas da equipe do Regra 3 (cozinha e entregador) não entram (`MENSAGEM_LOJA_DE_TESTES`), e as sessões que
+   * já estavam abertas deixam de valer. Nada é apagado (as contas e os dados ficam).
+   */
+  regra3SoDaPlataforma?: boolean;
 }
 
 /** Com a vitrine do Regra 3 fechada, o que continua aberto a todos lá: as cores e o logo da página de entrar. */
@@ -421,7 +430,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const daArea = (tipo: TipoDeSessao) =>
       todas || !(ehTipoDeSessao(area) || area === 'equipe') || area === tipo || ((area === 'adm' || area === 'equipe') && ehTipoDaEquipe(tipo));
     const comCookie = (tipo: TipoDeSessao) => daArea(tipo) && sessoes.temCookie(c, tipo);
-    const [doAdm, doEntregador, daCozinha, doCliente] = await Promise.all([
+    const [admLido, entregadorLido, cozinhaLida, doCliente] = await Promise.all([
       daArea('adm') ? ler('adm') : undefined,
       daArea('entregador') ? ler('entregador') : undefined,
       daArea('cozinha') ? ler('cozinha') : undefined,
@@ -434,6 +443,17 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         ...previstas,
       ]),
     ]);
+    // a Loja de Testes (11/11/2026): as sessões do ADM (de quem não é da plataforma) e da equipe do Regra 3 acabam
+    const naLojaDeTestes = async (tipo: TipoDeSessao, s: SessaoConferida | undefined) => {
+      if (!s || (await podeNaLojaDeTestes(c, tipo, s.usuarioId))) return s;
+      perdida = true;
+      delete lidas[tipo];
+      await sessoes.fechar(c, tipo);
+      return undefined;
+    };
+    const doAdm = await naLojaDeTestes('adm', admLido);
+    const doEntregador = await naLojaDeTestes('entregador', entregadorLido);
+    const daCozinha = await naLojaDeTestes('cozinha', cozinhaLida);
     const { entregador, cozinha, cliente } = await comRepos(c, [], async (repos) => ({
       entregador: doEntregador?.contaId ? await repos.usuarios.obter(doEntregador.contaId) : undefined,
       cozinha: daCozinha?.contaId ? await repos.usuarios.obter(daCozinha.contaId) : undefined,
@@ -461,6 +481,16 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membro && { membro }), ...(cliente && { cliente }), perdida, lidas };
   }
 
+  /**
+   * A Loja de Testes (11/11/2026): com a opção ligada, no endereço do Regra 3, a sessão de administrador só vale para a
+   * administradora da plataforma, e a da equipe nunca. Fora do Regra 3 (ou sem a opção), sempre vale.
+   */
+  async function podeNaLojaDeTestes(c: Context, tipo: TipoDeSessao, usuarioId: string | undefined): Promise<boolean> {
+    if (!opcoes.regra3SoDaPlataforma || buffetDoPedido(c).id !== REGRA_3) return true;
+    if (ehTipoDaEquipe(tipo)) return false;
+    return !!usuarioId && (await administradores.eh(usuarioId));
+  }
+
   /** A vitrine do Regra 3 fechada (a opção ligada e o endereço é o Regra 3): o cliente não entra nem se cadastra lá. */
   const fechadoAosClientes = (c: Context) => !!opcoes.vitrineDoRegra3SoParaAdministradores && buffetDoPedido(c).id === REGRA_3;
 
@@ -472,7 +502,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   async function fechadoAoPublico(c: Context, quem: QuemPede): Promise<boolean> {
     if (!fechadoAosClientes(c) || c.get('plataforma') || quem.adm || quem.membro) return false;
     const adm = await sessoes.ler(c, 'adm', false);
-    return !(adm && adm !== 'perdida' && adm.buffetId === REGRA_3 && adm.papel === 'adm');
+    return !(adm && adm !== 'perdida' && adm.buffetId === REGRA_3 && adm.papel === 'adm' && (await podeNaLojaDeTestes(c, 'adm', adm.usuarioId)));
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
@@ -523,6 +553,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+    // a Loja de Testes (11/11/2026): no Regra 3, o ADM e a equipe só para a administradora da plataforma
+    if ((tipo === 'adm' || ehTipoDaEquipe(tipo)) && !(await podeNaLojaDeTestes(c, tipo, d?.sub))) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAcesso(MENSAGEM_LOJA_DE_TESTES);
+    }
     const identidade = await noBuffet(c, d);
     const papel = identidade?.papel;
     const contaId = identidade?.contaId ?? '';

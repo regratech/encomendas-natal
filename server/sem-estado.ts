@@ -78,5 +78,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     // a vitrine do Regra 3 só para os administradores (05/11/2026): ligada aqui, na Vercel e no servidor do computador
     // com as chaves do Supabase (`server/local.ts`)
     vitrineDoRegra3SoParaAdministradores: true,
+    // a loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (11/11/2026)
+    regra3SoDaPlataforma: true,
   });
 }
