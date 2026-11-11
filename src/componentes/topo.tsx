@@ -50,7 +50,7 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
   const { area, direita, esquerda, sino, selo, destaque } = props;
   return (
     // `destaque`: a linha de baixo na cor da Administração geral; `selo`: o rótulo ao lado do logo (11/11/2026)
-    <header className={cn('print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur', destaque && 'border-b-2 border-b-geral')}>
+    <header className={cn('print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur', destaque && 'border-b-2 border-b-geral/50')}>
       <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'justify-between lg:px-8')}>
         {esquerda}
         {/* um pouco menor no celular, para ☰ + logo + Sair caberem em 360 px */}

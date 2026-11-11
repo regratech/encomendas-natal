@@ -224,15 +224,15 @@ describe('"Outras lojas" nas telas', () => {
     const u = userEvent.setup();
     montar('/adm/pedidos', { dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } });
     await entrar(u);
-    const aviso = await screen.findByRole('status');
+    const aviso = await within(screen.getByRole('banner')).findByRole('status');
     expect(aviso).toHaveTextContent('Você está na loja Buffet Bela');
-    // a cor da Administração geral (11/11/2026), na moldura em volta da tela
-    expect(aviso.className).toMatch(/bg-geral/);
+    // a cor da Administração geral (11/11/2026), no selo do topo e na moldura em volta da tela
+    expect(aviso.innerHTML).toMatch(/bg-geral/);
     expect(document.querySelector('[data-moldura-da-plataforma]')).not.toBeNull();
     expect(menu().queryByRole('link', { name: 'Outras lojas' })).toBeNull();
     // as fotos e os logos desta aba levam a vaga dela (o servidor confere)
     expect(comAbaNoEndereco('/api/midia/f1')).toMatch(/^\/api\/midia\/f1\?aba=/);
-    await u.click(within(aviso).getByRole('button', { name: 'Voltar à administração geral' }));
+    await u.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Voltar à administração geral' }));
     // a volta vai para onde o servidor diz (pelo endereço com barra, a Administração geral do Regra 3)
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/regra3/adm/geral/lojas'));
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/sair');

@@ -8,8 +8,7 @@ import { Suspense, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { SinoDaCaixa } from './caixa-de-entrada';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from './menu-lateral';
-import { SeloDaLojaDeTestes } from './administracao-geral';
-import { IndicadorDaEntrada } from './indicador-da-entrada';
+import { IdentificacaoNoTopo, IndicadorDaEntrada, VoltarNoTopo } from './indicador-da-entrada';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
 import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
@@ -67,7 +66,7 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
  * leva à primeira que ele acessa.
  */
 export function LayoutAdm() {
-  const { logado, sair, perfil, outrosBuffets } = useSessaoAdm();
+  const { logado, sair, perfil } = useSessaoAdm();
   const { raiz } = useSessao();
   const { conta } = useSessaoCliente();
   const [saindo, setSaindo] = useState(false);
@@ -106,11 +105,18 @@ export function LayoutAdm() {
         esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
         // a caixa de entrada (09/11/2026): só o administrador do buffet (o sino confere o perfil)
         sino={logado ? <SinoDaCaixa /> : undefined}
-        // a Loja de Testes (11/11/2026): o selo só para a administradora da plataforma, no ADM do Regra 3
-        selo={logado && outrosBuffets ? <SeloDaLojaDeTestes /> : undefined}
-        direita={logado ? <BotaoSairDoAdm sair={() => void sairDoAdm()} /> : undefined}
+        // a administradora da plataforma (11/11/2026): no topo, o selo "Administração geral" com o nome da loja e a volta
+        selo={logado ? <IdentificacaoNoTopo /> : undefined}
+        direita={
+          logado ? (
+            <>
+              <VoltarNoTopo />
+              <BotaoSairDoAdm sair={() => void sairDoAdm()} />
+            </>
+          ) : undefined
+        }
       />
-      {/* a administradora da plataforma: dentro de outra loja (só nesta aba) ou na Loja de Testes (11/11/2026) */}
+      {/* a administradora da plataforma: dentro de outra loja (só nesta aba) ou na Loja de Testes: a moldura e, no celular, a pílula */}
       {logado && <IndicadorDaEntrada />}
       <div className="flex">
         {logado && <MenuFixo recolhido={menu.recolhido} />}

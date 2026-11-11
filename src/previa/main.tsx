@@ -88,6 +88,8 @@ async function montarApp(busca: URLSearchParams) {
   } catch {
     // sem armazenamento
   }
+  // as duas opções de cores da Administração geral (11/11/2026)
+  if (busca.get('cores') === '2') document.documentElement.dataset.coresDaGeral = '2';
   aplicarTemaGuardado(window.location.pathname);
   const consultas = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
   createRoot(document.getElementById('root')!).render(

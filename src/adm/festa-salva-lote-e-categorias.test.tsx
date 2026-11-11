@@ -196,20 +196,21 @@ describe('Receitas: a seleção e as ações em lote', () => {
 });
 
 // proposta 12 (10/11/2026): o painel de importar saiu das abas; a barra que acompanha a rolagem é a de Nossos modelos
-describe('A barra de Nossos modelos com o aviso amarelo da plataforma', () => {
+describe('A barra de Nossos modelos com a administradora da plataforma dentro da loja', () => {
   beforeEach(() => vi.stubGlobal('fetch', servidor().fetch));
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('o aviso guarda a própria altura na página e a barra de Nossos modelos fica logo abaixo dele', async () => {
+  it('a identificação fica dentro do topo (11/11/2026): nada embaixo dele, e a barra de Nossos modelos fica logo abaixo do topo', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
       return this.hasAttribute('data-aviso-da-plataforma') ? 52 : 0;
     });
     await abrir('/adm/nossos-modelos', OUTRO_BUFFET);
-    await waitFor(() => expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('52px'));
     const barra = await screen.findByRole('toolbar', { name: 'Produtos' });
+    expect(within(screen.getByRole('banner')).getByRole('status')).toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('');
     expect(barra.parentElement!.className).toContain('top-[calc(4rem+var(--altura-do-aviso,0px))]');
   });
 

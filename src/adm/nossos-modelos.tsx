@@ -145,7 +145,7 @@ export function NossosModelos({ gestao = false }: { gestao?: boolean }) {
   return (
     <div className="mx-auto max-w-3xl">
       <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} />
-      {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
+      {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral/30 bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
       <div className="mb-6">
         <AbasDasSecoes rotulo={NOME_DOS_MODELOS} deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
       </div>

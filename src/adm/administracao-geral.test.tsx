@@ -102,19 +102,23 @@ describe('Administração geral nas telas', () => {
     expect(screen.queryByText('Administração geral')).toBeNull();
   });
 
-  it('na Loja de Testes: o selo no topo, a moldura e o cartão com "Voltar à administração geral"', async () => {
+  it('na Loja de Testes: no topo o selo, o nome e "Voltar à administração geral"; a moldura; no celular, a pílula', async () => {
     const u = userEvent.setup();
     montar('/adm/pedidos', { outrosBuffets: true });
     await entrar(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
-    expect(screen.getByText('Loja de Testes')).toBeInTheDocument();
-    const aba = await screen.findByRole('status');
-    expect(aba).toHaveTextContent('Loja de Testes — Regra 3');
-    expect(within(aba).getByRole('link', { name: 'Voltar à administração geral' })).toHaveAttribute('href', '/adm/geral');
-    const cartao = within(screen.getByRole('region', { name: 'Loja de Testes — Regra 3' }));
-    expect(cartao.getByText('Administrando como Festa salva')).toBeInTheDocument();
-    await u.click(cartao.getByRole('button', { name: 'Recolher' }));
+    const topo = within(screen.getByRole('banner'));
+    const onde = topo.getByRole('status');
+    expect(onde).toHaveTextContent('Administração geral');
+    expect(onde).toHaveTextContent('Loja de Testes — Regra 3');
+    expect(topo.getByRole('link', { name: 'Voltar à administração geral' })).toHaveAttribute('href', '/adm/geral');
+    expect(document.querySelector('[data-moldura-da-plataforma]')).not.toBeNull();
+    // o cartão flutuante saiu (cobria o menu): no celular, só a pílula, fora do menu
     expect(screen.queryByText('Administrando como Festa salva')).toBeNull();
+    const pilula = within(screen.getByRole('region', { name: 'Loja de Testes — Regra 3' }));
+    expect(pilula.getByRole('link', { name: 'Voltar à administração geral' })).toHaveTextContent('Voltar');
+    // nada embaixo do topo: as barras que acompanham a rolagem ficam logo abaixo dele
+    expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('');
   });
 
   it('esta aba dentro de outra loja: abrir a Administração geral sai da loja primeiro e mostra o painel (nunca o ADM da loja)', async () => {

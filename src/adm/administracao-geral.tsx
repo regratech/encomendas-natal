@@ -60,19 +60,19 @@ function MenuDaGeral() {
   const caminho = useLocation().pathname.replace(/\/+$/, '');
   const ref = useAlturaDoAviso();
   return (
-    <div ref={ref} className="sticky top-16 z-20 border-b border-border/80 bg-card/95 backdrop-blur print:hidden">
+    <div ref={ref} className="sticky top-16 z-20 border-b border-border/80 bg-geral-suave/95 backdrop-blur print:hidden">
       <nav aria-label="Administração geral" className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
         {MENU.map((i) => {
           const ativo = i.ativo(caminho);
           const Icone = i.icone;
           return (
-            <Link key={i.nome} to={i.para} aria-current={ativo ? 'page' : undefined} className={cn(ITEM, ativo ? 'bg-geral text-geral-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+            <Link key={i.nome} to={i.para} aria-current={ativo ? 'page' : undefined} className={cn(ITEM, ativo ? 'bg-geral text-geral-foreground shadow-botao' : 'text-muted-foreground hover:bg-card hover:text-foreground')}>
               <Icone className="size-4 shrink-0" aria-hidden />
               {i.nome}
             </Link>
           );
         })}
-        <Link to={CAMINHO_DA_LOJA_DE_TESTES} className={cn(ITEM, 'ml-auto border border-dashed border-geral pl-3 text-foreground hover:bg-geral-suave')}>
+        <Link to={CAMINHO_DA_LOJA_DE_TESTES} className={cn(ITEM, 'ml-auto border border-dashed border-geral/50 pl-3 text-foreground hover:bg-card')}>
           <FlaskConical className="size-4 shrink-0 text-geral-forte" aria-hidden />
           {NOME_DA_LOJA_DE_TESTES}
         </Link>
@@ -84,12 +84,6 @@ function MenuDaGeral() {
 /** O rótulo do topo da Administração geral. */
 export function SeloDaGeral() {
   return <span className="shrink-0 truncate rounded-full bg-geral px-2.5 py-0.5 text-[12px] font-semibold text-geral-foreground">{TITULO_DA_ADMINISTRACAO_GERAL}</span>;
-}
-
-/** O selo do topo da Loja de Testes (só para a administradora da plataforma). */
-export function SeloDaLojaDeTestes() {
-  // padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
-  return <span className="shrink-0 truncate rounded-full border border-geral bg-geral-suave px-2.5 py-0.5 text-[12px] font-semibold text-geral-forte">Loja de Testes</span>;
 }
 
 function BotaoSair({ sair }: { sair(): void }) {
@@ -243,7 +237,7 @@ function CartaoDosAvisos() {
       ) : (
         <ul className="grid gap-2.5">
           {ultimos.map((a) => (
-            <li key={a.id} className="min-w-0 border-l-2 border-geral pl-3">
+            <li key={a.id} className="min-w-0 border-l-2 border-geral/40 pl-3">
               <p className="truncate text-sm font-medium">{a.titulo}</p>
               <p className="numeros truncate text-[12px] text-muted-foreground">
                 {quando(a.em)} · {paraQuem(a)}
@@ -305,8 +299,8 @@ function CartaoDosModelos() {
 
 function CartaoDaLojaDeTestes() {
   return (
-    <section aria-label={NOME_DA_LOJA_DE_TESTES} className="flex flex-col gap-4 rounded-lg border-2 border-dashed border-geral bg-geral-suave/60 p-5 sm:flex-row sm:items-center sm:gap-6">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-geral text-geral-foreground">
+    <section aria-label={NOME_DA_LOJA_DE_TESTES} className="flex flex-col gap-4 rounded-lg border border-dashed border-geral/50 bg-geral-suave p-5 sm:flex-row sm:items-center sm:gap-6">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-card text-geral-forte ring-1 ring-geral/25">
         <FlaskConical className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">

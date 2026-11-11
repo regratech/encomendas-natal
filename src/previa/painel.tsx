@@ -61,7 +61,23 @@ const geral = (rota: string, altura: number, alturaNoCelular: number, previa = '
   ];
 };
 
+/** As duas opções de cores da Administração geral (11/11/2026), com o indicador novo dentro das lojas. */
+const opcaoDeCores = (cores: '1' | '2'): Quadro[] => {
+  const q = (titulo: string, rota: string, largura: number, altura: number, previa = 'geral'): Quadro => ({ titulo, rota: `${rota}${rota.includes('?') ? '&' : '?'}previa=${previa}&cores=${cores}`, largura, altura });
+  return [
+    q('Início no computador', '/adm/geral', COMPUTADOR, 900),
+    q('Início no celular', '/adm/geral', CELULAR, 900),
+    q('Loja de Testes no computador', '/adm/configuracoes', COMPUTADOR, 800),
+    q('Loja de Testes no celular', '/adm/pedidos', CELULAR, 800),
+    q('Dentro de outra loja no computador', '/adm/produtos', COMPUTADOR, 800, 'outra-loja'),
+    q('Dentro de outra loja no computador de 1024 px', '/adm/produtos', 1024, 800, 'outra-loja'),
+    q('Dentro de outra loja no celular', '/adm/produtos', CELULAR, 800, 'outra-loja'),
+  ];
+};
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'cores-opcao-1': { titulo: 'Cores da Administração geral, opção 1: a cor principal da loja', quadros: opcaoDeCores('1') },
+  'cores-opcao-2': { titulo: 'Cores da Administração geral, opção 2: o ocre do sistema', quadros: opcaoDeCores('2') },
   'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
   'geral-avisos': { titulo: 'Administração geral: avisos', quadros: geral('/adm/geral/avisos', 1400, 1900) },
