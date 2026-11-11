@@ -38,6 +38,7 @@ import {
   type ComLida,
   type ItemDoBuffet,
 } from '@/dominio/caixa-de-entrada';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { textoSugerido, tituloDaNovidade } from '@/dominio/novidades-do-regra3';
 import { cn } from '@/lib/utils';
 
@@ -361,8 +362,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm">
           <Link to={`/adm/nossos-modelos?aba=${acao.item === 'produto' ? 'produtos' : 'receitas'}`}>
-            {/* padrão-dos-textos: manter (o nome da aba, "Nossos modelos") */}
-            Ver em Nossos modelos
+            Ver em {NOME_DOS_MODELOS}
           </Link>
         </Button>
         <Button size="sm" disabled={copiar.isPending} onClick={() => copiar.mutate()}>

@@ -13,6 +13,7 @@
  * A marca de "Compartilhado" das novidades do sistema (`novidades-do-sistema.ts`) fica no mesmo registro (`sistema`).
  */
 import { emFrase } from '@/lib/titulo';
+import { NOME_DOS_MODELOS } from './nome-dos-modelos';
 
 export const CHAVE_DAS_NOVIDADES_DO_REGRA3 = 'encomendas:novidades-do-regra3';
 export const MAXIMO_DE_NOVIDADES = 500;
@@ -195,8 +196,8 @@ export function tituloDaNovidade(e: NovidadeDoRegra3): string {
  */
 export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.';
 /** TEXTOS PARA A DONA APROVAR: o texto que já vem escrito ao compartilhar (editável). */
-export const TEXTO_DO_ITEM_NOVO = 'Já está em "Nossos modelos". Se quiser, copie para a sua loja.';
-export const TEXTO_DO_NATAL = 'Veja os itens do Natal em "Nossos modelos", na aba "Eventos".';
+export const TEXTO_DO_ITEM_NOVO = `Já está em "${NOME_DOS_MODELOS}". Se quiser, copie para a sua loja.`;
+export const TEXTO_DO_NATAL = `Veja os itens do Natal em "${NOME_DOS_MODELOS}", na aba "Eventos".`;
 
 /** O texto que já vem escrito na janela de compartilhar. */
 export function textoSugerido(e: NovidadeDoRegra3): string {

@@ -9,7 +9,7 @@ import {
   ClipboardList,
   CookingPot,
   List,
-  Library,
+  LibraryBig,
   ListChecks,
   Menu,
   Package,
@@ -27,6 +27,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { LogoDoInicio } from '@/componentes/topo';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
@@ -86,7 +87,7 @@ export const MENU_DO_ADM: Grupo[] = [
     nome: 'Cardápio',
     icone: UtensilsCrossed,
     // Nossos modelos (09/11/2026, em todo buffet, no Regra 3 também) é o 4º item de Cardápio desde 10/11/2026 (proposta 12)
-    itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box), item('Nossos modelos', 'nossos-modelos', Library)],
+    itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box), item(NOME_DOS_MODELOS, 'nossos-modelos', LibraryBig)],
   },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },

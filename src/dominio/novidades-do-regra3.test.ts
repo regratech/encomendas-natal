@@ -87,7 +87,7 @@ describe('novidades do Regra 3: o registro', () => {
 
   it('o texto sugerido para compartilhar cada tipo', () => {
     const e = (tipo: NovidadeDoRegra3['tipo']): NovidadeDoRegra3 => ({ id: 'x', tipo, item: 'produto', itemId: 'p', nome: 'Torta', dia: '', em: '' });
-    expect(textoSugerido(e('produto-novo'))).toMatch(/Nossos modelos/);
+    expect(textoSugerido(e('produto-novo'))).toMatch(/Models Festa Salva/);
     expect(textoSugerido(e('produto-alterado'))).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     expect(textoSugerido(e('natal-entrou'))).toMatch(/Natal/);
   });

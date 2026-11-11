@@ -1,6 +1,7 @@
-import { Library } from 'lucide-react';
+import { LibraryBig } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 
 /**
  * O que sobrou de "Produtos Festa salva" (pedido da dona de 05/11/2026). Desde 10/11/2026 (proposta 12) copiar do Festa
@@ -27,9 +28,8 @@ export function VerEmNossosModelos({ aba }: { aba: 'produtos' | 'receitas' }) {
     <div className="mb-4 flex justify-end">
       <Button asChild variant="outline" size="sm">
         <Link to={`/adm/nossos-modelos?aba=${aba}`}>
-          <Library aria-hidden />
-          {/* padrão-dos-textos: manter (o nome da página, "Nossos modelos") */}
-          Ver em Nossos modelos
+          <LibraryBig aria-hidden />
+          Ver em {NOME_DOS_MODELOS}
         </Link>
       </Button>
     </div>

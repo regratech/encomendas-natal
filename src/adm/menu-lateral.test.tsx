@@ -43,7 +43,7 @@ describe('ADM: menu lateral', () => {
       ['Receitas', '/adm/receitas'],
       ['Embalagens', '/adm/embalagens'],
       // proposta 12 (10/11/2026): Nossos modelos é o 4º item de Cardápio
-      ['Nossos modelos', '/adm/nossos-modelos'],
+      ['Models Festa Salva', '/adm/nossos-modelos'],
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }

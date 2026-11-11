@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarHeart, Check, ChevronDown, Megaphone, Package, Search } from 'lucide-react';
+import { BookOpen, CalendarHeart, Check, ChevronDown, LibraryBig, Megaphone, Package, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { JanelaDeCompartilhar, resultadoDoEnvio } from '@/adm/janela-de-compartilhar';
@@ -12,6 +12,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
 import { criarNossosModelos, type NossosModelos as Modelos, type ProdutoDosModelos, type ReceitaDosModelos } from '@/dados/nossos-modelos';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { TEXTO_DO_AVISO_DE_MODELO } from '@/dominio/novidades-do-regra3';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -117,9 +118,9 @@ export function NossosModelos() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo="Nossos modelos" />
+      <Cabecalho titulo={NOME_DOS_MODELOS} icone={LibraryBig} />
       <div className="mb-6">
-        <AbasDasSecoes rotulo="Nossos modelos" deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
+        <AbasDasSecoes rotulo={NOME_DOS_MODELOS} deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
       </div>
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
         {lista.isLoading ? (
