@@ -127,6 +127,8 @@ export interface DadosDoProdutoNovo {
   precoInformado?: number;
   /** A % de venda do Preço Calculado (0 a 99,9); sem ela, 0. */
   percentualVenda?: number;
+  /** Na faixa "Destaques" da vitrine (11/11/2026). */
+  destaqueNaVitrine?: boolean;
 }
 
 /**

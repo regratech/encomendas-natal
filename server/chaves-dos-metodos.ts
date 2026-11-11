@@ -57,10 +57,12 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   // as categorias da vitrine (04/11/2026): renomear e excluir movendo trocam o nome nos produtos e nas receitas
   categorias: {
     criar: k('categorias'),
-    excluir: k('categorias', 'produtos', 'receitas'),
+    definirIcone: k('categorias', 'icones-das-categorias'),
+    excluir: k('categorias', 'produtos', 'receitas', 'icones-das-categorias'),
+    icones: k('categorias', 'icones-das-categorias'),
     listar: k('categorias'),
     mover: k('categorias'),
-    renomear: k('categorias', 'produtos', 'receitas'),
+    renomear: k('categorias', 'produtos', 'receitas', 'icones-das-categorias'),
   },
   configuracao: {
     obter: k('configuracao', 'agenda'),

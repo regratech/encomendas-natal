@@ -29,7 +29,7 @@ function todosOsMetodos(): string[] {
 const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter'];
 // conferir um código de cupom na sacola (04/11/2026): só o desconto daquele código; listar e salvar ficam com o administrador
 // a lista das categorias da vitrine (04/11/2026): a ordem das abas; criar, renomear, excluir e mover ficam com o administrador
-const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', ...VITRINE];
+const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', 'categorias.icones', ...VITRINE];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
