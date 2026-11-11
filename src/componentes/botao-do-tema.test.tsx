@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { aplicarConjunto, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { aplicarTemaGuardado, chaveDoTema, CHAVE_ANTIGA_DO_TEMA, temaGuardado } from '@/lib/tema';
+import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
+import { aplicarTemaGuardado, chaveDoTema, CHAVE_ANTIGA_DO_TEMA, escolherTema, MARCA_DO_TEMA_POR_LOJA, temaGuardado } from '@/lib/tema';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -337,5 +338,70 @@ describe('o tema de cada interface (16/10/2026)', () => {
     outraAba(chaveDoTema('cliente'), 'escuro');
     await waitFor(() => expect(escuro()).toBe(true));
     expect(within(screen.getByRole('banner')).getByRole('button', { name: PARA_CLARO })).toBeInTheDocument();
+  });
+});
+
+describe('o tema de cada loja (11/11/2026)', () => {
+  function scriptEm(caminho: string) {
+    window.history.pushState({}, '', caminho);
+    raiz().classList.remove('dark');
+    try {
+      rodarScriptDoIndex();
+      return escuro();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  }
+
+  it('o escuro escolhido na vitrine de uma loja não liga o de outra loja (no index.html e no app)', () => {
+    localStorage.setItem(MARCA_DO_TEMA_POR_LOJA, '1');
+    window.history.pushState({}, '', '/fulano');
+    escolherTema('escuro');
+    expect(localStorage.getItem('tema:cliente@fulano')).toBe('escuro');
+    expect(localStorage.getItem('tema:cliente')).toBeNull();
+    window.history.pushState({}, '', '/');
+    expect(scriptEm('/fulano')).toBe(true);
+    expect(scriptEm('/fulano/sacola')).toBe(true);
+    expect(scriptEm('/ciclano')).toBe(false);
+    expect(scriptEm('/')).toBe(false);
+    expect(scriptEm('/ciclano/adm/pedidos')).toBe(false);
+    aplicarTemaGuardado('/ciclano');
+    expect(escuro()).toBe(false);
+    aplicarTemaGuardado('/fulano');
+    expect(escuro()).toBe(true);
+  });
+
+  it('o ADM de cada loja também tem o próprio tema', () => {
+    localStorage.setItem(MARCA_DO_TEMA_POR_LOJA, '1');
+    localStorage.setItem(chaveDoTema('adm', '/fulano/adm'), 'escuro');
+    expect(chaveDoTema('adm', '/fulano/adm')).toBe('tema:adm@fulano');
+    expect(scriptEm('/fulano/adm/pedidos')).toBe(true);
+    expect(scriptEm('/ciclano/adm/pedidos')).toBe(false);
+    expect(temaGuardado('adm')).toBe('claro');
+  });
+
+  it('a escolha de antes, sem a loja, vale uma vez só: para a primeira loja aberta; as outras começam no claro', () => {
+    localStorage.setItem('tema:cliente', 'escuro');
+    expect(scriptEm('/fulano')).toBe(true);
+    window.history.pushState({}, '', '/fulano');
+    expect(temaGuardado('cliente')).toBe('escuro');
+    expect(localStorage.getItem('tema:cliente@fulano')).toBe('escuro');
+    expect(localStorage.getItem(MARCA_DO_TEMA_POR_LOJA)).toBe('1');
+    window.history.pushState({}, '', '/ciclano');
+    expect(temaGuardado('cliente')).toBe('claro');
+    window.history.pushState({}, '', '/');
+    expect(scriptEm('/ciclano')).toBe(false);
+    expect(scriptEm('/fulano')).toBe(true);
+    // fora de uma loja, a chave de sempre continua valendo
+    expect(scriptEm('/')).toBe(true);
+  });
+
+  it('as páginas do sistema não são lojas no index.html', () => {
+    localStorage.setItem(MARCA_DO_TEMA_POR_LOJA, '1');
+    localStorage.setItem('tema:cliente', 'escuro');
+    for (const nome of NOMES_DO_SISTEMA.filter((n) => !n.includes('.'))) {
+      if (['adm', 'cozinha', 'entregador', 'api', 'assets'].includes(nome)) continue;
+      expect(scriptEm(`/${nome}`), nome).toBe(true);
+    }
   });
 });

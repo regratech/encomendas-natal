@@ -4,16 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Regra 3</title>
-    <!-- Modo Claro ou Escuro antes de pintar a tela (sem piscar): o que a pessoa escolheu neste aparelho para a interface do endereço (ADM, entregador, cozinha ou loja); o padrão é o claro (src/lib/tema.ts). -->
+    <!-- Modo Claro ou Escuro antes de pintar a tela (sem piscar): o que a pessoa escolheu neste aparelho para a interface do endereço (ADM, entregador, cozinha ou loja), em cada loja; o padrão é o claro (src/lib/tema.ts). -->
     <script>
       try {
         var caminho = location.pathname.replace(/\/+$/, '') || '/';
         // a loja aberta pela barra (/fulano/adm): o nome da loja na frente não conta (src/dominio/endereco-da-loja.ts)
         var primeiro = (caminho.split('/')[1] || '').toLowerCase();
-        if (/^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(primeiro) && ['adm', 'cozinha', 'entregador'].indexOf(primeiro) < 0) caminho = caminho.slice(primeiro.length + 1) || '/';
+        var sistema = ['api', 'assets', 'adm', 'entregador', 'cozinha', 'entrar', 'criar-conta', 'recuperar-senha', 'criar-senha', 'completar-cadastro', 'acompanhar', 'finalizar', 'pedido', 'meus-pedidos', 'sacola', 'perfil', 'privacidade', 'termos'];
+        var loja = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(primeiro) && sistema.indexOf(primeiro) < 0 ? primeiro : '';
+        if (loja) caminho = caminho.slice(loja.length + 1) || '/';
         var dentro = function (raiz) { return caminho === raiz || caminho.indexOf(raiz + '/') === 0; };
         var area = dentro('/adm') ? 'adm' : dentro('/cozinha') ? 'cozinha' : dentro('/entregador') ? 'entregador' : 'cliente';
-        var tema = localStorage.getItem('tema:' + area);
+        // cada loja com o próprio tema (11/11/2026): a chave sem a loja vale só até a primeira loja ficar com ela
+        var tema = localStorage.getItem('tema:' + area + (loja ? '@' + loja : ''));
+        if (tema === null && loja && localStorage.getItem('tema:por-loja') === null) tema = localStorage.getItem('tema:' + area);
         if (tema === null) tema = localStorage.getItem('tema:escolhido');
         if (tema === 'escuro') {
           document.documentElement.classList.add('dark');

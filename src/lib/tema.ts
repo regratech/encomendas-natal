@@ -10,10 +10,17 @@
  * caminho da tela (`areaDoCaminho`), nunca a das sessões abertas. A escolha antiga, de uma chave só (`tema:escolhido`),
  * vira a escolha inicial de todas as áreas, uma vez (`migrarTemaAntigo`).
  *
+ * Cada loja tem o próprio tema (pedido da dona de 11/11/2026): o escuro ligado na vitrine (ou no ADM) de uma loja não
+ * liga o de outra. Dentro de uma loja (`/<nome>/...`) a chave leva `@<nome>` no fim (`tema:cliente@fulano`, como a
+ * sacola, `chaveDaLoja`); fora de uma loja, a chave de sempre. A chave de antes, sem a loja, vale uma vez só: a primeira
+ * loja aberta depois da mudança, sem escolha própria, fica com ela (`migrarTemaParaALoja`), e a marca `tema:por-loja`
+ * faz as outras começarem no claro.
+ *
  * Para a tela não piscar clara antes de ficar escura, o `index.html` tem um script curto que faz o mesmo que
  * `aplicarTemaGuardado` antes de tudo, pela área do endereço (um teste confere que os dois concordam).
  */
 import { areaDoCaminho, type AreaDaTela } from '@/dominio/destinos';
+import { nomeDaLojaNoCaminho } from '@/dominio/endereco-da-loja';
 
 export type Tema = 'claro' | 'escuro';
 
@@ -21,7 +28,15 @@ export type Tema = 'claro' | 'escuro';
 export const CHAVE_ANTIGA_DO_TEMA = 'tema:escolhido';
 export const AREAS_DO_TEMA: readonly AreaDaTela[] = ['adm', 'entregador', 'cozinha', 'cliente'];
 /** Fora do prefixo `encomendas:` de propósito: é preferência do aparelho, não dado do sistema. */
-export const chaveDoTema = (area: AreaDaTela) => `tema:${area}`;
+export const chaveDoTema = (area: AreaDaTela, caminho: string = caminhoDaAba()) => {
+  const loja = nomeDaLojaNoCaminho(caminho);
+  return loja ? `tema:${area}@${loja}` : `tema:${area}`;
+};
+/** Marca de que a escolha sem a loja já foi levada para uma loja (11/11/2026): daí em diante, cada loja com a sua. */
+export const MARCA_DO_TEMA_POR_LOJA = 'tema:por-loja';
+function caminhoDaAba(): string {
+  return globalThis.location?.pathname ?? '/';
+}
 export const CLASSE_DO_ESCURO = 'dark';
 
 /** A área da tela aberta nesta aba (o roteador avisa a cada troca de página, `usarAreaDoTema`). */
@@ -43,11 +58,28 @@ export function migrarTemaAntigo() {
   }
 }
 
-/** O tema guardado neste aparelho para a área; sem nada guardado (ou sem armazenamento), o claro. Nunca olha o tema do sistema. */
-export function temaGuardado(area: AreaDaTela = areaAtual): Tema {
-  migrarTemaAntigo();
+/**
+ * Dentro de uma loja sem escolha própria: a escolha sem a loja (a de antes de 11/11/2026) vira a desta loja, uma vez só
+ * neste aparelho (a marca impede que passe para as outras lojas).
+ */
+export function migrarTemaParaALoja(area: AreaDaTela, caminho: string = caminhoDaAba()) {
   try {
-    return localStorage.getItem(chaveDoTema(area)) === 'escuro' ? 'escuro' : 'claro';
+    if (!nomeDaLojaNoCaminho(caminho) || localStorage.getItem(MARCA_DO_TEMA_POR_LOJA) !== null) return;
+    const chave = chaveDoTema(area, caminho);
+    const antigo = localStorage.getItem(`tema:${area}`);
+    if (localStorage.getItem(chave) === null && antigo !== null) localStorage.setItem(chave, antigo === 'escuro' ? 'escuro' : 'claro');
+    localStorage.setItem(MARCA_DO_TEMA_POR_LOJA, '1');
+  } catch {
+    // sem armazenamento
+  }
+}
+
+/** O tema guardado neste aparelho para a área desta loja; sem nada guardado (ou sem armazenamento), o claro. Nunca olha o tema do sistema. */
+export function temaGuardado(area: AreaDaTela = areaAtual, caminho: string = caminhoDaAba()): Tema {
+  migrarTemaAntigo();
+  migrarTemaParaALoja(area, caminho);
+  try {
+    return localStorage.getItem(chaveDoTema(area, caminho)) === 'escuro' ? 'escuro' : 'claro';
   } catch {
     return 'claro';
   }
@@ -69,7 +101,7 @@ export function aplicarTema(tema: Tema) {
 /** Antes da primeira tela (`main.tsx`): o tema guardado para a área do endereço (`caminho`), ou o claro. */
 export function aplicarTemaGuardado(caminho?: string) {
   if (caminho !== undefined) areaAtual = areaDoCaminho(caminho);
-  aplicarTema(temaGuardado());
+  aplicarTema(temaGuardado(areaAtual, caminho));
 }
 
 /** A aba abriu uma tela de outra área (o ADM que abre `/cozinha`, por exemplo): vale o tema daquela área. */
