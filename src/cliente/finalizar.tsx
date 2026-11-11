@@ -8,9 +8,9 @@ import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao, useProdutosAoVivo } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
+import { ErroDeAcesso, ErroForaDeVenda, type Conta } from '@/dados/repositorios';
 import type { EntregaDoPedido, TipoDeEntrega } from '@/dominio/agenda';
-import type { DadosPessoais, Endereco } from '@/dominio/contas';
+import { enderecoVazio, type DadosPessoais, type Endereco } from '@/dominio/contas';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO, textoDaDistancia, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
@@ -40,6 +40,19 @@ export interface EstadoDoFinalizar {
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
+/** Os dados da conta para o passo 1: os guardados e, no que estiver vazio, o nome e o e-mail da própria conta. */
+function dadosDaConta(conta: Conta | null | undefined): DadosPessoais {
+  const daConta = { nomeCompleto: [conta?.nome, conta?.sobrenome].filter(Boolean).join(' '), email: conta?.email ?? '', whatsapp: '' };
+  return completarVazios(conta?.dados ?? daConta, daConta);
+}
+const dadosCompletos = (d: DadosPessoais) => !!(d.nomeCompleto.trim() && d.email.trim() && d.whatsapp.trim());
+/** Os campos vazios de `d` com o que houver em `outros`. */
+const completarVazios = (d: DadosPessoais, outros: Partial<DadosPessoais> | undefined): DadosPessoais => ({
+  nomeCompleto: d.nomeCompleto?.trim() ? d.nomeCompleto : (outros?.nomeCompleto ?? ''),
+  email: d.email?.trim() ? d.email : (outros?.email ?? ''),
+  whatsapp: d.whatsapp?.trim() ? d.whatsapp : (outros?.whatsapp ?? ''),
+});
+
 /**
  * `/finalizar` (dentro de ExigeCliente): dados, entrega (com a preferência de horário, quem recebe e o ponto de
  * referência) e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. No PIX, o pedido só é registrado com o comprovante anexado (fica "Comprovante enviado", para o ADM analisar).
@@ -59,12 +72,27 @@ export function Finalizar() {
   const carregando = carregandoSacola || configuracao.isLoading;
 
   const [passo, setPasso] = useState(1);
-  const [dados, setDados] = useState<DadosPessoais>(
-    () => conta?.dados ?? { nomeCompleto: [conta?.nome, conta?.sobrenome].filter(Boolean).join(' '), email: conta?.email ?? '', whatsapp: '' },
-  );
+  const [dados, setDados] = useState<DadosPessoais>(() => dadosDaConta(conta));
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
   // O que o cliente digitou no endereço neste Finalizar: a busca do CEP não escreve por cima (vale também ao voltar ao passo).
   const digitadosNoEndereco = useRef(new Set<keyof Endereco>());
+  // O que faltar na conta vem da última encomenda (11/11/2026, pedido da dona: o cliente não digita de novo o que já
+  // informou). Só os campos vazios, uma vez; o que ele digitou fica.
+  const faltaNaConta = !!conta && (!dadosCompletos(dadosDaConta(conta)) || !conta.endereco || enderecoVazio(conta.endereco));
+  const pedidosDaConta = useQuery({
+    queryKey: ['pedidos-da-conta', conta?.id],
+    queryFn: async () => (await pedidos.daConta(conta!.id)).filter((p) => !p.excluidoEm),
+    enabled: faltaNaConta,
+  });
+  const completouPelaEncomenda = useRef(false);
+  useEffect(() => {
+    const lista = pedidosDaConta.data;
+    if (!lista?.length || completouPelaEncomenda.current) return;
+    completouPelaEncomenda.current = true;
+    setDados((d) => completarVazios(d, lista[0].dados));
+    const entregue = lista.find((p) => p.endereco && !enderecoVazio(p.endereco))?.endereco;
+    if (entregue) setEndereco((e) => (enderecoVazio(e) && digitadosNoEndereco.current.size === 0 ? { ...ENDERECO_VAZIO, ...entregue } : e));
+  }, [pedidosDaConta.data]);
   // a sacola manda a escolha de entregar ou retirar (sem ela, entrega)
   const { state: vindoDaSacola } = useLocation();
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: (vindoDaSacola as EstadoDoFinalizar | null)?.tipoDeEntrega === 'retirada' ? 'retirada' : 'entrega' });
