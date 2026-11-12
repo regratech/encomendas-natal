@@ -75,7 +75,7 @@ const recusa = { status: 400, corpo: { erro: MENSAGEM_LOJA_DE_TESTES, acesso: tr
 
 describe('a Loja de Testes (Regra 3) só para a administradora da plataforma', () => {
   it('o texto (para a dona aprovar)', () => {
-    expect(MENSAGEM_LOJA_DE_TESTES).toBe('Esta loja é de testes e só pode ser acessada pela administração geral.');
+    expect(MENSAGEM_LOJA_DE_TESTES).toBe('Esta loja só pode ser acessada pela administração geral.');
   });
 
   it('a administradora da plataforma entra no ADM do Regra 3 e vê a vitrine', async () => {

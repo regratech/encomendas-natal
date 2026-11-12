@@ -56,7 +56,7 @@ export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou senha incorretos.';
 export const MENSAGEM_EMAIL_REPETIDO = 'Já existe um acesso com esse e-mail.';
 export const MENSAGEM_CONTA_DESATIVADA = 'Esta conta está desativada. Fale com o responsável pela loja.';
 /** A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026; texto para ela aprovar). */
-export const MENSAGEM_LOJA_DE_TESTES = 'Esta loja é de testes e só pode ser acessada pela administração geral.';
+export const MENSAGEM_LOJA_DE_TESTES = 'Esta loja só pode ser acessada pela administração geral.';
 export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta conta não tem acesso às entregas.';
 export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Acesso não encontrado.';
 
