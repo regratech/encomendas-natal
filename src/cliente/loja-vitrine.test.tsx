@@ -46,7 +46,7 @@ describe('loja: apresentação do produto', () => {
     expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
-  it('a foto tem lugar de destaque e fixo na linha: quadrada, carregada só quando aparece e sem empurrar o texto; produto sem foto mostra um espaço neutro do mesmo tamanho', async () => {
+  it('a foto tem lugar de destaque e fixo na linha: deitada (4 por 3, o desenho da dona de 12/11/2026), carregada só quando aparece e sem empurrar o texto; produto sem foto mostra um espaço neutro do mesmo tamanho', async () => {
     const { repositorios } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
     const comFoto = (await screen.findByText('Beef Wellington')).closest('article')!;
@@ -56,11 +56,11 @@ describe('loja: apresentação do produto', () => {
     expect(lugar(semFoto)).toHaveAttribute('data-foto-do-produto', 'sem-foto');
     // o mesmo tamanho nos dois, para a lista ficar uniforme
     expect(lugar(semFoto).className).toBe(lugar(comFoto).className);
-    expect(lugar(comFoto)).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'overflow-hidden');
+    expect(lugar(comFoto)).toHaveClass('aspect-[4/3]', 'w-[104px]', 'sm:w-[148px]', 'overflow-hidden');
     const foto = lugar(comFoto).querySelector('img')!;
     expect(foto).toHaveAttribute('loading', 'lazy');
-    expect(foto).toHaveAttribute('width', '112');
-    expect(foto).toHaveAttribute('height', '112');
+    expect(foto).toHaveAttribute('width', '148');
+    expect(foto).toHaveAttribute('height', '111');
     expect(foto).toHaveClass('object-cover');
     expect(lugar(semFoto).querySelector('img')).toBeNull();
   });

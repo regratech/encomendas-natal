@@ -69,17 +69,20 @@ async function montarApp(busca: URLSearchParams) {
   if (previa === 'avisos' || daPlataforma) avisosDeMentira(daPlataforma);
   const guardado = memoria();
   const logo = busca.get('logo');
+  // o desenho da dona (12/11/2026): a vitrine nova no ocre dela
+  const modeloDaDona = previa === 'vitrine-modelo' || previa === 'vitrine-modelo-lista';
   guardado.setItem(
     'encomendas:identidade-visual',
     JSON.stringify({
-      conjunto: 'vinho',
+      conjunto: modeloDaDona ? 'ocre' : 'vinho',
       fraseDaVitrine: 'Encomendas de Natal feitas com carinho',
       ...(logo && { logo: { tipo: 'image/svg+xml', versao: `logo-${logo}.svg` } }),
       banner: BANNERS[previa] ?? BANNERS['banner-automatico'],
     }),
   );
   // a vitrine viva (11/11/2026): fotos e ícones das categorias, em cartões ou em lista
-  if (previa === 'vitrine-viva' || previa === 'vitrine-viva-lista') vitrineVivaDeMentira(guardado, previa === 'vitrine-viva' ? 'cartoes' : 'lista');
+  if (previa === 'vitrine-viva' || previa === 'vitrine-viva-lista' || modeloDaDona)
+    vitrineVivaDeMentira(guardado, previa === 'vitrine-viva' || previa === 'vitrine-modelo' ? 'cartoes' : 'lista');
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');

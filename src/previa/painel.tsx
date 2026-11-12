@@ -78,7 +78,15 @@ const coresDaGeral = (): Quadro[] => {
 // padrão-dos-textos: manter
 const ICONES_NA_JANELA = `/adm/produtos?previa=vitrine-viva&clicar=${encodeURIComponent('Na vitrine|Categorias|Ícone da categoria Tortas')}`;
 
+/** O desenho da vitrine da dona (12/11/2026): o topo, a barra das categorias, os títulos e os produtos novos. */
+const modeloDaDona = (previa: string): Quadro[] => [
+  { titulo: 'Computador', rota: `/?previa=${previa}`, largura: COMPUTADOR, altura: 1500 },
+  { titulo: 'Celular', rota: `/?previa=${previa}`, largura: CELULAR, altura: 1600 },
+];
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'vitrine-modelo': { titulo: 'Vitrine no desenho da dona: modo cartões', quadros: modeloDaDona('vitrine-modelo') },
+  'vitrine-modelo-lista': { titulo: 'Vitrine no desenho da dona: modo lista', quadros: modeloDaDona('vitrine-modelo-lista') },
   'cores-da-geral': { titulo: 'Cores da administração geral (o ocre do sistema) e o indicador dentro das lojas', quadros: coresDaGeral() },
   'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },

@@ -42,7 +42,10 @@ function BuscaDoTopo() {
       )}
       <div
         role="search"
-        className={cn(aberta ? 'absolute inset-0 z-10 flex items-center gap-2 bg-card px-4' : 'hidden', 'sm:static sm:z-auto sm:flex sm:w-56 sm:bg-transparent sm:p-0 lg:w-72')}
+        // no computador, no meio do topo (o desenho da dona, 12/11/2026): as margens automáticas dividem o espaço livre
+        className={cn(
+          aberta ? 'absolute inset-0 z-10 flex items-center gap-2 bg-card px-4' : 'hidden',
+          'sm:static sm:z-auto sm:mx-auto sm:flex sm:w-60 sm:bg-transparent sm:p-0 md:w-80 lg:w-[26rem]')}
       >
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
@@ -51,7 +54,7 @@ function BuscaDoTopo() {
             aria-label="Buscar produto"
             autoComplete="off"
             enterKeyHint="search"
-            placeholder="Buscar no cardápio"
+            placeholder="Buscar no cardápio…"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             className="campo-caixa h-10 rounded-full pl-10 pr-10 text-[14px] [&::-webkit-search-cancel-button]:hidden"
@@ -80,6 +83,10 @@ function BuscaDoTopo() {
     </>
   );
 }
+
+/** O "Entrar" e, com conta, o nome do cliente: a mesma pílula de borda na cor de destaque (o desenho da dona, 12/11/2026). */
+const pilula =
+  'ml-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-primary text-sm font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
  * Lado direito do topo do cliente: a busca (na vitrine), a sacola com a bolinha da quantidade de itens, o sol/lua (ao lado da sacola, pedido da dona de
@@ -124,16 +131,14 @@ export function AcoesDoTopo() {
           <Link
             to="/perfil"
             aria-label={`Perfil de ${conta.nome}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(pilula, 'px-2.5 sm:px-4')}
           >
-            <User className="h-5 w-5" aria-hidden />
+            <User className="h-4 w-4" aria-hidden />
             <span className="hidden max-w-[120px] truncate sm:inline">{conta.nome.trim().split(/\s+/)[0]}</span>
           </Link>
         ) : (
-          <Link
-            to={paginaDeEntrar(pathname)}
-            className="ml-1 inline-flex h-9 items-center rounded-full border border-primary px-4 text-sm font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
+          <Link to={paginaDeEntrar(pathname)} className={cn(pilula, 'px-3.5 sm:px-4')}>
+            <User className="h-4 w-4" aria-hidden />
             Entrar
           </Link>
         ))}

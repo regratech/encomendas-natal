@@ -1,10 +1,11 @@
+import { ChevronRight, LayoutGrid } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { IconeDaCategoria } from '@/componentes/icone-da-categoria';
 import { useCategorias, useConfiguracao, useEmbalagens, useIconesDasCategorias, useProdutosAoVivo } from '@/dados/consultas';
 import { CATEGORIAS_DE_FABRICA, categoriasDaTela } from '@/dominio/categorias';
-import { iconeDe, type IdDoIcone } from '@/dominio/icones-das-categorias';
+import { iconeDe } from '@/dominio/icones-das-categorias';
 import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
@@ -20,17 +21,24 @@ export function semAcento(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-/** O id da seção de uma categoria, para a barra levar até ela: "Pratos Principais" vira `categoria-pratos-principais`. */
+/** O id da seção de uma categoria: "Pratos Principais" vira `categoria-pratos-principais`. */
 export function idDaCategoria(categoria: string): string {
   return `categoria-${semAcento(categoria).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 }
 
 /**
- * `/`: a loja. Começa pela capa do buffet; a busca pelo nome fica no topo da página (`topo-da-loja`). No alto (fixas ao
- * rolar), a barra de categorias (03/11/2026): todas as seções ficam na página ao mesmo tempo; clicar numa categoria
- * rola até a seção dela e, ao rolar, a categoria do trecho visível fica marcada. Abaixo, os produtos por categoria (nome,
- * preço por unidade e o "+" de adicionar). Fora Da Vitrine não aparece; Esgotado Visível aparece apagado, com o aviso
- * "Esgotado" e sem o "+". Embaixo, o rodapé com os contatos do buffet.
+ * Quantos produtos cada categoria mostra em "Todas" (desenho da dona de 12/11/2026): uma fileira de cartões no
+ * computador (4 colunas). Com mais do que isso, o "Ver todas" ao lado do título mostra a categoria inteira.
+ */
+export const PRODUTOS_POR_CATEGORIA_EM_TODAS = 4;
+
+/**
+ * `/`: a loja. Começa pela capa do buffet; a busca pelo nome fica no topo da página (`topo-da-loja`). No alto (fixa ao
+ * rolar), a barra de categorias do desenho da dona (12/11/2026): "Todas" primeiro e depois as categorias com produto,
+ * cada uma com o seu ícone. "Todas" mostra todas as categorias, cada uma com os primeiros produtos
+ * (`PRODUTOS_POR_CATEGORIA_EM_TODAS`) e o "Ver todas" quando há mais; escolher uma categoria (ou o "Ver todas" dela)
+ * mostra só ela, inteira. Buscando, aparece tudo o que a busca achou. Fora Da Vitrine não aparece; Esgotado Visível
+ * aparece apagado, com o aviso "Esgotado" e sem o botão. Embaixo, o rodapé com os contatos do buffet.
  *
  * Lista ou cartões (26/10/2026): a dona escolhe em Configurações › Identidade visual, à parte para o computador e para o
  * celular. A troca é só por CSS, na largura `lg` do Tailwind (1024 px: abaixo é celular, inclusive o tablet em pé; dali
@@ -47,9 +55,10 @@ export function Loja() {
   const configuracao = useConfiguracao();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
   const { busca, setBusca } = useBuscaDaLoja();
-  // a categoria marcada na barra: a do trecho que está na tela (ou a que acabou de ser clicada)
-  const [marcada, setMarcada] = useState<string | null>(null);
-  const barra = useRef<HTMLDivElement>(null);
+  // a categoria escolhida na barra (null: "Todas")
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const barra = useRef<HTMLElement>(null);
+  const inicioDosProdutos = useRef<HTMLDivElement>(null);
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
 
@@ -60,7 +69,7 @@ export function Loja() {
     !!produtos.data && !!embalagens.data && (!!configuracao.data || configuracao.isError) && (!!listaDeCategorias.data || listaDeCategorias.isError);
   const modo = modoDaVitrineDe(configuracao.data?.modoDaVitrine);
   const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
-  // O filtro só oferece as categorias que têm algo na vitrine, na ordem da lista do buffet (04/11/2026); a de um produto
+  // A barra só oferece as categorias que têm algo na vitrine, na ordem da lista do buffet (04/11/2026); a de um produto
   // antigo que ficou fora da lista vem no fim.
   const categorias = categoriasDaTela(listaDeCategorias.data ?? CATEGORIAS_DE_FABRICA, aVenda.map((p) => p.categoria)).filter((c) => aVenda.some((p) => p.categoria === c));
   const termo = semAcento(busca);
@@ -68,34 +77,12 @@ export function Loja() {
     .map((c) => ({ categoria: c, itens: aVenda.filter((p) => p.categoria === c && (!termo || semAcento(p.nome).includes(termo))) }))
     .filter((s) => s.itens.length > 0);
   const filtrando = !!termo;
-  const idsDasSecoes = secoes.map((s) => idDaCategoria(s.categoria)).join(',');
-  const ativa = marcada && idsDasSecoes.split(',').includes(marcada) ? marcada : (idsDasSecoes.split(',')[0] ?? null);
+  // a escolhida que a busca deixou sem produto volta a "Todas" (nunca uma página vazia com a barra marcada)
+  const ativa = escolhida && secoes.some((s) => s.categoria === escolhida) ? escolhida : null;
+  const naTela = ativa ? secoes.filter((s) => s.categoria === ativa) : secoes;
+  const resumida = !ativa && !filtrando;
 
-  // Marca a categoria da seção que está na faixa de cima da tela (sem `IntersectionObserver`, como no jsdom, fica a primeira).
-  useEffect(() => {
-    const ids = idsDasSecoes ? idsDasSecoes.split(',') : [];
-    if (ids.length === 0 || typeof IntersectionObserver === 'undefined') return;
-    const visiveis = new Set<string>();
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas) {
-          if (e.isIntersecting) visiveis.add(e.target.id);
-          else visiveis.delete(e.target.id);
-        }
-        const primeira = ids.find((id) => visiveis.has(id));
-        if (primeira) setMarcada(primeira);
-      },
-      // a faixa de cima da tela, abaixo do topo e da barra (h-16 + a barra) e antes da metade da tela
-      { rootMargin: '-130px 0px -55% 0px' },
-    );
-    for (const id of ids) {
-      const secao = document.getElementById(id);
-      if (secao) observador.observe(secao);
-    }
-    return () => observador.disconnect();
-  }, [idsDasSecoes]);
-
-  // no celular a barra rola de lado: traz a categoria marcada para dentro dela
+  // no celular a barra rola de lado: traz a escolhida para dentro dela
   useEffect(() => {
     const alvo = barra.current?.querySelector<HTMLElement>('[aria-current="true"]');
     const faixa = barra.current;
@@ -103,10 +90,11 @@ export function Loja() {
     faixa.scrollTo({ left: alvo.offsetLeft - faixa.clientWidth / 2 + alvo.offsetWidth / 2, behavior: 'smooth' });
   }, [ativa]);
 
-  function irPara(categoria: string) {
-    const id = idDaCategoria(categoria);
-    setMarcada(id);
-    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  function escolher(categoria: string | null) {
+    setEscolhida(categoria);
+    // quem já desceu a página volta ao começo dos produtos (quem está no alto fica onde está)
+    const inicio = inicioDosProdutos.current;
+    if (inicio && inicio.getBoundingClientRect().top < 0) inicio.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
 
   return (
@@ -114,7 +102,7 @@ export function Loja() {
       {/* o nome do buffet vem na capa; o título da página fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
       <CapaDaLoja />
-      <div className="mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none">
+      <div ref={inicioDosProdutos} className="mx-auto max-w-3xl scroll-mt-16 pt-5 sm:pt-7 lg:max-w-none">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar novamente.</Alerta>}
@@ -127,14 +115,17 @@ export function Loja() {
         )}
 
         {categorias.length > 1 && secoes.length > 0 && (
-          <div className="sticky top-16 z-20 -mx-4 mb-2 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
+          <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
             <nav
               ref={barra}
               aria-label="Categorias"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:gap-2.5 sm:px-0 [&::-webkit-scrollbar]:hidden"
             >
+              <Filtro ligado={!ativa} icone={<LayoutGrid aria-hidden strokeWidth={1.75} className="h-4 w-4 shrink-0" />} aoClicar={() => escolher(null)}>
+                Todas
+              </Filtro>
               {secoes.map((s) => (
-                <Filtro key={s.categoria} ligado={ativa === idDaCategoria(s.categoria)} icone={iconeDe(icones, s.categoria)} aoClicar={() => irPara(s.categoria)}>
+                <Filtro key={s.categoria} ligado={ativa === s.categoria} icone={<IconeDaCategoria id={iconeDe(icones, s.categoria)} />} aoClicar={() => escolher(s.categoria)}>
                   {s.categoria}
                 </Filtro>
               ))}
@@ -154,17 +145,40 @@ export function Loja() {
           </div>
         )}
 
-        {secoes.map((s) => (
-          <section key={s.categoria} id={idDaCategoria(s.categoria)} aria-labelledby={`titulo-${idDaCategoria(s.categoria)}`} className="mb-10 scroll-mt-32 last:mb-4">
-            <div className="flex items-baseline justify-between gap-3 border-b border-foreground/80 pb-2">
-              <h2 id={`titulo-${idDaCategoria(s.categoria)}`} className="font-titulo text-[19px] font-semibold sm:text-[21px]">
-                {s.categoria}
-              </h2>
-              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>}
-            </div>
-            <ProdutosDaSecao itens={s.itens} embalagens={embalagens.data!} celular={modo.celular} computador={modo.computador} />
-          </section>
-        ))}
+        {naTela.map((s) => {
+          const id = idDaCategoria(s.categoria);
+          const itens = resumida ? s.itens.slice(0, PRODUTOS_POR_CATEGORIA_EM_TODAS) : s.itens;
+          const mais = resumida && s.itens.length > itens.length;
+          return (
+            <section key={s.categoria} id={id} aria-labelledby={`titulo-${id}`} className="mb-10 scroll-mt-32 last:mb-4">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                {/* o título em letra serifada com um traço curto na cor de destaque embaixo (o desenho da dona, 12/11/2026) */}
+                <div className="min-w-0">
+                  <h2 id={`titulo-${id}`} className="break-words font-vitrine text-[24px] font-semibold leading-tight text-foreground sm:text-[28px]">
+                    {s.categoria}
+                  </h2>
+                  <span aria-hidden data-traco-do-titulo className="mt-1.5 block h-[3px] w-10 rounded-full bg-primary" />
+                </div>
+                {filtrando ? (
+                  <span className="numeros shrink-0 pb-1 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>
+                ) : (
+                  mais && (
+                    <button
+                      type="button"
+                      aria-label={`Ver todos os produtos de ${s.categoria}`}
+                      onClick={() => escolher(s.categoria)}
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded-sm pb-1 text-[13px] font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Ver todas
+                      <ChevronRight className="h-4 w-4" aria-hidden />
+                    </button>
+                  )
+                )}
+              </div>
+              <ProdutosDaSecao itens={itens} embalagens={embalagens.data!} celular={modo.celular} computador={modo.computador} />
+            </section>
+          );
+        })}
       </div>
       {pronto && <RodapeDaLoja />}
     </>
@@ -179,20 +193,19 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
   const { itens, embalagens, celular, computador } = props;
   const embalagemDe = (p: Produto) => embalagens.find((e) => e.id === p.embalagemId);
   const desenhar = (modo: ModoDeExibicao, tela: 'todas' | 'celular' | 'computador') => {
-    // a lista fica sempre em uma coluna (um produto por linha); os cartões, em grade
-    const aparece = modo === 'lista' ? 'lg:block' : 'lg:grid';
-    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? `hidden ${aparece}` : '';
+    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? `hidden ${modo === 'lista' ? 'lg:block' : 'lg:grid'}` : '';
     return modo === 'lista' ? (
-      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={visibilidade}>
+      // a lista fica sempre em uma coluna: um produto por linha, cada linha no seu cartão (12/11/2026)
+      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn('space-y-3', visibilidade)}>
         {itens.map((p, i) => (
-          <ItemQueSurge key={p.id} indice={i} className="border-b border-border last:border-b-0">
+          <ItemQueSurge key={p.id} indice={i} className="min-w-0">
             <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
           </ItemQueSurge>
         ))}
       </ul>
     ) : (
-      // a foto grande em cima (11/11/2026): duas colunas já no celular, três no computador e quatro no largo
-      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid grid-cols-2 gap-3 pt-4 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4', visibilidade)}>
+      // a foto grande em cima: duas colunas já no celular e quatro no computador (o desenho da dona, 12/11/2026)
+      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5', visibilidade)}>
         {itens.map((p, i) => (
           <ItemQueSurge key={p.id} indice={i} className="min-w-0">
             <CartaoDoProduto produto={p} embalagem={embalagemDe(p)} />
@@ -220,19 +233,21 @@ function ItemQueSurge({ indice, className, children }: { indice: number; classNa
   );
 }
 
-function Filtro({ ligado, icone, aoClicar, children }: { ligado: boolean; icone?: IdDoIcone; aoClicar(): void; children: string }) {
+function Filtro({ ligado, icone, aoClicar, children }: { ligado: boolean; icone?: ReactNode; aoClicar(): void; children: string }) {
   return (
     <button
       type="button"
       aria-current={ligado ? 'true' : undefined}
       onClick={aoClicar}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5',
         // a escolhida segue o tema ativo: o fundo é o destaque e o texto, o "sobre o destaque" (nada de cor fixa)
-        ligado ? 'border-primary bg-primary text-primary-foreground shadow-sm hover:border-primary-forte hover:bg-primary-forte' :'border-input bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
+        ligado
+          ? 'border-primary bg-primary text-primary-foreground shadow-sm hover:border-primary-forte hover:bg-primary-forte'
+          : 'border-border bg-card text-foreground/80 hover:border-primary/50 hover:text-foreground',
       )}
     >
-      <IconeDaCategoria id={icone} />
+      {icone}
       {children}
     </button>
   );

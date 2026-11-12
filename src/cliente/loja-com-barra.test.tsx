@@ -88,7 +88,8 @@ describe('a loja aberta pela barra', () => {
     montarComoNoNavegador();
     await screen.findByText('Beef Wellington');
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).getAllByRole('button')[0]).toHaveTextContent('Pratos Especiais');
+    // depois do "Todas" (12/11/2026)
+    expect(within(barra).getAllByRole('button')[1]).toHaveTextContent('Pratos Especiais');
     const corpos = vi.mocked(fetch).mock.calls.map(([endereco, opcoes]) => [String(endereco), String(opcoes?.body ?? '')]);
     const daLista = corpos.filter(([, corpo]) => corpo.includes('"grupo":"categorias"')).map(([endereco]) => endereco);
     expect(daLista.length).toBeGreaterThan(0);

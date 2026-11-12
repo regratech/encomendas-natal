@@ -41,12 +41,18 @@ const peloId = async (repos: Repos, id: string) => (await repos.produtos.listar(
 const chavesDeMidia = () => Object.keys(localStorage).filter((c) => c.startsWith(PREFIXO_DAS_MIDIAS));
 const foto = (nome = 'rabanada.png', tipo = 'image/png') => new File(['foto'], nome, { type: tipo });
 
-/** Abre a loja do cliente com os mesmos dados, no lugar do ADM. */
-async function irParaALoja(tela: { unmount(): void }, repos: Repos) {
+/**
+ * Abre a loja do cliente com os mesmos dados, no lugar do ADM. Com `produto`, escolhe a categoria dele na barra: em
+ * "Todas" cada categoria mostra só os 4 primeiros (o desenho da dona, 12/11/2026) e o produto novo vem no fim.
+ */
+async function irParaALoja(tela: { unmount(): void }, repos: Repos, produto?: string) {
   tela.unmount();
   await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
   renderizarApp('/', { repositorios: repos });
   await screen.findByText('Beef Wellington');
+  if (!produto) return;
+  const { categoria } = (await peloNome(repos, produto))!;
+  await userEvent.setup().click(within(screen.getByRole('navigation', { name: 'Categorias' })).getByRole('button', { name: categoria }));
 }
 
 describe('ADM: Novo produto', () => {
@@ -85,7 +91,7 @@ describe('ADM: Novo produto', () => {
     expect(linha).toHaveTextContent(/R\$\s48,50/); // o preço informado é o de venda: a embalagem não soma
     expect(screen.getByRole('combobox', { name: 'Rabanada Recheada: disponibilidade' })).toHaveValue('a-venda');
 
-    await irParaALoja(tela, repos);
+    await irParaALoja(tela, repos, 'Rabanada Recheada');
     const naLoja = (await screen.findByText('Rabanada Recheada')).closest('article')!;
     expect(naLoja).toHaveTextContent(/R\$\s48,50/);
     expect(naLoja.querySelector('[data-foto-do-produto="foto"] img')).not.toBeNull(); // a foto do cadastro aparece na loja
@@ -154,7 +160,7 @@ describe('ADM: Novo produto', () => {
     const seletor = screen.getByRole('combobox', { name: 'Pavê da Casa: disponibilidade' });
     expect(within(seletor).getAllByRole('option').every((o) => !(o as HTMLOptionElement).disabled)).toBe(true);
 
-    await irParaALoja(tela, repos);
+    await irParaALoja(tela, repos, 'Pavê da Casa');
     const naLoja = (await screen.findByText('Pavê da Casa')).closest('article')!;
     expect(naLoja.querySelector('[data-foto-do-produto="sem-foto"]')).not.toBeNull();
   });
@@ -197,7 +203,7 @@ describe('ADM: Novo produto', () => {
     const linha = await screen.findByRole('button', { name: /Torta Nova/ });
     await waitFor(() => expect(linha).toHaveTextContent(/R\$\s131,26/));
 
-    await irParaALoja(tela, repos);
+    await irParaALoja(tela, repos, 'Torta Nova');
     expect(await screen.findByText('Torta Nova')).toBeInTheDocument();
   });
 

@@ -125,11 +125,11 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
     expect(listas[0].className).not.toMatch(/hidden/);
   });
 
-  it('cartões nas duas telas: a grade (2 colunas no celular, 3 no computador, 4 no largo; 11/11/2026), com a foto grande em cima, nome, preço e Adicionar', async () => {
+  it('cartões nas duas telas: a grade (2 colunas no celular e 4 no computador, o desenho da dona de 12/11/2026), com a foto grande em cima, nome, preço e Adicionar', async () => {
     const { listas } = await lojaCom({ computador: 'cartoes', celular: 'cartoes' });
     expect(listas).toHaveLength(1);
     expect(listas[0]).toHaveAttribute('data-modo-da-loja', 'cartoes');
-    expect(listas[0]).toHaveClass('grid', 'grid-cols-2', 'lg:grid-cols-3', 'xl:grid-cols-4');
+    expect(listas[0]).toHaveClass('grid', 'grid-cols-2', 'lg:grid-cols-4');
     const cartao = within(listas[0] as HTMLElement).getByText('Beef Wellington').closest('article')!;
     expect(cartao).toHaveAttribute('data-cartao-do-produto');
     expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-[4/3]');
@@ -194,9 +194,9 @@ describe('loja: menos margem em telas grandes (04/11/2026)', () => {
     const main = await abrirLoja();
     const lista = main.querySelector('ul[data-modo-da-loja="lista"]')!;
     expect(lista.className).not.toMatch(/grid/);
-    // a linha entre os produtos vem de cada li; a última não tem linha embaixo
-    expect(lista.firstElementChild).toHaveClass('border-b', 'border-border', 'last:border-b-0');
-    expect(lista.firstElementChild!.className).not.toMatch(/lg:last/);
+    // cada produto no seu cartão, um embaixo do outro, com um espaço entre eles (o desenho da dona, 12/11/2026)
+    expect(lista).toHaveClass('space-y-3');
+    expect(lista.firstElementChild!.querySelector('article')).toHaveClass('rounded-xl', 'border', 'border-border');
     // a coluna da loja (e a barra de categorias que está dentro dela) ocupa o main inteiro a partir de lg
     const coluna = lista.closest('div.mx-auto')!;
     expect(coluna).toHaveClass('max-w-3xl', 'lg:max-w-none');

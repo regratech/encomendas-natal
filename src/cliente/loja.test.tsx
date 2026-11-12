@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -55,12 +55,12 @@ describe('loja do cliente', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
-  it('a loja é uma lista por categoria; cada linha tem o lugar da foto, quadrado e do mesmo tamanho (produto sem foto mostra um espaço neutro)', async () => {
+  it('a loja é uma lista por categoria; cada linha tem o lugar da foto, deitado e do mesmo tamanho (desenho de 12/11/2026) (produto sem foto mostra um espaço neutro)', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     const lugar = cartao.querySelector('[data-foto-do-produto]')!;
     expect(lugar).toHaveAttribute('data-foto-do-produto', 'sem-foto');
-    expect(lugar).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'shrink-0');
+    expect(lugar).toHaveClass('aspect-[4/3]', 'w-[104px]', 'sm:w-[148px]', 'shrink-0');
     expect(lugar).toHaveAttribute('aria-hidden');
     expect(cartao.querySelector('img')).toBeNull();
     expect(cartao).not.toHaveTextContent('Tortas');
@@ -176,23 +176,50 @@ describe('loja: busca e categorias', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
   });
 
-  it('a barra de categorias lista só as que têm produto, sem "Todas"; clicar leva até a seção (rolagem suave)', async () => {
-    const rolar = vi.fn();
-    Element.prototype.scrollIntoView = rolar;
+  it('a barra de categorias (desenho de 12/11/2026): "Todas" primeiro, marcada; escolher uma categoria mostra só ela, e "Todas" volta a mostrar tudo', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).queryByRole('button', { name: 'Todas' })).toBeNull();
-    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    expect(within(barra).getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-current', 'true');
     await u.click(within(barra).getByRole('button', { name: 'Sobremesas' }));
-    expect(rolar).toHaveBeenCalledTimes(1);
-    const alvo = rolar.mock.contexts[0] as HTMLElement;
-    expect(alvo.id).toBe('categoria-sobremesas');
-    expect(alvo).toBe(document.getElementById('categoria-sobremesas'));
-    expect(rolar).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(within(barra).getByRole('button', { name: 'Sobremesas' })).toHaveAttribute('aria-current', 'true');
-    expect(within(barra).getByRole('button', { name: 'Tortas' })).not.toHaveAttribute('aria-current');
+    expect(within(barra).getByRole('button', { name: 'Todas' })).not.toHaveAttribute('aria-current');
+    expect(document.getElementById('categoria-sobremesas')).not.toBeNull();
+    expect(document.getElementById('categoria-tortas')).toBeNull();
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    // a categoria escolhida aparece inteira (as 5 sobremesas, sem o "Ver todas")
+    expect(within(document.getElementById('categoria-sobremesas')!).getAllByRole('article')).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /^Ver todos os produtos de/ })).toBeNull();
+    await u.click(within(barra).getByRole('button', { name: 'Todas' }));
+    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+  });
+
+  it('em "Todas", cada categoria mostra 4 produtos; o "Ver todas" aparece só onde há mais e mostra a categoria inteira', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    const tortas = document.getElementById('categoria-tortas')!;
+    expect(within(tortas).getAllByRole('article')).toHaveLength(4);
+    expect(screen.queryByText('Galette de Abóboras - 25 cm')).toBeNull();
+    // Saladas tem 2: sem o "Ver todas"
+    expect(within(document.getElementById('categoria-saladas')!).queryByRole('button', { name: /Ver todos os produtos/ })).toBeNull();
+    const verTodas = within(tortas).getByRole('button', { name: 'Ver todos os produtos de Tortas' });
+    expect(verTodas).toHaveTextContent('Ver todas');
+    await u.click(verTodas);
+    expect(within(document.getElementById('categoria-tortas')!).getAllByRole('article')).toHaveLength(5);
+    expect(screen.getByText('Galette de Abóboras - 25 cm')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Categorias' })).getByRole('button', { name: 'Tortas' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('buscando, aparece tudo o que a busca achou (sem o limite de "Todas")', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'torta');
+    expect(within(document.getElementById('categoria-tortas')!).getAllByRole('article')).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: /^Ver todos os produtos de/ })).toBeNull();
   });
 
   it('as seções de todas as categorias aparecem ao mesmo tempo, e a barra fica presa logo abaixo do topo', async () => {
@@ -203,27 +230,6 @@ describe('loja: busca e categorias', () => {
     expect(titulos).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
     expect(document.getElementById('categoria-pratos-principais')).toContainElement(screen.getByText('Beef Wellington'));
     expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')).toHaveClass('top-16');
-  });
-
-  it('a categoria marcada acompanha a rolagem (IntersectionObserver)', async () => {
-    let aviso: IntersectionObserverCallback = () => undefined;
-    class Observador {
-      constructor(f: IntersectionObserverCallback) {
-        aviso = f;
-      }
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('IntersectionObserver', Observador);
-    renderizarApp('/');
-    await screen.findByText('Beef Wellington');
-    const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).getByRole('button', { name: 'Tortas' })).toHaveAttribute('aria-current', 'true'); // começa na primeira
-    const secao = document.getElementById('categoria-pratos-principais')!;
-    act(() => aviso([{ target: secao, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
-    expect(within(barra).getByRole('button', { name: 'Pratos Principais' })).toHaveAttribute('aria-current', 'true');
-    expect(within(barra).getByRole('button', { name: 'Tortas' })).not.toHaveAttribute('aria-current');
   });
 
   it('o filtro só oferece categorias com produto à venda', async () => {
@@ -246,7 +252,7 @@ describe('loja: busca e categorias', () => {
     renderizarApp('/', { repositorios });
     await screen.findByText('Beef Wellington');
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Pratos Especiais', 'Saladas', 'Acompanhamentos', 'Sobremesas']);
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Tortas', 'Pratos Especiais', 'Saladas', 'Acompanhamentos', 'Sobremesas']);
     expect(document.getElementById('categoria-pratos-especiais')).toContainElement(screen.getByText('Beef Wellington'));
   });
 
@@ -257,7 +263,7 @@ describe('loja: busca e categorias', () => {
     renderizarApp('/', { repositorios });
     await screen.findByText('Beef Wellington');
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas', 'Tortas']);
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas', 'Tortas']);
     expect(document.getElementById('categoria-tortas')).toContainElement(screen.getByText('Torta Mousse de Alho Poró'));
   });
 
@@ -268,6 +274,6 @@ describe('loja: busca e categorias', () => {
     expect(await screen.findByText('Beef Wellington')).toBeInTheDocument();
     expect(screen.queryByText('Não foi possível carregar os produtos. Atualize a página para tentar novamente.')).toBeNull();
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
   });
 });

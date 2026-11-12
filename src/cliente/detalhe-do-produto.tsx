@@ -1,4 +1,4 @@
-import { Plus, UtensilsCrossed } from 'lucide-react';
+import { Plus, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -38,9 +38,9 @@ export function resumoDoProduto(p: Pick<Produto, 'pesoOuQuantidade' | 'servePess
 }
 
 /** O preço de uma unidade de venda, como a loja mostra: "R$ 80,00 / bandeja" (sem unidade no cadastro, "/ unidade"). */
-export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produto; embalagem?: Embalagem; grande?: boolean }) {
+export function PrecoDoProduto({ produto, embalagem, grande, className }: { produto: Produto; embalagem?: Embalagem; grande?: boolean; className?: string }) {
   return (
-    <p className={cn('numeros', !grande && 'mt-1 text-[14px]')}>
+    <p className={cn('numeros', !grande && 'mt-1 text-[14px]', className)}>
       <span className={cn('font-semibold text-primary-forte', grande && 'font-titulo text-[22px]')}>{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
       <span className="text-[13px] text-muted-foreground">/ {unidadeDeVendaDe(produto)}</span>
     </p>
@@ -50,9 +50,10 @@ export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produt
 /**
  * Adicionar, que vira − n + quando está na sacola; produto esgotado mostra só o aviso (não dá para pôr na sacola).
  * `forma`: 'texto' (padrão) é o botão "Adicionar"; 'mais' é o botão quadrado "+" da lista da vitrine; 'cartao' (11/11/2026)
- * é o botão cheio "+ Adicionar" dos cartões e dos destaques, que o leitor de tela ouve com o nome do produto.
+ * é o botão cheio "+ Adicionar" dos cartões e dos destaques, que o leitor de tela ouve com o nome do produto; 'lista'
+ * (12/11/2026, o desenho da dona) é o mesmo botão cheio com a sacola no lugar do "+", nas linhas da lista.
  */
-export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' | 'cartao' }) {
+export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' | 'cartao' | 'lista' }) {
   const { linhas, definir, adicionar } = useSacola();
   // a vitrine fechada (06/11/2026): não põe nem aumenta (diminuir e tirar continuam)
   const { aberta } = useVitrineAberta();
@@ -75,7 +76,8 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
         aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))}
       />
     );
-  if (forma === 'cartao') {
+  if (forma === 'cartao' || forma === 'lista') {
+    const Icone = forma === 'lista' ? ShoppingBag : Plus;
     return (
       <button
         type="button"
@@ -87,7 +89,7 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
           className,
         )}
       >
-        <Plus className="h-4 w-4" aria-hidden />
+        <Icone className="h-4 w-4" aria-hidden />
         Adicionar
       </button>
     );
