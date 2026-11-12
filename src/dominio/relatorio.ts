@@ -27,10 +27,11 @@ export interface RelatorioDeVendas {
 /** O nome do grupo no relatório: o mesmo nome da forma em todo o app ("A combinar (WhatsApp)", "PIX"). */
 export const nomeDoGrupoDaForma = (forma: FormaDePagamentoId) => nomeDaForma(forma);
 
-/** Vendas dos pedidos fora da lixeira e não cancelados, criados entre `de` e `ate` ('AAAA-MM-DD', inclusive), pelo dia local da criação. */
+/** Vendas dos pedidos fora da lixeira, não cancelados e que não são de teste, criados entre `de` e `ate` ('AAAA-MM-DD', inclusive), pelo dia local da criação. */
 export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): RelatorioDeVendas {
   const doPeriodo = pedidos.filter((p) => {
-    if (p.excluidoEm || p.cancelamento) return false;
+    // os pedidos de teste (12/11/2026) ficam fora dos totais
+    if (p.excluidoEm || p.cancelamento || p.teste) return false;
     const dia = dataLocal(new Date(p.criadoEm));
     return dia >= de && dia <= ate;
   });

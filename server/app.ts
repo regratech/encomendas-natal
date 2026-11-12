@@ -135,7 +135,7 @@ import { rotasDoGoogle } from './google';
 import { anexoParaBaixar, avisosDaPlataforma, enviarAviso, lerAnexo, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO, MENSAGENS_DOS_ANEXOS } from './caixa-de-entrada';
 import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 import type { MedidorDeDistancia } from '@/dominio/frete';
-import { contaSemSenha, regraPara, type QuemPede } from './politica';
+import { contaSemSenha, METODOS_DA_LOJA_DE_TESTES, METODOS_SEM_ATALHO_DO_ADM, regraPara, type AdministradoraNaLojaDeTestes, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
 import { COOKIE_DA_RAIZ, gravarCookieDaRaiz, lerBuffetDaRaiz } from './raiz';
 import { caminhoDosCookies, cookieDaSessao, criarSessoes, DURACAO_DA_SESSAO, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
@@ -1013,6 +1013,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       cliente: quem.cliente ? contaSemSenha(quem.cliente) : null,
       ...(contas.length > 1 && { contas }),
       ...(outrosBuffets && { outrosBuffets: true }),
+      // o pedido de teste (12/11/2026): a vitrine do Regra 3 preenche o "cliente de teste" com os dados dela
+      ...(outrosBuffets && quem.lidas.adm?.email && { clienteDeTeste: { nome: quem.nomeDoAdm ?? '', email: quem.lidas.adm.email } }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
       ...(c.get('raiz') && { raiz: true }),
       // "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas, só o administrador de outro buffet (nunca o Regra 3)
@@ -1331,12 +1333,18 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (medicao) medicao.rotulo = `${grupo as string}.${metodo as string}`;
     // a vitrine (produtos para a loja) pode vir guardada: as chaves dela só são lidas se precisar calcular
     const vitrine = grupo === 'produtos' && metodo === 'listar' && !!fonte.lembrar;
-    const quem = await quemPede(c, vitrine ? [] : previstas);
+    const lida = await quemPede(c, vitrine ? [] : previstas);
+    const nomeDoMetodo = `${grupo as string}.${metodo as string}`;
+    // o pedido de teste (12/11/2026): na vitrine do Regra 3, sem conta de cliente, a administradora da plataforma
+    const plataforma = !lida.cliente && !lida.membro && METODOS_DA_LOJA_DE_TESTES.includes(nomeDoMetodo) ? await daPlataformaNaLojaDeTestes(c) : undefined;
+    // avaliar e o pedido de teste: nem o administrador chama direto, só pela regra (12/11/2026)
+    const semAtalho = METODOS_SEM_ATALHO_DO_ADM.includes(nomeDoMetodo);
+    const quem = { ...lida, adm: lida.adm && !semAtalho, ...(plataforma && { plataforma }) };
     // a vitrine do Regra 3 fechada: só o administrador e a equipe (e as cores e o logo da página de entrar)
-    if (!quem.adm && !METODOS_ABERTOS_NO_REGRA_3.includes(`${grupo as string}.${metodo as string}`) && (await fechadoAoPublico(c, quem))) return recusar(c, quem);
+    if (!quem.adm && !plataforma && !METODOS_ABERTOS_NO_REGRA_3.includes(nomeDoMetodo) && (await fechadoAoPublico(c, quem))) return recusar(c, quem);
     // o administrador chama o método como está; os outros, só pela regra da política (negado por padrão)
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
-    if (!quem.adm && !regra) return recusar(c, quem);
+    if (!quem.adm && !regra) return recusar(c, { ...quem, adm: lida.adm });
     if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
     const recusado = quem.adm ? await emailRecusado(c, grupo as string, metodo as string, args) : undefined;
     if (recusado) return c.json({ erro: recusado, acesso: true }, 400);
@@ -1395,7 +1403,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       return c.json({ resultado: { ...resultado, outroBuffet: true }, vazio: false });
     }
     // o cliente fez um pedido: o e-mail aos administradores do buffet (04/11/2026), depois de gravado
-    if (!quem.adm && grupo === 'pedidos' && metodo === 'criar' && resultado) await avisarAdministradores(c, resultado as Pedido);
+    if (!quem.adm && grupo === 'pedidos' && (metodo === 'criar' || metodo === 'criarDeTeste') && resultado) await avisarAdministradores(c, resultado as Pedido);
     if (quem.adm) {
       try {
         await sincronizarAcesso(c, grupo as string, metodo as string, args, resultado);
@@ -1584,6 +1592,18 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const sessao = adm ?? (await sessoes.ler(c, 'adm', false));
     if (!sessao || sessao === 'perdida' || sessao.buffetId !== REGRA_3 || sessao.papel !== 'adm') return false;
     return administradores.eh(sessao.usuarioId);
+  }
+
+  /**
+   * O pedido de teste (12/11/2026): a administradora da plataforma na vitrine DO REGRA 3 (nunca dentro de outro buffet),
+   * pela sessão de administradora dela no Regra 3 (a mesma conferência de `ehAdministradorDaPlataforma`). Devolve quem
+   * ela é (o usuário, o e-mail e o nome da sessão) ou `undefined`.
+   */
+  async function daPlataformaNaLojaDeTestes(c: Context): Promise<AdministradoraNaLojaDeTestes | undefined> {
+    if (c.get('plataforma') || buffetDoPedido(c).id !== REGRA_3) return undefined;
+    const sessao = await sessoes.ler(c, 'adm', false);
+    if (!sessao || sessao === 'perdida' || !(await ehAdministradorDaPlataforma(c, sessao)) || !sessao.email) return undefined;
+    return { usuarioId: sessao.usuarioId, email: sessao.email, nome: nomeDasDeclaracoes({ ...sessao.declaracoes, email: sessao.email }) };
   }
 
   // -------------------------------------------------------------------------------------------------------------------

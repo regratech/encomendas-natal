@@ -36,6 +36,7 @@ import {
 } from '@/dominio/compras';
 import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPessoais, type Endereco } from '@/dominio/contas';
 import { ErroDeAcesso } from '@/dominio/erros';
+import { criarRepositoriosDeAvaliacoes, type RepositoriosDeAvaliacoes } from './repositorios-avaliacoes';
 import {
   aplicarMovimentacao,
   MENSAGEM_CONTADO_IGUAL,
@@ -237,6 +238,9 @@ export interface Configuracao {
 }
 export { ErroDeAcesso };
 
+/** Os pedidos que `pedidos.criarDeTeste` passa a `pedidos.criar` (só por dentro: o que a tela manda nunca está aqui). */
+const PEDIDOS_DE_TESTE = new WeakSet<object>();
+
 /**
  * A gravação no armazenamento falhou (sem espaço). Continua um `ErroDeAcesso` para as telas de sempre; o Inventário
  * (03/11/2026) a separa da recusa de uma linha e para tudo.
@@ -358,7 +362,13 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     listar(): Promise<Pedido[]>; // mais novo primeiro
     daConta(contaId: string): Promise<Pedido[]>; // mais novo primeiro
     obter(id: string): Promise<Pedido | undefined>;
+    /** O pedido novo; a marca de teste e a avaliação que vierem são ignoradas (12/11/2026). */
     criar(novo: NovoPedido): Promise<Pedido>;
+    /**
+     * O pedido de teste (12/11/2026): o mesmo `criar`, com a marca `teste`. Pelo servidor, só a administradora da
+     * plataforma na vitrine do Regra 3 chama (`server/politica.ts`; nem o administrador da loja).
+     */
+    criarDeTeste(novo: NovoPedido): Promise<Pedido>;
     salvar(p: Pedido): Promise<void>;
     /**
      * Troca UMA situação (do pagamento ou da entrega) de vários pedidos de uma vez, numa gravação só, pelas mesmas
@@ -480,6 +490,8 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
    * os usos são sempre os guardados); `conferir` um código na sacola (o cliente, sem ver a lista): o código e o desconto
    * para este subtotal dos produtos, ou a recusa. O uso só é contado por `pedidos.criar`.
    */
+  /** As avaliações dos pedidos (12/11/2026): ver `repositorios-avaliacoes.ts`. */
+  avaliacoes: RepositoriosDeAvaliacoes;
   cupons: {
     listar(): Promise<Cupom[]>;
     salvar(c: Cupom): Promise<Cupom>;
@@ -970,6 +982,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
 
   const repositorios: Repositorios = {
     ...gruposDeEntregas,
+    // as avaliações dos pedidos (12/11/2026): guardadas no próprio pedido
+    avaliacoes: criarRepositoriosDeAvaliacoes({ pedidos: pedidosSemArquivo, gravarPedidos: (todos) => gravar(CHAVES.pedidos, todos) }),
     ...criarRepositoriosDaCozinha({
       ler,
       gravar,
@@ -1346,7 +1360,17 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const pedido = pedidosSemArquivo().find((p) => p.id === id);
         return pedido && comArquivo(pedido);
       },
-      criar: async (novo) => {
+      // o pedido de teste (12/11/2026): o mesmo caminho de `criar`, com a marca (que nunca vem de quem chama `criar`)
+      criarDeTeste: async (novo) => {
+        const deTeste = { ...novo };
+        PEDIDOS_DE_TESTE.add(deTeste);
+        return repositorios.pedidos.criar(deTeste);
+      },
+      criar: async (entrada) => {
+        // a marca de teste só pelo `criarDeTeste` (nunca pelo que a tela manda) e a avaliação nunca nasce com o pedido
+        const ehTeste = PEDIDOS_DE_TESTE.has(entrada);
+        const { teste: _teste, avaliacao: _avaliacao, ...semMarcas } = entrada;
+        let novo: NovoPedido = semMarcas;
         // A vitrine fechada (06/11/2026), pela chave ou pelo horário de agora em São Paulo: nenhum pedido novo.
         if (!situacaoDaVitrine(ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })).vitrineAberta, new Date()).aberta)
           throw new ErroDeAcesso(MENSAGEM_VITRINE_FECHADA);
@@ -1412,6 +1436,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           id: globalThis.crypto.randomUUID(),
           numero,
           criadoEm: new Date().toISOString(),
+          ...(ehTeste && { teste: true as const }),
         };
         gravar(CHAVES.pedidos, [...todos, semArquivo(pedido)]);
         gravar(CHAVES.ultimoNumero, numero);
@@ -1434,6 +1459,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           // o cupom também (04/11/2026): o desconto fica o da hora do pedido
           const { cupom: _cupomEnviado, ...semCupom } = p;
           p = guardado.cupom ? { ...semCupom, cupom: guardado.cupom } : semCupom;
+        }
+        // a avaliação e a marca de teste (12/11/2026) ficam as guardadas: só os métodos de `avaliacoes` mudam a avaliação
+        {
+          const { avaliacao: _avaliacao, teste: _teste, ...semMarcas } = p;
+          p = { ...semMarcas, ...(guardado?.avaliacao && { avaliacao: guardado.avaliacao }), ...(guardado?.teste && { teste: true as const }) };
         }
         // A retirada não ganha veículo nem quem leva por aqui (nem trocando a modalidade na mesma gravação).
         if (ehRetirada(guardado ?? p) || ehRetirada(p)) {

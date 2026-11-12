@@ -33,14 +33,42 @@ import { MENSAGEM_VITRINE_FECHADA, situacaoDaVitrine } from '@/dominio/vitrine-a
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 
-export type Papel = 'anonimo' | 'cliente' | 'entregador' | 'cozinha';
+/**
+ * `plataforma` (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente, no pedido de
+ * teste (o servidor confere a sessão de administradora dela no Regra 3: `daPlataformaNaLojaDeTestes`, em `app.ts`).
+ */
+export type Papel = 'anonimo' | 'cliente' | 'entregador' | 'cozinha' | 'plataforma';
 
 /** Quem fez o pedido, pelas sessões válidas do navegador. */
 export interface QuemPede {
   adm: boolean;
   cliente?: Conta;
   membro?: ContaDaEquipe;
+  /** A administradora da plataforma na vitrine do Regra 3 (só nos métodos do pedido de teste, 12/11/2026). */
+  plataforma?: AdministradoraNaLojaDeTestes;
 }
+
+/** Quem faz o pedido de teste: o usuário, o e-mail e o nome da sessão de administradora (nunca o que a tela manda). */
+export interface AdministradoraNaLojaDeTestes {
+  usuarioId: string;
+  email: string;
+  nome: string;
+}
+
+/** A conta dos pedidos de teste de uma administradora (não é uma conta de cliente). */
+export const contaDoTeste = (usuarioId: string) => `teste:${usuarioId}`;
+
+/**
+ * Os métodos em que a sessão da administradora da plataforma na vitrine do Regra 3 é conferida (o papel `plataforma`):
+ * o pedido de teste, o frete dele e a página "Encomenda recebida" dele.
+ */
+export const METODOS_DA_LOJA_DE_TESTES: readonly string[] = ['pedidos.criarDeTeste', 'frete.calcular', 'pedidos.obter'];
+
+/**
+ * Os métodos que nem o administrador chama direto (12/11/2026): só pela regra da tabela. Avaliar é do cliente dono do
+ * pedido (a loja nunca avalia por ele) e o pedido de teste é só da administradora da plataforma.
+ */
+export const METODOS_SEM_ATALHO_DO_ADM: readonly string[] = ['avaliacoes.avaliar', 'pedidos.criarDeTeste'];
 
 type Regra = (r: Repositorios, args: unknown[], quem: Required<QuemPede>) => Promise<unknown>;
 
@@ -145,6 +173,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'pedidos.obter': {
     anonimo: async (r, [id]) => pedidoPara(await r.pedidos.obter(texto(id))),
     cliente: async (r, [id], q) => pedidoPara(await r.pedidos.obter(texto(id)), q.cliente.id),
+    // a administradora da plataforma vê inteiro só o pedido de teste dela (a página "Encomenda recebida")
+    plataforma: async (r, [id], q) => pedidoPara(await r.pedidos.obter(texto(id)), contaDoTeste(q.plataforma.usuarioId)),
     // a sessão do entregador (26/10/2026): nem o andamento público (o primeiro nome do cliente e o pagamento) de
     // pedido nenhum; tudo o que ele precisa vem no painel. Responde como pedido não encontrado.
     entregador: async () => undefined,
@@ -161,7 +191,31 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'categorias.listar': { anonimo: (r) => r.categorias.listar() },
   // o ícone de cada categoria (11/11/2026): a barra da vitrine mostra; escolher fica com o administrador
   'categorias.icones': { anonimo: (r) => r.categorias.icones() },
-  'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
+  'frete.calcular': {
+    cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }),
+    // o pedido de teste (12/11/2026): as consultas ao mapa contam no limite da conta de teste dela
+    plataforma: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: contaDoTeste(q.plataforma.usuarioId) }),
+  },
+  // o pedido de teste (12/11/2026): só a administradora da plataforma na vitrine do Regra 3, sem conta de cliente. O
+  // mesmo pedido do cliente (preços, frete e cupom refeitos aqui), na conta de teste dela e com o e-mail da sessão
+  // dela (os avisos ao "cliente" vão para ela); o nome e o WhatsApp são os que ela digitou.
+  'pedidos.criarDeTeste': {
+    plataforma: async (r, [novo], q) => {
+      if (!situacaoDaVitrine((await r.configuracao.obter()).vitrineAberta, new Date()).aberta) throw new ErroDeAcesso(MENSAGEM_VITRINE_FECHADA);
+      const pedido = await pedidoDoCliente(r, novo, contaDoTeste(q.plataforma.usuarioId));
+      return r.pedidos.criarDeTeste({ ...pedido, dados: { ...pedido.dados, nomeCompleto: pedido.dados.nomeCompleto.trim() || q.plataforma.nome, email: q.plataforma.email } });
+    },
+  },
+  // as avaliações (12/11/2026): o cliente avalia o próprio pedido (a conta é a da sessão; o administrador não avalia
+  // por ninguém, ver METODOS_SEM_ATALHO_DO_ADM); a loja mostra a qualquer visitante só as visíveis, com o mínimo.
+  // Listar todas, responder e esconder ficam com o administrador.
+  'avaliacoes.avaliar': {
+    cliente: (r, [pedidoId, nota, comentario], q) => r.avaliacoes.avaliar(texto(pedidoId), q.cliente.id, nota as number, comentario as string | undefined),
+  },
+  'avaliacoes.daLoja': { anonimo: (r) => r.avaliacoes.daLoja() },
+  'avaliacoes.listar': {},
+  'avaliacoes.responder': {},
+  'avaliacoes.esconder': {},
   'pedidos.criar': {
     cliente: async (r, [novo], q) => {
       // a vitrine fechada (06/11/2026): recusa logo, antes dos preços e do frete (nenhuma consulta ao mapa); `pedidos.criar` confere de novo
@@ -243,6 +297,7 @@ export function regraPara(grupo: string, metodo: string, quem: QuemPede): ((r: R
   const papeis: Papel[] = [];
   if (quem.membro && (quem.membro.perfil === 'entregador' || quem.membro.perfil === 'cozinha')) papeis.push(quem.membro.perfil);
   if (quem.cliente) papeis.push('cliente');
+  else if (quem.plataforma) papeis.push('plataforma');
   papeis.push('anonimo');
   const papel = papeis.find((p) => regras[p]);
   if (!papel) return undefined;
