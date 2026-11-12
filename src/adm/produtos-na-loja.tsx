@@ -4,6 +4,7 @@ import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { Alerta } from '@/componentes/pagina';
 import { useConfiguracao } from '@/dados/consultas';
+import { COMO_MOSTRAR_TODAS_PADRAO, comoMostrarTodasDe, OPCOES_DE_TODAS, type ComoMostrarTodas } from '@/dominio/todas-na-vitrine';
 import { MODO_DA_VITRINE_PADRAO, MODOS_DE_EXIBICAO, modoDaVitrineDe, type ModoDaVitrine, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 
@@ -16,11 +17,13 @@ const TELAS: { id: keyof ModoDaVitrine; nome: string; icone: LucideIcon }[] = [
 /**
  * Parte de Identidade visual (26/10/2026): como a loja mostra os produtos, à parte no computador e no celular: "Lista"
  * (as linhas de sempre) ou "Cartões" (a grade com foto). Fica na configuração do buffet e vale para a loja na hora.
+ * Desde 12/11/2026, também "Como mostrar os produtos" em "Todas": com "Ver todas" (o padrão) ou o cardápio completo.
  */
 export function SecaoProdutosNaLoja() {
   const atual = useConfiguracao();
   const id = useId();
   const [modo, setModo] = useState<ModoDaVitrine>(MODO_DA_VITRINE_PADRAO);
+  const [todas, setTodas] = useState<ComoMostrarTodas>(COMO_MOSTRAR_TODAS_PADRAO);
   const [salvo, setSalvo] = useState(false);
   const salvar = useSalvarConfiguracao(() => setSalvo(true));
 
@@ -29,12 +32,13 @@ export function SecaoProdutosNaLoja() {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
     setModo(modoDaVitrineDe(atual.data.modoDaVitrine));
+    setTodas(comoMostrarTodasDe(atual.data.comoMostrarTodas));
   }, [atual.data]);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
-    salvar.mutate({ modoDaVitrine: modo });
+    salvar.mutate({ modoDaVitrine: modo, comoMostrarTodas: todas });
   }
 
   return (
@@ -78,6 +82,40 @@ export function SecaoProdutosNaLoja() {
                 </div>
               </fieldset>
             ))}
+            {/* "Todas" na vitrine (12/11/2026): com "Ver todas" (os 4 primeiros) ou o cardápio completo */}
+            <fieldset className="grid min-w-0 gap-2 sm:col-span-2">
+              <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
+                <LayoutGrid className="h-4 w-4 text-fraca" aria-hidden />
+                Como mostrar os produtos
+              </legend>
+              <div role="radiogroup" aria-label="Como mostrar os produtos" className="grid gap-2 sm:grid-cols-2">
+                {OPCOES_DE_TODAS.map((o) => {
+                  const escolhido = todas === o.id;
+                  return (
+                    <label
+                      key={o.id}
+                      className={cn(
+                        'flex cursor-pointer flex-col gap-0.5 rounded-md border bg-card px-3 py-3 transition-colors focus-within:outline-none focus-within:ring-2 focus-within:ring-ring',
+                        escolhido ? 'border-primary ring-[3px] ring-accent' : 'border-input hover:border-primary/50',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={`${id}-todas`}
+                        className="sr-only"
+                        checked={escolhido}
+                        onChange={() => {
+                          setTodas(o.id);
+                          setSalvo(false);
+                        }}
+                      />
+                      <span className="text-[14px] font-semibold">{o.nome}</span>
+                      <span className="text-[13px] text-muted-foreground">{o.detalhe}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
           <RodapeDaSecao rotulo="Salvar produtos na loja" salvo={salvo} desabilitado={salvar.isPending || !atual.data} />
