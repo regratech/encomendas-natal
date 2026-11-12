@@ -12,7 +12,8 @@ export function semNumeroInicial(passo: string): string {
  * número do passo seguinte no meio ("… deixar apurar.   4. É possível …", o Panettone de Choco FV do Gastrôh).
  *
  * Um número de passo no meio do texto é "N." ou "N)" (até 2 algarismos) depois de um espaço e seguido de espaço e de
- * texto. Ele divide quando vem depois do fim de uma frase (. ! ? ; : …), de uma quebra de linha ou de 2 espaços ou mais;
+ * texto. Ele divide quando vem depois do fim de uma frase (. ! ? ; : …), de uma quebra de linha ou de 2 espaços ou mais
+ * (sem número no começo, a partir do 2: um "1." no meio abre uma lista dentro do passo);
  * ou, no passo que começa com o número dele, quando continua a sequência. Com o número no começo, só a sequência divide
  * (1, 2, 3…; "1. … 3. …" não divide). Quantidades e temperaturas ("1.5 kg", "a 180.", "nº 2.") não contam.
  */
@@ -56,8 +57,9 @@ export function dividirPasso(texto: string): string[] {
   const cortes: number[] = [];
   for (const m of todos) {
     if (m === doComeco) continue;
-    // sem número no começo, a sequência começa no primeiro número de passo depois do fim de uma frase
-    if (ultimo === undefined ? !m.forte : m.numero !== ultimo + 1 || (!m.forte && !doComeco)) continue;
+    // sem número no começo, a sequência começa no primeiro número de passo depois do fim de uma frase, a partir do 2 (um
+    // "1." no meio do texto abre uma lista dentro do passo: "Erros comuns para evitar: 1. …")
+    if (ultimo === undefined ? !m.forte || m.numero < 2 : m.numero !== ultimo + 1 || (!m.forte && !doComeco)) continue;
     cortes.push(m.em);
     ultimo = m.numero;
   }

@@ -114,6 +114,9 @@ describe('os passos juntos num só', () => {
       '7. 5. Assar',
       'Misture bem. 2 colheres de açúcar por cima.',
       'Linha um\nLinha dois sem número',
+      // um "1." no meio abre uma lista dentro do passo (o Maxi bis dourado do Regra 3), não é o passo seguinte
+      'Erros comuns para evitar: 1. Adicionar o pó cedo demais: se o chocolate estiver a 36°C ou mais, os cristais derretem.',
+      'Passo a passo com mycryo 1. Derretimento: derreta o chocolate.',
     ])
       expect(dividirPasso(passo)).toEqual([passo]);
   });
