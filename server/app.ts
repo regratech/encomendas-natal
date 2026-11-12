@@ -415,9 +415,28 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     // equipe e do cliente do Regra 3 não valem lá
     const entrada = c.get('plataforma');
     if (entrada) {
-      await execucaoDo(c).precarregar([...CHAVES_DE_QUEM_PEDE, ...previstas]);
+      // a conta de cliente DESTA loja aberta nesta aba (14/11/2026: a dona entrou na loja pela Administração geral, foi à
+      // vitrine e criou a conta ou entrou como cliente para comprar) vale como em qualquer aba. Só pelo caminho
+      // (`/<nome>/api`): lá o cookie do cliente é o desta loja; na troca, ele é o do Regra 3 e fica como está.
+      const area = c.req.header(CABECALHO_DA_AREA);
+      const daAreaDoCliente = todas || !ehTipoDeSessao(area) || area === 'cliente';
+      const lerCliente = entrada.modo === 'caminho' && daAreaDoCliente && sessoes.temCookie(c, 'cliente');
+      const [lido] = await Promise.all([
+        lerCliente ? sessoes.ler(c, 'cliente', !ehTipoDeSessao(area) || area === 'cliente') : undefined,
+        execucaoDo(c).precarregar([...CHAVES_DE_QUEM_PEDE, ...(lerCliente ? CHAVES_DO_CLIENTE : []), ...previstas]),
+      ]);
+      const doCliente = lido && lido !== 'perdida' ? lido : undefined;
+      const cliente = doCliente?.contaId ? await comRepos(c, [], (repos) => repos.contas.obter(doCliente.contaId ?? '')) : undefined;
+      // a sessão de uma conta que não existe mais acaba (como nas outras abas)
+      if (doCliente && !cliente) await sessoes.fechar(c, 'cliente');
       const nome = nomeDasDeclaracoes({ ...entrada.sessao.declaracoes, email: entrada.sessao.email });
-      return { adm: true, ...(nome && { nomeDoAdm: nome }), perdida: false, lidas: { adm: entrada.sessao } };
+      return {
+        adm: true,
+        ...(nome && { nomeDoAdm: nome }),
+        ...(cliente && { cliente }),
+        perdida: false,
+        lidas: { adm: entrada.sessao, ...(cliente && doCliente && { cliente: doCliente }) },
+      };
     }
     let perdida = false;
     const lidas: Partial<Record<TipoDeSessao, SessaoConferida>> = {};
