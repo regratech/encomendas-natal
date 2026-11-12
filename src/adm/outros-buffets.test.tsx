@@ -63,15 +63,20 @@ function servidorDaPlataforma() {
 describe('"Outras lojas" nas telas', () => {
   let servidor: ReturnType<typeof servidorDaPlataforma>;
   const assign = vi.fn();
+  const replace = vi.fn();
+  const abrir = vi.fn();
   beforeEach(() => {
     servidor = servidorDaPlataforma();
     vi.stubGlobal('fetch', servidor.fetch);
-    vi.stubGlobal('location', { ...window.location, assign, pathname: '/adm/pedidos' });
+    vi.stubGlobal('location', { ...window.location, assign, replace, pathname: '/adm/pedidos' });
+    vi.stubGlobal('open', abrir);
     marcarDentroDeOutroBuffet(false);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     assign.mockReset();
+    replace.mockReset();
+    abrir.mockReset();
     marcarDentroDeOutroBuffet(false);
   });
 
@@ -107,9 +112,10 @@ describe('"Outras lojas" nas telas', () => {
     expect(within(itens[0]).getByRole('link', { name: 'Buffet Bela' })).toHaveAttribute('href', '/adm/geral/lojas/b1');
     // sem domínio, o endereço é o da loja com a barra, num link que abre em outra aba (pedido da dona de 03/11/2026)
     const endereco = within(itens[0]).getByRole('link', { name: `${window.location.origin}/bela` });
-    // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026), na MESMA aba (11/11/2026)
+    // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026), numa aba NOVA (12/11/2026): a página que entra
+    // na loja lá
     expect(endereco).toHaveAttribute('href', '/adm/geral/lojas/b1/vitrine');
-    expect(endereco).not.toHaveAttribute('target');
+    expect(endereco).toHaveAttribute('target', '_blank');
     expect(within(itens[0]).queryByText(/depois que o domínio/)).toBeNull();
 
     await u.type(screen.getByLabelText('Buscar loja'), 'bela');
@@ -126,14 +132,32 @@ describe('"Outras lojas" nas telas', () => {
     await waitFor(() => expect(servidor.pedidos.some((p) => p.endereco === '/api/plataforma/buffets/b1/suspender')).toBe(true));
     expect(servidor.pedidos.find((p) => p.endereco.endsWith('/suspender'))?.corpo).toEqual({ confirmacao: 'Buffet Bela' });
 
-    // "Entrar na loja": a página inteira no endereço que o servidor diz (/<nome>/adm pelo endereço com barra)
+    // "Entrar na loja" (12/11/2026): abre uma aba NOVA na página que entra na loja lá (a entrada é só da aba); esta aba
+    // não entra em nada
     await u.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Entrar na loja' }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
-    expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
-    // dois cliques no cartão: o mesmo, nesta aba
-    assign.mockClear();
+    expect(abrir).toHaveBeenCalledWith('/adm/geral/lojas/b1/entrar', '_blank', 'noopener');
+    // dois cliques no cartão: o mesmo
+    abrir.mockClear();
     await u.dblClick(within(screen.getAllByRole('listitem')[0]).getByText(/^Ativ|^Suspens/));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
+    expect(abrir).toHaveBeenCalledWith('/adm/geral/lojas/b1/entrar', '_blank', 'noopener');
+    expect(servidor.pedidos.map((p) => p.endereco)).not.toContain('/api/plataforma/buffets/b1/entrar');
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('a aba nova de "Entrar na loja" (12/11/2026): entra na loja nesta aba e abre o ADM dela no endereço que o servidor diz', async () => {
+    const u = userEvent.setup();
+    montar('/adm/geral/lojas/b1/entrar', { outrosBuffets: true });
+    await entrar(u);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/bela/adm/pedidos'));
+    expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
+  });
+
+  it('a aba nova do endereço da loja: entra na loja nesta aba e abre a vitrine dela', async () => {
+    const u = userEvent.setup();
+    montar('/adm/geral/lojas/b1/vitrine', { outrosBuffets: true });
+    await entrar(u);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/bela'));
+    expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
   });
 
   it('textoDoPrazo: hora cheia sem minutos, senão com os minutos, no horário de Brasília', () => {

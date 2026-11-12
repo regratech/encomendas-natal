@@ -192,6 +192,8 @@ const ROTA_DA_ADMINISTRACAO_GERAL: RouteObject = {
     { path: 'lojas/:id', element: <FichaDoBuffet /> },
     // o endereço da loja (09/11/2026): entra nela nesta aba e abre a vitrine
     { path: 'lojas/:id/vitrine', element: <AbrirVitrineDoBuffet /> },
+    // "Entrar na loja" (12/11/2026): a aba nova entra nela e abre o ADM dela
+    { path: 'lojas/:id/entrar', element: <AbrirVitrineDoBuffet destino="adm" /> },
     { path: 'avisos', element: <AvisosDaGeral /> },
     { path: 'novidades', element: <NovidadesDaGeral /> },
     { path: 'modelos', element: <ModelosDaGeral /> },

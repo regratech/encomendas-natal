@@ -92,16 +92,13 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError) return <Alerta className="mt-8">Não foi possível carregar as lojas.</Alerta>;
 
-  async function entrar(b: BuffetDaLista) {
-    setErro('');
-    try {
-      const { endereco } = await plataforma.entrar(b.id);
-      // a página inteira de novo, no endereço que o servidor diz (/<nome>/adm pelo endereço com barra): nada do Regra 3
-      // fica guardado na tela desta aba
-      window.location.assign(endereco);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
-    }
+  /**
+   * Entrar numa loja abre uma aba NOVA (pedido da dona de 12/11/2026, no lugar da mesma aba de 11/11/2026): a entrada é
+   * só da aba, então é a aba nova que entra (a página `lojas/:id/entrar`, que abre o ADM da loja no endereço que o
+   * servidor diz); esta continua na Administração geral. `noopener`: a aba nova nasce com a vaga dela.
+   */
+  function entrar(b: BuffetDaLista) {
+    window.open(`${baseDasVitrines}/${encodeURIComponent(b.id)}/entrar`, '_blank', 'noopener');
   }
 
   async function mudar(b: BuffetDaLista, tipo: MudancaDeSituacao, confirmacao?: string) {
@@ -167,10 +164,10 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
           {lista.map((b) => (
             <li
               key={b.id}
-              // dois cliques no cartão também entram na loja, nesta aba (11/11/2026); nos botões e links, não
+              // dois cliques no cartão também entram na loja (11/11/2026), numa aba nova (12/11/2026); nos botões e links, não
               onDoubleClick={(e) => {
                 if (b.protegido || aba !== 'buffets' || (e.target as HTMLElement).closest('a, button, input')) return;
-                void entrar(b);
+                entrar(b);
               }}
               className="cartao flex flex-wrap items-start justify-between gap-4 p-4"
             >
@@ -190,9 +187,10 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                   return (
                     <p key={s} className="mt-1 break-all text-sm">
                       <a
-                        // entrar numa loja abre na MESMA aba (pedido da dona de 11/11/2026); só o endereço público abre em outra
+                        // o endereço abre em outra aba (pedido da dona de 12/11/2026): a vitrine com a entrada feita lá, ou o endereço público
                         href={soOEndereco ? enderecoDe(s) : `${baseDasVitrines}/${encodeURIComponent(b.id)}/vitrine`}
-                        {...(soOEndereco && { target: '_blank', rel: 'noreferrer' })}
+                        target="_blank"
+                        rel="noreferrer"
                         className="underline-offset-4 hover:underline"
                       >
                         {enderecoDe(s)}
@@ -214,7 +212,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
               )}
               {!b.protegido && aba === 'buffets' && (
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => void entrar(b)}>
+                  <Button size="sm" onClick={() => entrar(b)}>
                     <LogIn aria-hidden />
                     Entrar na loja
                   </Button>
