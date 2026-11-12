@@ -303,6 +303,16 @@ describe('importar receitas', () => {
     expect(de2.itens.map((i) => i.situacao)).toEqual(['igual']);
   });
 
+  it('a célula do Passo a passo com vários passos numerados guarda um passo de cada (14/11/2026)', () => {
+    const p = previaDasReceitas(
+      linhas(torta({ ingrediente: 'farinha de trigo', quantidade: '0,5', unidade: 'kg' })),
+      linhas({ receita: 'Torta de castanha', ordem: 1, texto: '1. Misture. 2. Asse.' }, { receita: 'Torta de castanha', ordem: 2, texto: 'Desenforme.\n4. Sirva.' }),
+      cadastro,
+      CATEGORIAS_DE_FABRICA,
+    );
+    expect(p.itens[0].plano!.receita.passos).toEqual(['Misture.', 'Asse.', 'Desenforme.', 'Sirva.']);
+  });
+
   it('ingrediente que não existe recusa a receita com a lista; nada é criado sozinho', () => {
     const p = previaDasReceitas(linhas(torta({ ingrediente: 'Mel silvestre', quantidade: 1, unidade: 'kg' }), torta({ ingrediente: 'Açafrão', quantidade: 1, unidade: 'g' })), [], cadastro, CATEGORIAS_DE_FABRICA);
     expect(p.itens[0]).toMatchObject({ situacao: 'erro', erros: ['Ingredientes não encontrados: Mel silvestre, Açafrão.'], linhas: [2, 3] });

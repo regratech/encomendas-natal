@@ -22,7 +22,7 @@ import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, unidadeDeVendaDe } from '@/domin
 import { precoDaVitrine } from '@/dominio/vitrine';
 import { VITRINE_ABERTA_PADRAO } from '@/dominio/vitrine-aberta';
 import { mesmaCategoria } from '@/dominio/categorias';
-import { ehReceitaNova } from '@/dominio/fichas';
+import { comPassosSeparados, ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
 import { CHAVE_DA_CAIXA_DO_BUFFET, caixaGuardada, comAtualizado, ehAcaoDeAtualizarModelo, idsNaCaixa, type AcaoDeAtualizarModelo, type AvisoDaPlataforma } from '@/dominio/caixa-de-entrada';
@@ -514,7 +514,8 @@ function juntarReceitas(catalogo: CatalogoLido, inicial: Pick<CatalogoInicial, '
     const id = idLivre(r.id, idsDasReceitas);
     idsDasReceitas.add(id);
     idDaReceita.set(r.id, id);
-    receitasNovas.push({ ...comInsumosDoBuffet(r, idDoInsumo), id, origemNoRegra3: r.id });
+    // os passos juntos num só (14/11/2026) chegam à loja um por passo
+    receitasNovas.push(comPassosSeparados({ ...comInsumosDoBuffet(r, idDoInsumo), id, origemNoRegra3: r.id }));
   }
   return { idDaReceita, receitasNovas, insumosNovos };
 }

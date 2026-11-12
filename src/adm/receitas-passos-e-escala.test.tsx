@@ -172,3 +172,76 @@ describe('ADM: escala da receita nova (21/10/2026)', () => {
     expect((await repos.receitas.listar()).find((r) => r.id === receita.id)).toEqual(receita);
   });
 });
+
+/**
+ * Os passos juntos num só (pedido da dona de 14/11/2026): a receita guardada com vários passos numerados num passo só
+ * mostra cada um como um passo (na ficha e no editor) e, ao salvar, guarda um por passo.
+ */
+describe('ADM: os passos juntos num só viram passos separados', () => {
+  /** Grava os passos como vieram de fora (sem passar pela regra de salvar). */
+  function guardarComoVeio(id: string, mudar: (r: Record<string, unknown>) => void) {
+    const todas = JSON.parse(localStorage.getItem('encomendas:receitas') ?? '[]') as Record<string, unknown>[];
+    mudar(todas.find((r) => r.id === id)!);
+    localStorage.setItem('encomendas:receitas', JSON.stringify(todas));
+  }
+
+  it('receita nova: a ficha e o editor mostram cada passo; salvar guarda um por passo', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const chocolate = await repos.insumos.salvar({ ...BASE, nome: 'Chocolate do teste', unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1 });
+    const receita = await repos.receitas.criar({
+      titulo: 'Brigadeiro do teste',
+      categoria: 'Sobremesas',
+      componentes: [{ tipo: 'insumo', id: chocolate.id, quantidade: 100, unidade: 'g' }],
+      rendimento: { quantidade: 1, unidade: 'kg' },
+    });
+    guardarComoVeio(receita.id, (r) => (r.passos = ['1. Derreter o chocolate. 2. Misturar com o leite.', 'Enrolar.\n4. Passar no granulado.']));
+    renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const secao = await screen.findByRole('region', { name: 'Passo a passo' });
+    const textos = within(within(secao).getByRole('list', { name: 'Passo a passo' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(textos).toEqual(['1Derreter o chocolate.', '2Misturar com o leite.', '3Enrolar.', '4Passar no granulado.']);
+
+    await u.click(screen.getByRole('link', { name: 'Editar' }));
+    await screen.findByRole('heading', { name: 'Editar receita', level: 1 });
+    const valores = screen.getAllByRole('textbox', { name: /^Passo \d+$/ }).map((c) => (c as HTMLTextAreaElement).value);
+    expect(valores).toEqual(['Derreter o chocolate.', 'Misturar com o leite.', 'Enrolar.', 'Passar no granulado.']);
+    await u.click(screen.getByRole('button', { name: 'Salvar receita' }));
+    await screen.findByRole('heading', { name: 'Brigadeiro do teste', level: 1 });
+    await waitFor(async () =>
+      expect((await repos.receitas.listar()).find((r) => r.id === receita.id)?.passos).toEqual(['Derreter o chocolate.', 'Misturar com o leite.', 'Enrolar.', 'Passar no granulado.']),
+    );
+  });
+
+  it('receita da planilha: o preparo mostra cada passo e editar um deles guarda a lista já separada', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const todas = await repos.receitas.listar();
+    localStorage.setItem('encomendas:receitas', JSON.stringify(todas));
+    const receita = todas.find((r) => r.blocos.length > 0)!;
+    guardarComoVeio(receita.id, (r) => {
+      const blocos = r.blocos as { passos: string[] }[];
+      blocos[0].passos = ['Levar as frutas para descongelar.', 'Mexer e deixar apurar.' + ' '.repeat(40) + '4. Bater metade do preparo. Levar para refrigerar.'];
+    });
+    renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const lista = (await screen.findAllByRole('list', { name: 'Passo a passo' }))[0];
+    expect(within(lista).getAllByRole('listitem').map((li) => li.querySelector('span.min-w-0')?.textContent)).toEqual([
+      'Levar as frutas para descongelar.',
+      'Mexer e deixar apurar.',
+      'Bater metade do preparo. Levar para refrigerar.',
+    ]);
+    await u.click(within(lista).getByRole('button', { name: 'Editar passo 3' }));
+    const campo = within(lista).getByRole('textbox', { name: 'Passo 3' });
+    await u.clear(campo);
+    await u.type(campo, 'Bater tudo.');
+    await u.click(within(lista).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () =>
+      expect((await repos.receitas.listar()).find((r) => r.id === receita.id)?.blocos[0].passos).toEqual([
+        'Levar as frutas para descongelar.',
+        'Mexer e deixar apurar.',
+        'Bater tudo.',
+      ]),
+    );
+  });
+});

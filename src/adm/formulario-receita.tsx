@@ -18,6 +18,7 @@ import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarCategoriaDaReceita, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { buscarInsumos, mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
+import { separarPassos } from '@/dominio/passos';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 import { NumeroDoPasso } from './passo-a-passo';
@@ -78,7 +79,10 @@ function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadast
     })),
   );
   // o passo a passo (opcional, 21/10/2026): um campo por passo; o número é o da posição, nunca digitado
-  const [passos, setPassos] = useState<{ chave: number; texto: string }[]>(() => (receita?.passos ?? []).map((texto) => ({ chave: proxima.current++, texto })));
+  const [passos, setPassos] = useState<{ chave: number; texto: string }[]>(() =>
+    // os passos juntos num só (14/11/2026) já abrem separados, um campo por passo
+    separarPassos(receita?.passos ?? []).map((texto) => ({ chave: proxima.current++, texto })),
+  );
   const [rende, setRende] = useState(receita?.rendimento ? numeroNoCampo(receita.rendimento.quantidade) : '');
   const [unidadeDoRendimento, setUnidadeDoRendimento] = useState<Unidade | ''>(receita?.rendimento?.unidade ?? '');
   const [busca, setBusca] = useState('');

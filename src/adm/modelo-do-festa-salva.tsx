@@ -11,6 +11,7 @@ import { useEmbalagens, useProdutos, useReceitas } from '@/dados/consultas';
 import { criarNossosModelos } from '@/dados/nossos-modelos';
 import type { ProdutoParaVer, ReceitaParaVer } from '@/dominio/modelos-para-ver';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
+import { passosParaMostrar } from '@/dominio/passos';
 import type { Produto, Receita } from '@/dominio/produtos';
 import { linkDoVideoExterno, nomeDoProvedor } from '@/dominio/video-externo';
 import { emFrase } from '@/lib/titulo';
@@ -252,7 +253,9 @@ function Ingredientes({ linhas }: { linhas: { nome: string; quantidade: number |
   );
 }
 
-function Passos({ passos }: { passos: string[] }) {
+function Passos({ passos: guardados }: { passos: string[] }) {
+  // os passos juntos num só (14/11/2026) aparecem separados, sem o número digitado
+  const passos = passosParaMostrar(guardados).map((p) => p.texto);
   if (!passos.length) return null;
   return (
     <div className="grid gap-2">
