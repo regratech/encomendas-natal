@@ -90,14 +90,6 @@ function useFiltro<T extends { nome: string; categoria: string }>(itens: T[], ro
  * sai da aba Produtos do Regra 3 (o Natal se arruma como os outros eventos).
  */
 /**
- * Texto aprovado pela dona (Administração geral, 11/11/2026; Opção A): de onde vêm os modelos, em Administração geral ›
- * Modelos.
- */
-export const DE_ONDE_VEM_OS_MODELOS =
-  // padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026; o nome da loja Regra 3 trocado em 12/11/2026)
-  'Os modelos são os produtos e receitas da Loja Regra 3 que estão na vitrine e têm receita. As lojas veem essa lista na hora. O que elas já copiaram só muda quando você avisa e elas atualizam.';
-
-/**
  * `gestao` (Administração geral › Modelos, 11/11/2026): no Regra 3, Oferecer, Eventos e Avisar as lojas (só a
  * administradora da plataforma; o servidor confere). Sem ele, no Regra 3 (a Loja de Testes), a lista como as lojas veem,
  * só para ver, sem botões de gestão.
@@ -146,8 +138,8 @@ export function NossosModelos({ gestao = false, acoes }: { gestao?: boolean; aco
   return (
     // na Administração geral, a mesma largura das outras abas (12/11/2026); na loja, a coluna mais estreita de sempre
     <div className={gestao ? undefined : 'mx-auto max-w-3xl'}>
+      {/* sem o texto de como os modelos funcionam por dentro (pedido da dona de 14/11/2026) */}
       <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} acao={acoes} />
-      {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral/30 bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
       <div className="mb-6">
         <AbasDasSecoes rotulo={NOME_DOS_MODELOS} deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
       </div>
