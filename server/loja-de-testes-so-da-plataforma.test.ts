@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import { CABECALHO_DA_AREA } from '@/dominio/destinos';
+import { AVISOS_DO_GOOGLE } from '@/dominio/google';
+import { MENSAGEM_LOGIN_OU_SENHA } from '@/dominio/usuarios';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp, MENSAGEM_LOJA_DE_TESTES } from './app';
@@ -126,6 +128,43 @@ describe('a Loja de Testes (Regra 3) só para a administradora da plataforma', (
     expect((await json(entregador.chamar('entregador', 'painel'))).status).toBe(200);
     expect((await json(socia.buscar('/api/sessao'))).corpo.adm).toBe(false);
     expect((await json(dona.chamar('pedidos', 'listar'))).status).toBe(200);
+  });
+
+  it('a recusa só depois do papel certo: a senha errada e o papel errado continuam como "senha errada" (não revela a senha)', async () => {
+    const { em } = await montar();
+    const socia = em('regra3');
+    const errada = await json(socia.postar('/api/sessao/adm', { email: OUTRO_ADM.email, senha: 'senha-errada-1' }));
+    expect(errada.status).toBe(400);
+    expect(errada.corpo.erro).not.toBe(MENSAGEM_LOJA_DE_TESTES);
+    // a senha certa da administradora, mas pela entrada da equipe (o papel errado): a mesma mensagem da senha errada
+    const equipe = await json(socia.postar('/api/sessao/equipe', { login: OUTRO_ADM.email, senha: OUTRO_ADM.senha }));
+    expect(equipe.status).toBe(400);
+    expect(equipe.corpo.erro).toBe(MENSAGEM_LOGIN_OU_SENHA);
+  });
+
+  it('criar a senha pelo link: a senha fica, mas a outra administradora não entra (a mensagem da loja de testes)', async () => {
+    const { em, falsa } = await montar();
+    const n = em('regra3');
+    await n.postar('/api/sessao/esqueci', { email: OUTRO_ADM.email });
+    const link = falsa.enviados.at(-1)!;
+    const r = await json(n.postar('/api/sessao/criar-senha', { tokenHash: link.tokenHash, tipo: 'recovery', senha: 'senha-nova-da-socia' }));
+    expect(r).toEqual({ status: 200, corpo: { papel: 'adm', erro: MENSAGEM_LOJA_DE_TESTES } });
+    expect((await json(n.chamar('pedidos', 'listar'))).status).toBe(401);
+  });
+
+  it('pelo Google: a outra administradora (com o Google ligado) volta para entrar com o aviso da loja de testes', async () => {
+    const { em, falsa } = await montar();
+    const id = falsa.usuarioPorEmail(OUTRO_ADM.email)!.id;
+    await falsa.servico.admin.atualizar(id, { appMetadata: { google_conectado: true } });
+    const n = em('regra3');
+    const { corpo: inicio } = await json(n.postar('/api/sessao/google/entrar', {}));
+    const volta = falsa.escolherNoGoogle(String(inicio.url), { email: OUTRO_ADM.email });
+    // o endereço de volta já vem completo (com o /regra3): o navegador de teste só quer o caminho depois dele
+    const resposta = await n.buscar(volta.replace(/^https?:\/\/[^/]+\/regra3/, ''));
+    expect(resposta.status).toBe(302);
+    expect(resposta.headers.get('Location')).toContain('google=loja-de-testes');
+    expect(AVISOS_DO_GOOGLE['loja-de-testes']).toBe(MENSAGEM_LOJA_DE_TESTES);
+    expect((await json(n.chamar('pedidos', 'listar'))).status).toBe(401);
   });
 
   it('nos outros buffets nada muda', async () => {

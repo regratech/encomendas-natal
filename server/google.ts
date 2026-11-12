@@ -36,7 +36,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { CHAVE_DAS_CONTAS, ErroDeAcesso, type Conta, type Repositorios } from '@/dados/repositorios';
 import { CABECALHO_DA_ABA, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
 import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google';
-import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
+import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOJA_DE_TESTES } from '@/dominio/usuarios';
 // só a mensagem (lida no pedido, depois de os dois módulos carregarem)
 import { MENSAGEM_SEM_PERMISSAO } from './app';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
@@ -498,6 +498,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         return c.redirect(naLoja(c, await d.destinoDepoisDeAbrir(c, aberta, voltar)), 302);
       } catch (erro) {
         if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_CONTA_DESATIVADA) return recusar('desativada');
+        if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_LOJA_DE_TESTES) return recusar('loja-de-testes');
         return recusar('sem-conta');
       }
     }

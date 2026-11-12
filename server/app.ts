@@ -21,7 +21,7 @@ import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar, INICIO_DA_ADMINISTRACAO_GERAL } from '@/dominio/destinos';
-import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
+import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MENSAGEM_LOJA_DE_TESTES, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
@@ -150,8 +150,7 @@ export const MENSAGEM_ENTRE_DE_NOVO = 'Sua sessão expirou. Entre novamente para
 export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_SEM_CONTA = 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.';
 export const MENSAGEM_SEM_PERMISSAO = 'Você não tem acesso a esta ação.';
-/** A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026; texto para ela aprovar). */
-export const MENSAGEM_LOJA_DE_TESTES = 'Esta loja é de testes e só pode ser acessada pela administração geral.';
+export { MENSAGEM_LOJA_DE_TESTES } from '@/dominio/usuarios';
 export const MENSAGEM_ADM_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CONTA_JA_EXISTE = 'Já existe uma conta com esse e-mail.';
@@ -555,13 +554,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-    // a Loja de Testes (11/11/2026): no Regra 3, o ADM e a equipe só para a administradora da plataforma
-    if ((tipo === 'adm' || ehTipoDaEquipe(tipo)) && !(await podeNaLojaDeTestes(c, tipo, d?.sub))) {
+    const identidade = await noBuffet(c, d);
+    const papel = identidade?.papel;
+    // a Loja de Testes (11/11/2026): no Regra 3, o ADM só para a administradora da plataforma. Só quando o papel é o
+    // desta entrada: o papel errado continua como senha errada (a recusa não diz que a senha estava certa)
+    if (tipo === 'adm' && papel === tipo && !(await podeNaLojaDeTestes(c, tipo, d?.sub))) {
       await sessoes.descartar(sessao);
       throw new ErroDeAcesso(MENSAGEM_LOJA_DE_TESTES);
     }
-    const identidade = await noBuffet(c, d);
-    const papel = identidade?.papel;
     const contaId = identidade?.contaId ?? '';
     // a vitrine do Regra 3 fechada: o cliente não entra (a entrada do cliente, a página única e a volta do Google)
     if (tipo === 'cliente' && fechadoAosClientes(c)) {
