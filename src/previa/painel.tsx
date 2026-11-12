@@ -67,8 +67,8 @@ const coresDaGeral = (): Quadro[] => {
   return [
     q('Início no computador', '/adm/geral', COMPUTADOR, 900),
     q('Início no celular', '/adm/geral', CELULAR, 900),
-    q('Loja de Testes no computador', '/adm/configuracoes', COMPUTADOR, 800),
-    q('Loja de Testes no celular', '/adm/pedidos', CELULAR, 800),
+    q('Loja de testes no computador', '/adm/configuracoes', COMPUTADOR, 800),
+    q('Loja de testes no celular', '/adm/pedidos', CELULAR, 800),
     q('Dentro de outra loja no computador', '/adm/produtos', COMPUTADOR, 800, 'outra-loja'),
     q('Dentro de outra loja no computador de 1024 px', '/adm/produtos', 1024, 800, 'outra-loja'),
     q('Dentro de outra loja no celular', '/adm/produtos', CELULAR, 800, 'outra-loja'),
@@ -76,7 +76,7 @@ const coresDaGeral = (): Quadro[] => {
 };
 
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
-  'cores-da-geral': { titulo: 'Cores da Administração geral (o ocre do sistema) e o indicador dentro das lojas', quadros: coresDaGeral() },
+  'cores-da-geral': { titulo: 'Cores da administração geral (o ocre do sistema) e o indicador dentro das lojas', quadros: coresDaGeral() },
   'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
   'geral-avisos': { titulo: 'Administração geral: avisos', quadros: geral('/adm/geral/avisos', 1400, 1900) },
@@ -159,8 +159,8 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
     titulo: 'Novo aviso com anexos (a administradora da plataforma)',
     quadros: [
       { titulo: 'Computador', rota: '/adm/caixa-de-entrada?previa=avisos-regra3', largura: COMPUTADOR, altura: 1500 },
-      { titulo: 'Computador: o menu de Anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: COMPUTADOR, altura: 1500 },
-      { titulo: 'Celular: o menu de Anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: CELULAR, altura: 1900 },
+      { titulo: 'Computador: o menu de anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Celular: o menu de anexar aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Anexar', largura: CELULAR, altura: 1900 },
     ],
   },
   'avisos-loja': {

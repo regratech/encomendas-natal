@@ -36,6 +36,7 @@ export const MENSAGEM_ICONE_INVALIDO = 'Escolha um dos ícones da lista.';
 export const ICONES_DOS_EVENTOS = [
   { id: 'calendario', nome: 'Calendário' },
   { id: 'arvore-de-natal', nome: 'Árvore de Natal' },
+  // padrão-dos-textos: manter (Páscoa é nome de data)
   { id: 'ovo-de-pascoa', nome: 'Ovo de Páscoa' },
   { id: 'coelho', nome: 'Coelho' },
   { id: 'coracao', nome: 'Coração' },
