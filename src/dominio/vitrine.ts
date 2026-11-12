@@ -50,7 +50,6 @@ export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], preco
     ...(p.pesoOuQuantidade !== undefined && { pesoOuQuantidade: p.pesoOuQuantidade }),
     ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
     ...(p.unidadeDeVenda !== undefined && { unidadeDeVenda: p.unidadeDeVenda }),
-    ...(p.destaqueNaVitrine === true && { destaqueNaVitrine: true }),
     unidade: p.unidade,
     porPax: 0,
     pesoUnitario: 0,

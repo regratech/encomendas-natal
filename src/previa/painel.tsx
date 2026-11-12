@@ -77,27 +77,26 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'loja-de-testes-caixa': { titulo: 'Loja de testes: caixa de entrada', quadros: geral('/adm/caixa-de-entrada', 600, 800) },
   'outra-loja': { titulo: 'Dentro de outra loja', quadros: geral('/adm/pedidos', 800, 900, 'outra-loja') },
   'outra-loja-produtos': { titulo: 'Dentro de outra loja: produtos (a barra que acompanha a rolagem)', quadros: geral('/adm/produtos', 900, 1100, 'outra-loja') },
-  // a vitrine viva (11/11/2026): cartões com foto grande, a faixa Destaques, os ícones na barra e as animações
+  // a vitrine viva (11/11/2026): os cartões novos, os ícones na barra e as animações
   'vitrine-viva': {
-    titulo: 'Vitrine viva: cartões, destaques e ícones das categorias',
+    titulo: 'Vitrine viva: modo cartões (o desenho novo) e ícones das categorias',
     quadros: [
       { titulo: 'Computador', rota: '/?previa=vitrine-viva', largura: COMPUTADOR, altura: 1500 },
       { titulo: 'Celular', rota: '/?previa=vitrine-viva', largura: CELULAR, altura: 1500 },
     ],
   },
   'vitrine-viva-lista': {
-    titulo: 'Vitrine viva: modo lista (foto maior)',
+    titulo: 'Vitrine viva: modo lista (como antes)',
     quadros: [
       { titulo: 'Computador', rota: '/?previa=vitrine-viva-lista', largura: COMPUTADOR, altura: 1500 },
       { titulo: 'Celular', rota: '/?previa=vitrine-viva-lista', largura: CELULAR, altura: 1500 },
     ],
   },
   'vitrine-viva-adm': {
-    titulo: 'Vitrine viva no ADM: ícone da categoria e destaque na vitrine',
+    titulo: 'Vitrine viva no ADM: ícone da categoria',
     quadros: [
       { titulo: 'Categorias no computador', rota: ICONES_NA_JANELA, largura: COMPUTADOR, altura: 900 },
       { titulo: 'Categorias no celular', rota: ICONES_NA_JANELA, largura: CELULAR, altura: 1000 },
-      { titulo: 'Produto no computador', rota: `/adm/produtos?previa=vitrine-viva&clicar=${encodeURIComponent('Novo produto')}`, largura: COMPUTADOR, altura: 1400 },
     ],
   },
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },

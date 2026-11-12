@@ -1,7 +1,7 @@
 /**
- * A vitrine viva (pedido da dona de 11/11/2026): cartões com a foto grande em cima e o botão "Adicionar", a faixa
- * "Destaques" logo abaixo do banner (só com produto marcado), o ícone da categoria na barra, a sacola que pula ao pôr
- * um produto e a entrada suave dos produtos (sem `IntersectionObserver`, como no jsdom, tudo já aparece).
+ * A vitrine viva (pedido da dona de 11/11/2026): o modo "Cartões" com a foto grande em cima e o botão "Adicionar" (o
+ * modo "Lista" fica como era), o ícone da categoria na barra, a sacola que pula ao pôr um produto e a entrada suave dos
+ * produtos (sem `IntersectionObserver`, como no jsdom, tudo já aparece).
  */
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,26 +37,6 @@ describe('vitrine viva', () => {
     renderizarApp('/', { repositorios });
     const item = (await screen.findByText(FRANGO)).closest('[data-surgir]')!;
     expect(item).toHaveAttribute('data-surgir', 'visto');
-  });
-
-  it('sem produto em destaque, a faixa "Destaques" não aparece', async () => {
-    const repositorios = await loja();
-    renderizarApp('/', { repositorios });
-    await screen.findByText(FRANGO);
-    expect(screen.queryByRole('region', { name: 'Destaques' })).toBeNull();
-  });
-
-  it('o produto em destaque aparece na faixa "Destaques", com o botão de adicionar', async () => {
-    const u = userEvent.setup();
-    const repositorios = await loja('lista');
-    const frango = (await repositorios.produtos.listar()).find((p) => p.nome === FRANGO)!;
-    await repositorios.produtos.salvar({ ...frango, destaqueNaVitrine: true });
-    renderizarApp('/', { repositorios });
-    const faixa = await screen.findByRole('region', { name: 'Destaques' });
-    expect(within(faixa).getAllByRole('article')).toHaveLength(1);
-    expect(within(faixa).getByText(FRANGO)).toBeInTheDocument();
-    await u.click(within(faixa).getByRole('button', { name: `Adicionar ${FRANGO}` }));
-    expect(within(faixa).getByLabelText(`Quantidade de ${FRANGO}`)).toHaveValue('1');
   });
 
   it('a categoria com ícone mostra o ícone ao lado do nome na barra', async () => {

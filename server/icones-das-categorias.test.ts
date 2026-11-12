@@ -1,6 +1,6 @@
 /**
  * A vitrine viva (pedido da dona de 11/11/2026), pela API como um navegador de verdade: o ícone de cada categoria (só o
- * administrador escolhe; a vitrine, qualquer visitante, lê) e o "Destaque na vitrine" do produto, que chega à loja.
+ * administrador escolhe; a vitrine, qualquer visitante, lê).
  */
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosRemotos } from '@/dados/remotos';
@@ -54,36 +54,5 @@ describe('ícones das categorias', () => {
       expect((await quem.chamar('categorias', 'definirIcone', 'Tortas', 'pizza')).status).toBe(quem === ana ? 403 : 401);
       expect(await resultado(quem.chamar('categorias', 'icones'))).toEqual({ Tortas: 'bolo' });
     }
-  });
-});
-
-describe('destaque na vitrine', () => {
-  it('o produto marcado chega à loja com o destaque; os outros, sem; desmarcar tira', async () => {
-    const { ana, repos } = await cenario();
-    const [primeiro, segundo] = await repos.produtos.listar();
-    expect(primeiro.destaqueNaVitrine).toBeUndefined();
-    await repos.produtos.salvar({ ...primeiro, destaqueNaVitrine: true });
-    expect((await repos.produtos.listar()).find((p) => p.id === primeiro.id)?.destaqueNaVitrine).toBe(true);
-
-    const daLoja = (await resultado(ana.chamar('produtos', 'listar'))) as { id: string; destaqueNaVitrine?: boolean }[];
-    expect(daLoja.find((p) => p.id === primeiro.id)?.destaqueNaVitrine).toBe(true);
-    expect(daLoja.find((p) => p.id === segundo.id)).not.toHaveProperty('destaqueNaVitrine');
-
-    const { destaqueNaVitrine: _d, ...semDestaque } = (await repos.produtos.listar()).find((p) => p.id === primeiro.id)!;
-    await repos.produtos.salvar(semDestaque);
-    expect((await repos.produtos.listar()).find((p) => p.id === primeiro.id)).not.toHaveProperty('destaqueNaVitrine');
-  });
-
-  it('só o verdadeiro fica guardado: outro valor some', async () => {
-    const { repos } = await cenario();
-    const [primeiro] = await repos.produtos.listar();
-    await repos.produtos.salvar({ ...primeiro, destaqueNaVitrine: 'sim' as unknown as boolean });
-    expect((await repos.produtos.listar()).find((p) => p.id === primeiro.id)).not.toHaveProperty('destaqueNaVitrine');
-  });
-
-  it('o produto novo pode nascer em destaque', async () => {
-    const { repos } = await cenario();
-    const novo = await repos.produtos.criar({ nome: 'Panetone', categoria: 'Sobremesas', disponibilidade: 'a-venda', embalagemId: '', modoDePreco: 'informado', precoInformado: 60, destaqueNaVitrine: true });
-    expect(novo.destaqueNaVitrine).toBe(true);
   });
 });

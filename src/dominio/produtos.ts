@@ -81,11 +81,6 @@ export interface Produto {
    * campo aparecem como "Já no seu cardápio" e podem sair por "Excluir" ali. Depois de trazido, o produto é do buffet.
    */
   origemNoRegra3?: string;
-  /**
-   * "Destaque na vitrine" (pedido da dona de 11/11/2026): o produto aparece também na faixa "Destaques", logo abaixo do
-   * banner da loja. Só `true` fica guardado; sem o campo, fora da faixa (todos os produtos de antes).
-   */
-  destaqueNaVitrine?: boolean;
 }
 
 /** O tamanho máximo da unidade de venda de um produto. */

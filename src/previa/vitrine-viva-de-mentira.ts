@@ -1,6 +1,6 @@
 /**
- * A prévia da vitrine viva (11/11/2026): os produtos da semente com as fotos de exemplo (`src/previa/amostras/`), três
- * em destaque e um ícone em cada categoria. Só na memória da prévia; nada vai para `dados/` nem para o Supabase.
+ * A prévia da vitrine viva (11/11/2026): os produtos da semente com as fotos de exemplo (`src/previa/amostras/`) e um
+ * ícone em cada categoria, no modo "Cartões" ou "Lista" de "Produtos na loja". Só na memória da prévia; nada vai para `dados/` nem para o Supabase.
  */
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import type { IconesDasCategorias } from '@/dominio/icones-das-categorias';
@@ -14,7 +14,6 @@ export function vitrineVivaDeMentira(guardado: Storage, modo: ModoDeExibicao) {
     ...p,
     // quase todos com foto; um sem, para ver o espaço neutro
     ...(i !== 4 && { fotos: [{ id: FOTOS[i % FOTOS.length], tipo: 'image/svg+xml' }] }),
-    ...([1, 6, 10].includes(i) && { destaqueNaVitrine: true }),
   }));
   guardado.setItem('encomendas:produtos', JSON.stringify(produtos));
   guardado.setItem('encomendas:icones-das-categorias', JSON.stringify(ICONES));

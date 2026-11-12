@@ -620,7 +620,7 @@ const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedid
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();
 /** Os campos da vitrine do produto (à venda, esgotado, fora da vitrine): mudar só eles não é novidade do Regra 3. */
-const CAMPOS_DA_VITRINE = ['disponibilidade', 'ativo', 'destaqueNaVitrine'] as const;
+const CAMPOS_DA_VITRINE = ['disponibilidade', 'ativo'] as const;
 const semOsCamposDaVitrine = (v: object) => Object.fromEntries(Object.entries(v).filter(([k]) => !(CAMPOS_DA_VITRINE as readonly string[]).includes(k)));
 /** O valor como texto com as chaves em ordem (o mesmo produto ou receita com os campos noutra ordem dá o mesmo texto). */
 const textoEstavel = (v: unknown): string =>
@@ -703,12 +703,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       }
       return nova;
     };
-    const { fotos: _fotos, video: _video, videos: _videos, destaqueNaVitrine, ...resto } = p;
+    const { fotos: _fotos, video: _video, videos: _videos, ...resto } = p;
     const fotos = (p.fotos ?? []).map((m) => guardarMidia(m, true)).filter((m): m is Midia => !!m);
     // a lista `videos` manda; o vídeo único dos dados antigos (`video`) entra nela e o campo antigo sai
     const videos = videosDoProduto(p).map((m) => guardarMidia(m)).filter((m): m is Midia => !!m);
-    // o "Destaque na vitrine" (11/11/2026): só o verdadeiro fica guardado
-    const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(videos.length > 0 && { videos }), ...(destaqueNaVitrine === true && { destaqueNaVitrine: true }) };
+    const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(videos.length > 0 && { videos }) };
     const ficaram = new Set(arquivosDe(produto));
     return { produto, apagar: arquivosDe(guardado).filter((id) => !ficaram.has(id)) };
   }

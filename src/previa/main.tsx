@@ -78,7 +78,7 @@ async function montarApp(busca: URLSearchParams) {
       banner: BANNERS[previa] ?? BANNERS['banner-automatico'],
     }),
   );
-  // a vitrine viva (11/11/2026): fotos, destaques e ícones das categorias, em cartões ou em lista
+  // a vitrine viva (11/11/2026): fotos e ícones das categorias, em cartões ou em lista
   if (previa === 'vitrine-viva' || previa === 'vitrine-viva-lista') vitrineVivaDeMentira(guardado, previa === 'vitrine-viva' ? 'cartoes' : 'lista');
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3

@@ -5,11 +5,10 @@ import { IconeDaCategoria } from '@/componentes/icone-da-categoria';
 import { useCategorias, useConfiguracao, useEmbalagens, useIconesDasCategorias, useProdutosAoVivo } from '@/dados/consultas';
 import { CATEGORIAS_DE_FABRICA, categoriasDaTela } from '@/dominio/categorias';
 import { iconeDe, type IdDoIcone } from '@/dominio/icones-das-categorias';
-import { apareceNaLoja, estaAVenda, type Embalagem, type Produto } from '@/dominio/produtos';
+import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { CapaDaLoja } from './capa-da-loja';
-import { DestaquesDaLoja } from './destaques-da-loja';
 import { useEntradaSuave } from './entrada-suave';
 import { CartaoDoProduto, LinhaDoProduto } from './linha-do-produto';
 import { RodapeDaLoja } from './rodape-da-loja';
@@ -69,8 +68,6 @@ export function Loja() {
     .map((c) => ({ categoria: c, itens: aVenda.filter((p) => p.categoria === c && (!termo || semAcento(p.nome).includes(termo))) }))
     .filter((s) => s.itens.length > 0);
   const filtrando = !!termo;
-  // a faixa "Destaques" (11/11/2026): os produtos marcados que dá para pôr na sacola, na ordem da vitrine; some na busca
-  const destaques = filtrando ? [] : categorias.flatMap((c) => aVenda.filter((p) => p.categoria === c && p.destaqueNaVitrine && estaAVenda(p)));
   const idsDasSecoes = secoes.map((s) => idDaCategoria(s.categoria)).join(',');
   const ativa = marcada && idsDasSecoes.split(',').includes(marcada) ? marcada : (idsDasSecoes.split(',')[0] ?? null);
 
@@ -117,7 +114,6 @@ export function Loja() {
       {/* o nome do buffet vem na capa; o título da página fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
       <CapaDaLoja />
-      {destaques.length > 0 && <DestaquesDaLoja produtos={destaques} embalagens={embalagens.data!} />}
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
