@@ -104,6 +104,22 @@ describe('Administração geral nas telas', () => {
     expect(await screen.findByText('Nenhum aviso enviado.')).toBeInTheDocument();
   });
 
+  it('Modelos (11/11/2026): "Novo produto", "Nova receita" e "Importar planilha" no catálogo da Loja de Testes', async () => {
+    const u = userEvent.setup();
+    montar('/adm/geral/modelos', { outrosBuffets: true });
+    await entrar(u);
+    const titulo = await screen.findByRole('heading', { name: 'Modelos', level: 1 });
+    const cabecalho = within(titulo.closest('header') ?? titulo.parentElement!.parentElement!);
+    expect(cabecalho.getByRole('link', { name: 'Nova receita' })).toHaveAttribute('href', '/adm/receitas/nova');
+    expect(cabecalho.getByRole('link', { name: 'Novo produto' })).toHaveAttribute('href', '/adm/produtos?novo=1');
+    await u.click(cabecalho.getByRole('button', { name: 'Importar planilha' }));
+    expect(await screen.findByRole('dialog', { name: 'Importar planilha' })).toBeInTheDocument();
+    await u.keyboard('{Escape}');
+    // o "Novo produto" abre a janela de sempre na Loja de Testes
+    await u.click(cabecalho.getByRole('link', { name: 'Novo produto' }));
+    expect(await screen.findByRole('dialog', { name: 'Novo produto' })).toBeInTheDocument();
+  });
+
   it('o ADM do Regra 3 que não é da plataforma vai para o ADM da loja', async () => {
     const u = userEvent.setup();
     montar('/adm/geral', {});

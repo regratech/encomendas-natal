@@ -102,7 +102,7 @@ export const DE_ONDE_VEM_OS_MODELOS =
  * administradora da plataforma; o servidor confere). Sem ele, no Regra 3 (a Loja de Testes), a lista como as lojas veem,
  * só para ver, sem botões de gestão.
  */
-export function NossosModelos({ gestao = false }: { gestao?: boolean }) {
+export function NossosModelos({ gestao = false, acoes }: { gestao?: boolean; acoes?: ReactNode }) {
   const api = useMemo(() => criarNossosModelos(), []);
   const consultas = useQueryClient();
   const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => api.listar() });
@@ -145,7 +145,7 @@ export function NossosModelos({ gestao = false }: { gestao?: boolean }) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} />
+      <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} acao={acoes} />
       {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral/30 bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
       <div className="mb-6">
         <AbasDasSecoes rotulo={NOME_DOS_MODELOS} deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />

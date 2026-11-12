@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Copy, Package, Plus, Search, Store } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useEhORegra3, useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -101,7 +102,9 @@ export function Produtos() {
   const embalagens = useEmbalagens();
   const categorias = useCategorias();
   const [aberto, setAberto] = useState<string | null>(null);
-  const [novo, setNovo] = useState(false);
+  // "Novo produto" vindo de Modelos da Administração geral (11/11/2026): `?novo=1` já abre a janela do produto novo
+  const [parametros] = useSearchParams();
+  const [novo, setNovo] = useState(() => parametros.get('novo') === '1');
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
   const ehRegra3 = useEhORegra3();
