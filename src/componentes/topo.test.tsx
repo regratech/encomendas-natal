@@ -45,14 +45,14 @@ describe('topo do cliente', () => {
     conferirEstrutura();
   });
 
-  it('na loja, a ordem é: busca, sacola, modo escuro, perfil (o sol/lua fica ao lado da sacola)', async () => {
+  it('na loja, a ordem é: lupa da busca, sacola, modo escuro, perfil (o sol/lua fica ao lado da sacola)', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
     renderizarApp('/', { repositorios: repos });
     const acoes = faixaDoTopo().acoes;
     const perfil = await within(acoes).findByRole('link', { name: 'Perfil de Ana' });
-    const busca = within(acoes).getByRole('search');
+    const busca = within(acoes).getByRole('button', { name: 'Abrir busca' });
     const sacola = within(acoes).getByRole('link', { name: 'Sacola' });
     const tema = within(acoes).getByRole('button', { name: /Mudar para o modo/ });
     const antes = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

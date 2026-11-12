@@ -12,8 +12,6 @@ export default {
       fontFamily: {
         titulo: ['Archivo', 'Segoe UI', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
-        // os títulos da vitrine (12/11/2026, desenho da dona): uma letra serifada, só no alto da capa e nos títulos das categorias
-        vitrine: ['Playfair Display', 'Georgia', 'serif'],
       },
       colors: {
         border: cor('borda'),

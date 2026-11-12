@@ -157,6 +157,7 @@ describe('loja: busca e categorias', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
     await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'PORO');
     expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
     expect(screen.queryByText('Beef Wellington')).toBeNull();
@@ -168,6 +169,7 @@ describe('loja: busca e categorias', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
     await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'xyzzy');
     expect(screen.getByText('Nenhum produto encontrado')).toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
@@ -217,6 +219,7 @@ describe('loja: busca e categorias', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
     await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'torta');
     expect(within(document.getElementById('categoria-tortas')!).getAllByRole('article')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: /^Ver todos os produtos de/ })).toBeNull();

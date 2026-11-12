@@ -27,66 +27,66 @@ const botaoRedondo =
   'relative grid h-10 w-10 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
- * A busca pelo nome: um campo no computador; no celular, um ícone que abre o campo por cima do topo (com o X para
- * fechar). Só aparece onde há vitrine para filtrar.
+ * A busca pelo nome (mudança da dona de 12/11/2026): uma lupa à direita, junto da sacola, do sol/lua e do "Entrar". Ela
+ * abre o campo: no computador, ao lado das outras ações (o campo cresce no lugar da lupa); no celular, por cima do topo.
+ * O X (ou o Esc) fecha e apaga o texto, para não ficar um filtro invisível. Só aparece onde há vitrine para filtrar.
  */
 function BuscaDoTopo() {
   const { busca, setBusca } = useBuscaDaLoja();
   const [aberta, setAberta] = useState(false);
+  const fechar = () => {
+    setBusca('');
+    setAberta(false);
+  };
+  if (!aberta)
+    return (
+      <button type="button" aria-label="Abrir busca" title="Buscar" onClick={() => setAberta(true)} className={botaoRedondo}>
+        <Search className="h-5 w-5" aria-hidden />
+      </button>
+    );
   return (
-    <>
-      {!aberta && (
-        <button type="button" aria-label="Abrir busca" onClick={() => setAberta(true)} className={cn(botaoRedondo, 'sm:hidden')}>
-          <Search className="h-5 w-5" aria-hidden />
-        </button>
-      )}
-      <div
-        role="search"
-        // no computador, no meio do topo (o desenho da dona, 12/11/2026): as margens automáticas dividem o espaço livre
-        className={cn(
-          aberta ? 'absolute inset-0 z-10 flex items-center gap-2 bg-card px-4' : 'hidden',
-          'sm:static sm:z-auto sm:mx-auto sm:flex sm:w-60 sm:bg-transparent sm:p-0 md:w-80 lg:w-[26rem]')}
-      >
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
-          <input
-            type="search"
-            aria-label="Buscar produto"
-            autoComplete="off"
-            enterKeyHint="search"
-            placeholder="Buscar no cardápio…"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="campo-caixa h-10 rounded-full pl-10 pr-10 text-[14px] [&::-webkit-search-cancel-button]:hidden"
-          />
-          {busca && (
-            <button
-              type="button"
-              aria-label="Limpar busca"
-              onClick={() => setBusca('')}
-              className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          )}
-        </div>
-        {aberta && (
-          <button type="button" aria-label="Fechar busca" onClick={() => {
-              // fechar também apaga o texto: sem o campo à vista, não fica um filtro invisível
-              setBusca('');
-              setAberta(false);
-            }} className={cn(botaoRedondo, 'sm:hidden')}>
-            <X className="h-5 w-5" aria-hidden />
+    <div
+      role="search"
+      // no celular, por cima do topo inteiro; do sm para cima, no meio das ações, com largura fixa
+      className="absolute inset-0 z-10 flex items-center gap-2 bg-card px-4 sm:static sm:z-auto sm:w-64 sm:gap-1 sm:bg-transparent sm:p-0 md:w-80"
+    >
+      <div className="relative min-w-0 flex-1">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+        <input
+          type="search"
+          aria-label="Buscar produto"
+          autoComplete="off"
+          enterKeyHint="search"
+          placeholder="Buscar no cardápio…"
+          autoFocus
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') fechar();
+          }}
+          className="campo-caixa h-10 rounded-full pl-10 pr-10 text-[14px] [&::-webkit-search-cancel-button]:hidden"
+        />
+        {busca && (
+          <button
+            type="button"
+            aria-label="Limpar busca"
+            onClick={() => setBusca('')}
+            className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="h-4 w-4" aria-hidden />
           </button>
         )}
       </div>
-    </>
+      <button type="button" aria-label="Fechar busca" onClick={fechar} className={botaoRedondo}>
+        <X className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
   );
 }
 
 /** O "Entrar" e, com conta, o nome do cliente: a mesma pílula de borda na cor de destaque (o desenho da dona, 12/11/2026). */
 const pilula =
-  'ml-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-primary text-sm font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex h-9 items-center gap-1.5 rounded-full border border-primary text-sm font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
  * Lado direito do topo do cliente: a busca (na vitrine), a sacola com a bolinha da quantidade de itens, o sol/lua (ao lado da sacola, pedido da dona de

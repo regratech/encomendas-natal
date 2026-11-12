@@ -57,8 +57,8 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
         <LogoDoInicio className="sm:!h-6 sm:[--altura-do-logo:24px]" />
         {selo}
         {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
-        {/* na loja, as ações ocupam o espaço livre: a busca da vitrine fica no meio dele (o desenho da dona, 12/11/2026) */}
-        <div data-acoes-do-topo className={cn('ml-auto flex shrink-0 items-center justify-end gap-1', area === 'cliente' && 'min-w-0 flex-1')}>
+        {/* na loja, a lupa da busca fica junto das ações, com espaço entre elas (12/11/2026) */}
+        <div data-acoes-do-topo className={cn('ml-auto flex shrink-0 items-center justify-end', area === 'cliente' ? 'min-w-0 gap-1.5 sm:gap-2.5' : 'gap-1')}>
           {/* na loja, o sol/lua vem de `direita`, ao lado da sacola (pedido da dona de 04/11/2026) */}
           {area === 'adm' && sino}
           {(area === 'adm' || !direita) && <BotaoDoTema />}

@@ -1,9 +1,11 @@
 /**
- * O desenho da vitrine da dona (12/11/2026): o topo com a busca no meio e o "Entrar" (ou o nome) numa pílula com o
- * ícone da pessoa, os títulos das categorias em letra serifada com o traço de destaque, os cartões com o preço e o
+ * O desenho da vitrine da dona (12/11/2026): o topo com a lupa junto das outras ações (mudança de 12/11/2026: no lugar
+ * do campo no meio) e o "Entrar" (ou o nome) numa pílula com o ícone da pessoa, os títulos das categorias na letra dos
+ * títulos do projeto (a serifada saiu em 12/11/2026) com o traço de destaque, os cartões com o preço e o
  * "+ Adicionar" na mesma linha e as linhas da lista no seu cartão, com o "Adicionar" da sacola.
  */
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
@@ -18,15 +20,29 @@ async function loja(modo: 'cartoes' | 'lista', comConta = true) {
 }
 
 describe('vitrine no desenho da dona', () => {
-  it('o topo: a busca "Buscar no cardápio…" fica no meio (as ações ocupam o espaço livre) e o "Entrar" é uma pílula com o ícone', async () => {
+  it('o topo: a lupa fica à direita, antes da sacola, com espaço entre as ações; ela abre a busca "Buscar no cardápio…"', async () => {
     localStorage.clear();
     await loja('cartoes', false);
+    const u = userEvent.setup();
     const topo = screen.getByRole('banner');
-    expect(topo.querySelector('[data-acoes-do-topo]')).toHaveClass('flex-1');
-    const busca = within(topo).getByRole('search');
-    expect(busca).toHaveClass('sm:mx-auto');
-    expect(within(busca).getByRole('searchbox')).toHaveAttribute('placeholder', 'Buscar no cardápio…');
-    const entrar = within(topo).getByRole('link', { name: 'Entrar' });
+    const acoes = topo.querySelector<HTMLElement>('[data-acoes-do-topo]')!;
+    expect(acoes).toHaveClass('gap-1.5', 'sm:gap-2.5');
+    expect(acoes).not.toHaveClass('flex-1');
+    // fechada, só a lupa: nada de campo no meio do topo
+    expect(within(topo).queryByRole('searchbox')).toBeNull();
+    const lupa = within(acoes).getByRole('button', { name: 'Abrir busca' });
+    const sacola = within(acoes).getByRole('link', { name: 'Sacola' });
+    expect(lupa.compareDocumentPosition(sacola) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await u.click(lupa);
+    const campo = within(topo).getByRole('searchbox', { name: 'Buscar produto' });
+    expect(campo).toHaveAttribute('placeholder', 'Buscar no cardápio…');
+    expect(campo).toHaveFocus();
+    // o Esc fecha (e limpa)
+    await u.type(campo, 'torta');
+    await u.keyboard('{Escape}');
+    expect(within(topo).queryByRole('searchbox')).toBeNull();
+    expect(within(topo).getByRole('button', { name: 'Abrir busca' })).toBeInTheDocument();
+    const entrar = within(acoes).getByRole('link', { name: 'Entrar' });
     expect(entrar).toHaveClass('rounded-full', 'border', 'border-primary');
     expect(entrar.querySelector('svg')).not.toBeNull();
   });
@@ -38,10 +54,11 @@ describe('vitrine no desenho da dona', () => {
     expect(perfil.querySelector('svg')).not.toBeNull();
   });
 
-  it('o título da categoria em letra serifada, com o traço curto na cor de destaque embaixo', async () => {
+  it('o título da categoria na letra dos títulos do projeto (sem a serifada), com o traço curto na cor de destaque embaixo', async () => {
     await loja('cartoes');
     const titulo = within(document.getElementById('categoria-tortas')!).getByRole('heading', { level: 2, name: 'Tortas' });
-    expect(titulo).toHaveClass('font-vitrine');
+    expect(titulo).toHaveClass('font-titulo');
+    expect(titulo.className).not.toMatch(/font-vitrine/);
     expect(titulo.parentElement!.querySelector('[data-traco-do-titulo]')).toHaveClass('bg-primary');
   });
 

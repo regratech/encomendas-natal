@@ -167,19 +167,20 @@ describe('topo da vitrine', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
     await u.type(within(screen.getByRole('banner')).getByRole('searchbox', { name: 'Buscar produto' }), 'wellington');
     await waitFor(() => expect(screen.queryByText('Torta Mousse de Alho Poró')).toBeNull());
     expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
   });
 
-  it('no celular, o ícone da lupa abre o campo de busca', async () => {
+  it('o ícone da lupa abre o campo de busca (no computador e no celular)', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await u.click(await screen.findByRole('button', { name: 'Abrir busca' }));
     expect(screen.getByRole('button', { name: 'Fechar busca' })).toBeInTheDocument();
   });
 
-  it('fechar a busca no celular limpa o texto, para não ficar um filtro invisível', async () => {
+  it('fechar a busca limpa o texto, para não ficar um filtro invisível', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
@@ -187,6 +188,8 @@ describe('topo da vitrine', () => {
     await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'wellington');
     await waitFor(() => expect(screen.queryByText('Torta Mousse de Alho Poró')).toBeNull());
     await u.click(screen.getByRole('button', { name: 'Fechar busca' }));
+    expect(screen.queryByRole('searchbox', { name: 'Buscar produto' })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
     expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
     expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
   });
