@@ -57,6 +57,37 @@ export interface RegistroDoRegra3 {
   entradas: NovidadeDoRegra3[];
   /** As novidades do sistema já compartilhadas, pelo id delas. */
   sistema: Record<string, Compartilhamento>;
+  /** As novidades (do sistema ou do registro, pelo id) que a administradora excluiu (11/11/2026): não aparecem mais para ela. */
+  excluidas?: string[];
+}
+
+/** Quantos dias a lista de Novidades da Administração geral mostra (decisão da dona de 11/11/2026). */
+export const DIAS_DAS_NOVIDADES_RECENTES = 30;
+
+/**
+ * As novidades da lista da Administração geral (decisão da dona de 11/11/2026), dos últimos
+ * `DIAS_DAS_NOVIDADES_RECENTES` dias (pelo dia de São Paulo):
+ *  - as do sistema (os ajustes e as novidades que publicamos), pela data delas;
+ *  - as entradas do registro que a administradora já compartilhou (à mão), pela data do compartilhamento.
+ * As entradas automáticas ainda não compartilhadas (produto ou receita novos ou alterados, Natal, receita oferecida,
+ * evento) continuam no registro, para os avisos de "Atualizar", mas não aparecem.
+ */
+export function novidadesRecentes<S extends { data: string }>(
+  dados: { sistema: readonly S[]; entradas: readonly NovidadeDoRegra3[] },
+  agora: string,
+): { sistema: S[]; entradas: NovidadeDoRegra3[] } {
+  const hoje = new Date(`${diaEmSaoPaulo(agora)}T12:00:00Z`);
+  const desde = new Date(hoje.getTime() - DIAS_DAS_NOVIDADES_RECENTES * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return {
+    sistema: dados.sistema.filter((n) => n.data >= desde),
+    entradas: dados.entradas.filter((e) => e.compartilhado && diaEmSaoPaulo(e.compartilhado.em) >= desde),
+  };
+}
+
+/** A marca de excluída numa novidade (uma vez só). */
+export function comNovidadeExcluida(registro: RegistroDoRegra3, id: string): RegistroDoRegra3 {
+  const excluidas = registro.excluidas ?? [];
+  return excluidas.includes(id) ? registro : { ...registro, excluidas: [...excluidas, id] };
 }
 
 /** De onde vem o que é compartilhado: uma entrada do registro ou uma novidade do sistema. */
@@ -165,6 +196,7 @@ export function registroGuardado(texto: string | null): RegistroDoRegra3 {
     return {
       entradas: Array.isArray(valor?.entradas) ? valor.entradas.filter((e) => !!e && typeof e === 'object' && typeof e.id === 'string') : [],
       sistema,
+      ...(Array.isArray(valor?.excluidas) && { excluidas: valor.excluidas.filter((id): id is string => typeof id === 'string') }),
     };
   } catch {
     return { entradas: [], sistema: {} };

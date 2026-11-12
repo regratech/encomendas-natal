@@ -10,6 +10,7 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autentica
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { AvisoDaPlataforma, ItemDoBuffet } from '@/dominio/caixa-de-entrada';
+import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -46,6 +47,7 @@ function servidor(
   const lidas = new Set<string>();
   const atualizados = new Set<string>();
   const pedidos: { endereco: string; corpo?: Record<string, unknown>; keepalive?: boolean }[] = [];
+  const excluidas = new Set<string>();
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
     pedidos.push({ endereco, corpo, ...(opcoes.keepalive && { keepalive: true }) });
@@ -73,13 +75,21 @@ function servidor(
       const produto = (id: string, nome: string) => ({ id, nome, categoria: 'Tortas', natal: true, noBuffet: tem.has(id) });
       return json({ regra3: false, produtos: [produto('torta-nova', 'Torta nova'), produto('torta-velha', 'Torta velha')], receitas: [{ id: 'r-creme', titulo: 'Creme', categoria: 'Bases', noBuffet: tem.has('r-creme') }] });
     }
+    if (endereco === '/api/plataforma/novidades/excluir') {
+      excluidas.add(corpo.id);
+      return json({ excluida: true });
+    }
     if (endereco === '/api/plataforma/novidades')
       return json({
         entradas: [
           { id: 'e1', tipo: 'produto-alterado', item: 'produto', itemId: 'torta-nova', nome: 'Torta nova', dia: '2026-11-09', em: '2026-11-09T15:00:00.000Z' },
           { id: 'e2', tipo: 'receita-nova', item: 'receita', itemId: 'r-creme', nome: 'Creme', dia: '2026-11-08', em: '2026-11-08T15:00:00.000Z', compartilhado: { em: '2026-11-08T16:00:00.000Z', buffets: 2, avisoId: 'x' } },
         ],
-        sistema: [{ id: 'n1', data: '2026-11-07', titulo: 'Central de novidades na caixa de entrada', texto: 'Texto da novidade.' }],
+        sistema: [
+          { id: 'n1', data: '2026-11-07', titulo: 'Central de novidades na caixa de entrada', texto: 'Texto da novidade.' },
+          // a de mais de 30 dias não aparece (11/11/2026)
+          { id: 'n0', data: '2026-09-01', titulo: 'Novidade antiga', texto: 'Texto antigo.' },
+        ].filter((n) => !excluidas.has(n.id)),
       });
     if (endereco.startsWith('/api/plataforma/destinatarios')) {
       if (inicio.foraDosModelos) return json({ erro: 'Este produto não está em "Modelos festa salva": está fora da vitrine ou sem receita.' }, 400);
@@ -331,7 +341,10 @@ describe('caixa de entrada nas telas', () => {
 });
 
 describe('a central de avisos nas telas', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('no buffet: o item que ele não tem traz "Ver em Nossos modelos" e "Copiar para a minha loja"; o que ele tem, "Atualizar"; a novidade do sistema, só o texto', async () => {
     const SISTEMA: AvisoDaPlataforma = { id: 's1', tipo: 'novidade-do-sistema', titulo: 'Novidade do sistema s1', texto: 'Só o texto.', em: '2026-11-09T08:00:00.000Z' };
@@ -378,7 +391,8 @@ describe('a central de avisos nas telas', () => {
     expect(screen.queryByRole('tab', { name: 'Novidades Festa salva' })).toBeNull();
   });
 
-  it('no Regra 3 (a administradora da plataforma): a aba "Novidades Festa salva" com as entradas e as do sistema; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
+  it('no Regra 3 (a administradora da plataforma): Novidades só com as do sistema e as já compartilhadas, dos últimos 30 dias; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
+    vi.spyOn(relogio, 'agora').mockReturnValue(new Date('2026-11-11T12:00:00.000Z'));
     const s = servidor({ regra3: true });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
@@ -386,32 +400,54 @@ describe('a central de avisos nas telas', () => {
     await entrar(u);
     const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     const linhas = within(lista).getAllByRole('listitem');
-    expect(linhas).toHaveLength(3);
-    expect(linhas[0]).toHaveTextContent('Produto alterado: Torta nova');
-    expect(linhas[1]).toHaveTextContent('Receita nova: Creme');
-    expect(linhas[2]).toHaveTextContent('Central de novidades na caixa de entrada');
-    expect(within(linhas[1]).getByText('Compartilhado em 08/11/2026 com 2 lojas')).toBeInTheDocument();
-    expect(within(linhas[2]).getByText('Novidade do sistema')).toBeInTheDocument();
+    // a entrada automática ainda não compartilhada ("Produto alterado") e a do sistema de mais de 30 dias não aparecem
+    expect(linhas).toHaveLength(2);
+    expect(within(lista).queryByText(/Torta nova/)).toBeNull();
+    expect(within(lista).queryByText('Novidade antiga')).toBeNull();
+    expect(linhas[0]).toHaveTextContent('Receita nova: Creme');
+    expect(linhas[1]).toHaveTextContent('Central de novidades na caixa de entrada');
+    expect(within(linhas[0]).getByText('Compartilhado em 08/11/2026 com 2 lojas')).toBeInTheDocument();
+    expect(within(linhas[1]).getByText('Novidade do sistema')).toBeInTheDocument();
 
-    await u.click(within(linhas[0]).getByRole('button', { name: 'Compartilhar' }));
+    await u.click(within(linhas[1]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(janela.getByRole('radio', { name: 'Todas as lojas' })).toBeChecked();
-    expect(janela.getByLabelText('Título')).toHaveValue('Produto alterado: Torta nova');
-    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
+    expect(janela.getByLabelText('Título')).toHaveValue('Central de novidades na caixa de entrada');
+    expect(janela.getByLabelText('Texto')).toHaveValue('Texto da novidade.');
     await u.click(janela.getByRole('radio', { name: 'Escolher lojas' }));
     expect(janela.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
     await u.click(janela.getByRole('button', { name: 'Compartilhar' }));
     await waitFor(() =>
       expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/compartilhar')?.corpo).toEqual({
-        origem: { tipo: 'registro', id: 'e1' },
+        origem: { tipo: 'sistema', id: 'n1' },
         para: ['b2'],
-        titulo: 'Produto alterado: Torta nova',
-        texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.',
+        titulo: 'Central de novidades na caixa de entrada',
+        texto: 'Texto da novidade.',
       }),
     );
     expect(await within(lista).findByText('Aviso enviado para 1 loja.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Novidades: "Excluir" pergunta antes e tira a novidade da lista (11/11/2026)', async () => {
+    vi.spyOn(relogio, 'agora').mockReturnValue(new Date('2026-11-11T12:00:00.000Z'));
+    const s = servidor({ regra3: true });
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    montar('/adm/geral/novidades', { outrosBuffets: true });
+    await entrar(u);
+    const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
+    const linha = within(lista).getAllByRole('listitem')[1];
+    await u.click(within(linha).getByRole('button', { name: 'Excluir' }));
+    const aviso = within(within(linha).getByRole('alertdialog', { name: 'Excluir novidade' }));
+    expect(aviso.getByText('Excluir a novidade "Central de novidades na caixa de entrada" da lista? Ela não volta a aparecer.')).toBeInTheDocument();
+    await u.click(aviso.getByRole('button', { name: 'Cancelar' }));
+    expect(s.pedidos.some((p) => p.endereco === '/api/plataforma/novidades/excluir')).toBe(false);
+    await u.click(within(linha).getByRole('button', { name: 'Excluir' }));
+    await u.click(within(linha).getByRole('button', { name: 'Excluir novidade' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/novidades/excluir')?.corpo).toEqual({ id: 'n1' }));
+    await waitFor(() => expect(within(lista).queryByText('Central de novidades na caixa de entrada')).toBeNull());
   });
 
   it('compartilhar de novo (proposta 10a): a janela diz com quem já foi, a loja vem marcada como "já recebeu" e marcá-la avisa que vai de novo', async () => {
@@ -421,7 +457,7 @@ describe('a central de avisos nas telas', () => {
     montar('/adm/geral/novidades', { outrosBuffets: true });
     await entrar(u);
     const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
-    await u.click(within(within(lista).getAllByRole('listitem')[1]).getByRole('button', { name: 'Compartilhar' }));
+    await u.click(within(within(lista).getAllByRole('listitem')[0]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
     expect(janela.getByText(/As lojas que já receberam não são incluídas/)).toBeInTheDocument();

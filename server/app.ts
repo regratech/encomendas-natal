@@ -68,6 +68,7 @@ import {
   copiarDoAviso,
   destinatarios,
   lerNovidadesDoRegra3,
+  excluirNovidade,
   MENSAGEM_AVISO_SEM_MODELO,
   MENSAGEM_NOVIDADE_DESCONHECIDA,
   MENSAGEM_SEM_DESTINATARIOS,
@@ -1808,6 +1809,19 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     try {
       return c.json(await lerNovidadesDoRegra3(fonte));
     } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  // "Excluir" uma novidade do sistema da lista (11/11/2026)
+  app.post('/api/plataforma/novidades/excluir', async (c) => {
+    const recusa = await doAdmDoRegra3(c);
+    if (recusa) return recusa;
+    try {
+      await excluirNovidade(fonte, texto((await lerCorpo(c)).id));
+      return c.json({ excluida: true });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_NOVIDADE_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });

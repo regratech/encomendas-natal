@@ -143,6 +143,25 @@ describe('Compartilhar', () => {
     expect(enviados.avisos[0].destinatarios).toEqual(['Buffet b']);
   });
 
+  it('"Excluir" (11/11/2026): a novidade do sistema e a entrada saem da lista só com a marca (nada é apagado); só a administradora da plataforma; o id desconhecido recusa', async () => {
+    const { dona, r3, buffet } = await montar();
+    const b = await buffet('b');
+    await resultado<Produto>(dona.chamar('produtos', 'criar', NOVO));
+    const [sistema] = NOVIDADES_DO_SISTEMA;
+    expect((await dona.postar('/api/plataforma/novidades/excluir', { id: sistema.id })).status).toBe(200);
+    expect((await novidades(dona)).sistema.map((n) => n.id)).not.toContain(sistema.id);
+    const antes = await novidades(dona);
+    const [entrada] = antes.entradas;
+    expect(entrada).toBeDefined();
+    expect((await dona.postar('/api/plataforma/novidades/excluir', { id: entrada.id })).status).toBe(200);
+    expect((await novidades(dona)).entradas.map((e) => e.id)).not.toContain(entrada.id);
+    // a entrada continua no registro (os avisos de "Atualizar" usam)
+    expect((JSON.parse(r3.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)!) as { entradas: { id: string }[] }).entradas.map((e) => e.id)).toContain(entrada.id);
+    expect((JSON.parse(r3.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)!) as { excluidas: string[] }).excluidas).toContain(sistema.id);
+    expect((await dona.postar('/api/plataforma/novidades/excluir', { id: 'nao-existe' })).status).toBe(400);
+    expect((await b.adm.postar('/api/plataforma/novidades/excluir', { id: sistema.id })).status).toBe(404);
+  });
+
   it('"Todos os buffets": os ativos; a novidade do sistema vai só com o texto e fica marcada', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');

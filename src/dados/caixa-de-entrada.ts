@@ -69,6 +69,10 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
       const r = await pedir(buscar, enderecoDaApi('/plataforma/novidades'));
       return { entradas: lista(r.entradas), sistema: lista(r.sistema) };
     },
+    /** "Excluir" uma novidade do sistema da lista (11/11/2026). */
+    async excluirNovidade(id: string): Promise<void> {
+      await pedir(buscar, enderecoDaApi('/plataforma/novidades/excluir'), { id });
+    },
     /**
      * Os buffets da janela "Compartilhar"; com a origem, os que já receberam vêm com `jaRecebeu`; com o item de Nossos
      * modelos, os que têm a cópia vêm com `temCopia`.

@@ -29,6 +29,7 @@ import { CHAVE_DA_CAIXA_DO_BUFFET, caixaGuardada, comAtualizado, ehAcaoDeAtualiz
 import {
   CHAVE_DAS_NOVIDADES_DO_REGRA3,
   comCompartilhamento,
+  comNovidadeExcluida,
   comNovidade,
   diaEmSaoPaulo,
   ehDeConteudo,
@@ -1234,13 +1235,31 @@ async function registroDoRegra3(fonte: FonteDeDados) {
   return exec.executar(async (_repos, arm) => registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)));
 }
 
-/** A aba "Novidades do Regra 3": as entradas do registro e as novidades do sistema, com a marca de compartilhada. */
+/**
+ * A aba "Novidades do Regra 3": as entradas do registro e as novidades do sistema, com a marca de compartilhada. As que
+ * a administradora excluiu (11/11/2026) não vêm (no registro, a entrada continua, para os avisos de "Atualizar").
+ */
 export async function lerNovidadesDoRegra3(fonte: FonteDeDados): Promise<NovidadesParaATela> {
   const registro = await registroDoRegra3(fonte);
+  const excluidas = new Set(registro.excluidas ?? []);
   return {
-    entradas: registro.entradas,
-    sistema: NOVIDADES_DO_SISTEMA.map((n) => ({ ...n, ...(registro.sistema[n.id] && { compartilhado: registro.sistema[n.id] }) })),
+    entradas: registro.entradas.filter((e) => !excluidas.has(e.id)),
+    sistema: NOVIDADES_DO_SISTEMA.filter((n) => !excluidas.has(n.id)).map((n) => ({ ...n, ...(registro.sistema[n.id] && { compartilhado: registro.sistema[n.id] }) })),
   };
+}
+
+/**
+ * "Excluir" uma novidade da lista (11/11/2026), do sistema ou do registro: fica só a marca no registro do Regra 3 (nada
+ * é apagado) e ela sai da lista da administradora. Um id que não é de nenhuma: `MENSAGEM_NOVIDADE_DESCONHECIDA`.
+ */
+export async function excluirNovidade(fonte: FonteDeDados, id: string) {
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar(CHAVES_DAS_NOVIDADES);
+  await exec.executar(async (_repos, arm) => {
+    const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
+    if (!NOVIDADES_DO_SISTEMA.some((n) => n.id === id) && !registro.entradas.some((e) => e.id === id)) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
+    arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidadeExcluida(registro, id)));
+  });
 }
 
 /**

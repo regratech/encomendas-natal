@@ -19,6 +19,8 @@ import { Button } from '@/componentes/ui/button';
 import { criarNossosModelos } from '@/dados/nossos-modelos';
 import { INICIO_DA_ADMINISTRACAO_GERAL } from '@/dominio/destinos';
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
+import { novidadesRecentes } from '@/dominio/novidades-do-regra3';
+import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { caixaPadrao, CHAVE_DAS_NOVIDADES, CHAVE_DOS_ENVIADOS, NovidadesDoRegra3, NovoAviso, paraQuem, quando } from './caixa-de-entrada';
 import { NOME_DA_LOJA_DE_TESTES, useAlturaDoAviso } from './indicador-da-entrada';
@@ -260,7 +262,8 @@ function CartaoDosAvisos() {
 
 function CartaoDasNovidades() {
   const consulta = useQuery({ queryKey: CHAVE_DAS_NOVIDADES, queryFn: () => caixaPadrao.novidades() });
-  const faltam = consulta.data ? [...consulta.data.entradas, ...consulta.data.sistema].filter((n) => !n.compartilhado).length : undefined;
+  // as mesmas da lista de Novidades (11/11/2026): as do sistema dos últimos 30 dias, ainda não compartilhadas
+  const faltam = consulta.data ? novidadesRecentes(consulta.data, relogio.agora().toISOString()).sistema.filter((n) => !n.compartilhado).length : undefined;
   return (
     <Cartao titulo="Novidades para compartilhar" icone={Sparkles} para={CAMINHO_DAS_NOVIDADES}>
       {consulta.isLoading ? (

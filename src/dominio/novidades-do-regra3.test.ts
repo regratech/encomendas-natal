@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  novidadesRecentes,
+  comNovidadeExcluida,
+  registroGuardado as registroLido,
   camposQueMudaram,
   comCompartilhamento,
   comNovidade,
@@ -134,5 +137,37 @@ describe('novidades do sistema', () => {
       expect(n.titulo.trim()).not.toBe('');
       expect(n.texto.trim()).not.toBe('');
     }
+  });
+});
+
+describe('a lista de Novidades da Administração geral (11/11/2026)', () => {
+  const entrada = (id: string, compartilhadoEm?: string) => ({
+    id,
+    tipo: 'produto-novo' as const,
+    item: 'produto' as const,
+    itemId: id,
+    nome: id,
+    dia: '2026-11-01',
+    em: '2026-11-01T12:00:00.000Z',
+    ...(compartilhadoEm && { compartilhado: { em: compartilhadoEm, buffets: 1, avisoId: 'a' } }),
+  });
+
+  it('só as do sistema dos últimos 30 dias e as entradas já compartilhadas nos últimos 30 dias', () => {
+    const sistema = [
+      { id: 'nova', data: '2026-11-10' },
+      { id: 'limite', data: '2026-10-12' },
+      { id: 'velha', data: '2026-10-11' },
+    ];
+    const entradas = [entrada('sem-compartilhar'), entrada('compartilhada', '2026-11-02T12:00:00.000Z'), entrada('antiga', '2026-09-01T12:00:00.000Z')];
+    const r = novidadesRecentes({ sistema, entradas }, '2026-11-11T12:00:00.000Z');
+    expect(r.sistema.map((n) => n.id)).toEqual(['nova', 'limite']);
+    expect(r.entradas.map((e) => e.id)).toEqual(['compartilhada']);
+  });
+
+  it('a marca de excluída fica no registro (uma vez só) e sobrevive à leitura', () => {
+    const r = comNovidadeExcluida(comNovidadeExcluida({ entradas: [], sistema: {} }, 'x'), 'x');
+    expect(r.excluidas).toEqual(['x']);
+    expect(registroLido(JSON.stringify(r)).excluidas).toEqual(['x']);
+    expect(registroLido(JSON.stringify({ entradas: [], sistema: {} })).excluidas).toBeUndefined();
   });
 });

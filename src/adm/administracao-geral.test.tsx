@@ -10,6 +10,7 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autentica
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { inicioDaTela } from '@/dominio/destinos';
+import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
 
 function montar(rota: string, plataforma: Partial<EstadoDaSessao>) {
@@ -43,7 +44,12 @@ function servidor({ semAvisos = false } = {}) {
     if (caminho === '/api/plataforma/novidades')
       return json({
         entradas: [{ id: 'e1', tipo: 'produto-novo', item: 'produto', itemId: 'p1', nome: 'Torta', dia: '2026-11-11', em: '2026-11-11T12:00:00.000Z' }],
-        sistema: [{ id: 's1', data: '2026-11-09', titulo: 'Novidade', texto: 'Texto', compartilhado: { em: '2026-11-09T12:00:00.000Z', buffets: 2, avisoId: 'x' } }],
+        // a contagem do Início (11/11/2026): só as do sistema dos últimos 30 dias, ainda não compartilhadas (s2)
+        sistema: [
+          { id: 's1', data: '2026-11-09', titulo: 'Novidade', texto: 'Texto', compartilhado: { em: '2026-11-09T12:00:00.000Z', buffets: 2, avisoId: 'x' } },
+          { id: 's2', data: '2026-11-10', titulo: 'Outra novidade', texto: 'Texto' },
+          { id: 's0', data: '2026-09-01', titulo: 'Antiga', texto: 'Texto' },
+        ],
       });
     if (caminho === '/api/nossos-modelos')
       return json({
@@ -59,9 +65,13 @@ function servidor({ semAvisos = false } = {}) {
 
 describe('Administração geral nas telas', () => {
   beforeEach(() => vi.stubGlobal('fetch', servidor()));
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('o Início: o rótulo no topo, o menu no alto e os cartões com o que já existe (o Regra 3 não conta como loja)', async () => {
+    vi.spyOn(relogio, 'agora').mockReturnValue(new Date('2026-11-11T12:00:00.000Z'));
     const u = userEvent.setup();
     montar('/adm/geral', { outrosBuffets: true });
     await entrar(u);

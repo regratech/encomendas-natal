@@ -42,7 +42,8 @@ import {
   type ItemDoBuffet,
 } from '@/dominio/caixa-de-entrada';
 import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
-import { textoSugerido, tituloDaNovidade } from '@/dominio/novidades-do-regra3';
+import { DIAS_DAS_NOVIDADES_RECENTES, novidadesRecentes, textoSugerido, tituloDaNovidade } from '@/dominio/novidades-do-regra3';
+import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 
 export const caixaPadrao = criarCaixaDeEntrada();
@@ -566,15 +567,32 @@ const compartilhadoEm = (c: { em: string; buffets: number }) => `Compartilhado e
  * A aba "Novidades do Regra 3" (só no Regra 3): o que mudou nele (uma entrada por item por dia) e as novidades do sistema,
  * a mais nova primeiro; cada uma com "Compartilhar" (a janela) e, depois, quando e com quantos buffets foi.
  */
+/** TEXTOS PARA A DONA APROVAR (Novidades, 11/11/2026). */
+export const NENHUMA_NOVIDADE_RECENTE = `Nenhuma novidade nos últimos ${DIAS_DAS_NOVIDADES_RECENTES} dias.`;
+export const avisoDeExcluirANovidade = (titulo: string) => `Excluir a novidade "${titulo}" da lista? Ela não volta a aparecer.`;
+
+/**
+ * As Novidades da Administração geral (decisão da dona de 11/11/2026): só as do sistema e as já compartilhadas, dos
+ * últimos 30 dias (`novidadesRecentes`), cada uma com "Compartilhar" e "Excluir" (com a confirmação).
+ */
 export function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
   const cliente = useQueryClient();
   const consulta = useQuery({ queryKey: CHAVE_DAS_NOVIDADES, queryFn: () => caixa.novidades() });
   const [compartilhando, setCompartilhando] = useState<LinhaDaNovidade | null>(null);
   const [enviado, setEnviado] = useState<{ chave: string; buffets: number } | null>(null);
+  const [excluindo, setExcluindo] = useState<string | null>(null);
+  const excluir = useMutation({
+    mutationFn: (id: string) => caixa.excluirNovidade(id),
+    onSuccess: async () => {
+      setExcluindo(null);
+      await cliente.invalidateQueries({ queryKey: CHAVE_DAS_NOVIDADES });
+    },
+  });
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError || !consulta.data) return <Alerta>{consulta.error instanceof Error ? consulta.error.message : 'Não foi possível carregar.'}</Alerta>;
+  const recentes = novidadesRecentes(consulta.data, relogio.agora().toISOString());
   const linhas: LinhaDaNovidade[] = [
-    ...consulta.data.sistema.map((n) => ({
+    ...recentes.sistema.map((n) => ({
       chave: `sistema:${n.id}`,
       origem: { tipo: 'sistema' as const, id: n.id },
       titulo: n.titulo,
@@ -584,17 +602,17 @@ export function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
       sistema: true,
       ...(n.compartilhado && { compartilhado: n.compartilhado }),
     })),
-    ...consulta.data.entradas.map((e) => ({
+    ...recentes.entradas.map((e) => ({
       chave: e.id,
       origem: { tipo: 'registro' as const, id: e.id },
       titulo: tituloDaNovidade(e),
       texto: textoSugerido(e),
-      em: e.em,
+      em: e.compartilhado?.em ?? e.em,
       quando: quando(e.em),
       ...(e.compartilhado && { compartilhado: e.compartilhado }),
     })),
   ].sort((a, b) => b.em.localeCompare(a.em));
-  if (linhas.length === 0) return <Vazia />;
+  if (linhas.length === 0) return <p className="py-8 text-center text-muted-foreground">{NENHUMA_NOVIDADE_RECENTE}</p>;
   return (
     <>
       <ul aria-label="Novidades Festa salva" className="grid gap-2">
@@ -611,9 +629,36 @@ export function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
                 </span>
               )}
             </span>
-            <Button variant="outline" size="sm" onClick={() => setCompartilhando(l)}>
-              Compartilhar
-            </Button>
+            <span className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setCompartilhando(l)}>
+                Compartilhar
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => {
+                  excluir.reset();
+                  setExcluindo(l.origem.id);
+                }}
+              >
+                Excluir
+              </Button>
+            </span>
+            {excluindo === l.origem.id && (
+              <div role="alertdialog" aria-label="Excluir novidade" className="grid basis-full gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+                <p className="text-sm">{avisoDeExcluirANovidade(l.titulo)}</p>
+                {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button variant="outline" size="sm" disabled={excluir.isPending} onClick={() => setExcluindo(null)}>
+                    Cancelar
+                  </Button>
+                  <Button variant="destructive" size="sm" disabled={excluir.isPending} onClick={() => excluir.mutate(l.origem.id)}>
+                    Excluir novidade
+                  </Button>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>
