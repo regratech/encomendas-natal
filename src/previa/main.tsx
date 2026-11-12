@@ -17,6 +17,7 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
 import { aplicarTemaGuardado } from '@/lib/tema';
 import '@/index.css';
+import { avaliacoesDeMentira, CLIENTE_DA_PREVIA } from './avaliacoes-de-mentira';
 import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
@@ -83,6 +84,12 @@ async function montarApp(busca: URLSearchParams) {
   // a vitrine viva (11/11/2026): fotos e ícones das categorias, em cartões ou em lista
   if (previa === 'vitrine-viva' || previa === 'vitrine-viva-lista' || modeloDaDona)
     vitrineVivaDeMentira(guardado, previa === 'vitrine-viva' || previa === 'vitrine-modelo' ? 'cartoes' : 'lista');
+  // as avaliações (12/11/2026): pedidos entregues com avaliações e a cliente Ana entrada (Meus pedidos)
+  const avaliacoes = previa === 'avaliacoes';
+  if (avaliacoes) {
+    vitrineVivaDeMentira(guardado, 'cartoes');
+    avaliacoesDeMentira(guardado);
+  }
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');
@@ -91,6 +98,7 @@ async function montarApp(busca: URLSearchParams) {
   try {
     if (busca.get('sem-sessao')) localStorage.removeItem('encomendas:sessao-adm');
     else localStorage.setItem('encomendas:sessao-adm', '1');
+    if (avaliacoes) localStorage.setItem('encomendas:sessao-cliente', CLIENTE_DA_PREVIA);
   } catch {
     // sem armazenamento
   }

@@ -75,6 +75,14 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     obter: k('contas'),
     salvar: k('contas'),
   },
+  // as avaliações dos pedidos (12/11/2026): guardadas no próprio pedido
+  avaliacoes: {
+    avaliar: k('pedidos'),
+    daLoja: k('pedidos'),
+    esconder: k('pedidos'),
+    listar: k('pedidos'),
+    responder: k('pedidos'),
+  },
   // os cupons de desconto (04/11/2026)
   cupons: {
     conferir: k('cupons'),
@@ -152,6 +160,8 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     // os cupons: cancelar devolve o uso e reabrir conta de novo (04/11/2026)
     cancelar: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES, CAIXA],
     criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero'), CAIXA],
+    // o pedido de teste (12/11/2026): o mesmo caminho de criar
+    criarDeTeste: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero'), CAIXA],
     daConta: k('pedidos'),
     excluir: k('pedidos'),
     listar: k('pedidos'),

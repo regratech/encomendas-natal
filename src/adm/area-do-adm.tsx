@@ -45,6 +45,7 @@ export { Produtos } from './produtos';
 export { Receita } from './receita';
 export { Receitas } from './receitas';
 export { Relatorio } from './relatorio';
+export { Avaliacoes } from './avaliacoes';
 
 /** Sair do ADM: com mudanças não salvas num produto, pergunta antes (guarda de saída). */
 function BotaoSairDoAdm({ sair }: { sair(): void }) {

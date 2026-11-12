@@ -32,7 +32,7 @@ describe('ADM: menu lateral', () => {
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Relatório', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Avaliações', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
 
     // abrir Cardápio mostra Produtos, Receitas e Embalagens
@@ -47,7 +47,7 @@ describe('ADM: menu lateral', () => {
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }
-    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(2, 6)).toEqual(['Modelos festa salva', 'Produtos', 'Receitas', 'Embalagens']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(3, 7)).toEqual(['Modelos festa salva', 'Produtos', 'Receitas', 'Embalagens']);
 
     // fechar um grupo esconde os subitens
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));

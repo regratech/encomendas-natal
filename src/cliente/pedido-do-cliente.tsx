@@ -9,6 +9,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
+import { AvaliacaoDoPedidoNaTela } from './avaliacoes';
 import { ResumoDaCompra } from './confirmacao';
 import { dataCurta } from './meus-pedidos';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
@@ -53,6 +54,8 @@ export function PedidoDoCliente() {
             <span className="text-sm text-muted-foreground">Pagamento: {emFrase(nomeDaForma(p.formaDePagamento))}</span>
           </div>
           {!p.cancelamento && <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />}
+          {/* as avaliações (12/11/2026): "Avaliar pedido" depois de entregue ou retirado; já avaliado, a avaliação feita */}
+          <AvaliacaoDoPedidoNaTela pedido={p} className="sm:justify-self-start" aoAvaliar={(avaliacao) => aoEnviar({ ...p, avaliacao })} />
         </header>
       </div>
 

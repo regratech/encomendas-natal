@@ -148,7 +148,8 @@ const textoOuVazio = (v: unknown) => (typeof v === 'string' ? v : '');
  */
 function paraOEntregador(p: Pedido): EntregaDoEntregador {
   const quemRecebe = textoOuVazio(p.responsavelPeloRecebimento?.nome).trim() || textoOuVazio(p.dados?.nomeCompleto).trim();
-  const base = { id: p.id, numero: p.numero, situacaoDaEntrega: p.situacaoDaEntrega, quemRecebe };
+  // o pedido de teste (12/11/2026): só a marca, para o entregador saber
+  const base = { id: p.id, numero: p.numero, situacaoDaEntrega: p.situacaoDaEntrega, quemRecebe, ...(p.teste && { teste: true as const }) };
   if (p.situacaoDaEntrega === 'Entregue') {
     // entregue: o endereço e os itens não são mais necessários
     const confirmada = p.entregaConfirmada && { em: p.entregaConfirmada.em, porNome: p.entregaConfirmada.porNome };

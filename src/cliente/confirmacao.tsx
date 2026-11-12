@@ -13,6 +13,8 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
+import { useCompraDeTeste } from './compra-de-teste';
 import { linkDeOutraForma } from './outra-forma';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
 import { ResumoDosValores } from './sacola';
@@ -22,6 +24,8 @@ import { BotaoAcompanhar } from './status-do-pedido';
 export function Confirmacao() {
   const { id = '' } = useParams();
   const { conta } = useSessaoCliente();
+  // o pedido de teste (12/11/2026): a administradora da plataforma vê o dela (o servidor só devolve inteiro o de teste dela)
+  const deTeste = !!useCompraDeTeste();
   const { pedidos } = useRepositorios();
   const consultas = useQueryClient();
   const chave = ['pedido', id];
@@ -30,7 +34,7 @@ export function Confirmacao() {
 
   if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p || (p.contaId !== conta?.id && !(deTeste && p.teste && p.itens)) || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
   // O cliente escolheu "Outras formas de pagamento" no Finalizar: vem do pedido guardado (vale também ao recarregar).
@@ -43,6 +47,7 @@ export function Confirmacao() {
           <Check className="h-7 w-7" strokeWidth={2.5} />
         </span>
         <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda recebida</h1>
+        {p.teste && <SeloDeTeste className="mt-2" />}
         <p className="mt-2 text-muted-foreground">
           {outraForma ? 'Sua solicitação foi registrada. Entre em contato conosco para combinar o pagamento.' : 'Sua solicitação foi registrada.'}
         </p>

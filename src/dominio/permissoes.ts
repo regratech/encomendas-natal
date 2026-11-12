@@ -11,6 +11,8 @@ export type Perfil = (typeof PERFIS)[number];
 export const AREAS = {
   pedidos: '/adm/pedidos',
   entregas: '/adm/entregas',
+  /** Pedidos › Avaliações (12/11/2026): as avaliações dos clientes; responder e esconder. Só o administrador. */
+  avaliacoes: '/adm/avaliacoes',
   producao: '/adm/producao',
   compras: '/adm/compras',
   /** Produção › Cozinha no ADM: as comandas da cozinha e a equipe. Só o administrador (a cozinha tem a tela própria). */

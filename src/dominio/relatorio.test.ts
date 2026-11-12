@@ -72,6 +72,11 @@ describe('relatorio', () => {
     expect(relatorio(comCombinar, '2026-12-01', '2026-12-31').totalConfirmado).toBe(100);
   });
 
+  it('os pedidos de teste (12/11/2026) ficam fora dos totais', () => {
+    const r = relatorio([pedido({ total: 50, itens: [item('a', 'Bolo', 1, 50)], teste: true }), pedido({ total: 10, itens: [item('a', 'Bolo', 1, 10)] })], '2026-12-01', '2026-12-31');
+    expect([r.pedidos, r.totalVendido, r.porProduto[0].valor]).toEqual([1, 10, 10]);
+  });
+
   it('sem pedidos no período, tudo zero (ticket médio 0)', () => {
     const r = relatorio(pedidos, '2025-01-01', '2025-01-31');
     expect([r.pedidos, r.totalVendido, r.totalConfirmado, r.ticketMedio, r.porProduto.length]).toEqual([0, 0, 0, 0, 0]);

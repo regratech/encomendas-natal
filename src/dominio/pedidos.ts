@@ -1,5 +1,6 @@
 import type { EntregaDoPedido } from './agenda';
 import type { AtribuicaoGuardada, EntregaConfirmada } from './atribuicao';
+import type { AvaliacaoDoPedido } from './avaliacoes';
 import type { DadosPessoais, Endereco } from './contas';
 import type { CupomDoPedido } from './cupons';
 import { arredondar } from './dinheiro';
@@ -107,6 +108,18 @@ export interface Pedido {
   cupom?: CupomDoPedido;
   /** Quando a produção levou o pedido a "Pronto" sozinha, ao concluir a última tarefa dele. */
   prontoPelaProducao?: { em: string };
+  /**
+   * A avaliação do cliente (12/11/2026): de 1 a 5 estrelas e o comentário, uma vez só, depois de entregue ou retirado;
+   * a resposta e o "escondida" são do administrador. Só os métodos de `avaliacoes` mudam o campo (`pedidos.salvar` e
+   * `pedidos.criar` nunca). Ver `avaliacoes.ts`.
+   */
+  avaliacao?: AvaliacaoDoPedido;
+  /**
+   * Pedido de teste (12/11/2026): feito pela administradora da plataforma na vitrine do Regra 3, sem conta de cliente
+   * (só `pedidos.criarDeTeste` marca; nada tira). Fica fora do Relatório e das avaliações; o estoque e a cozinha seguem
+   * como num pedido de verdade.
+   */
+  teste?: true;
 }
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;

@@ -29,15 +29,17 @@ function todosOsMetodos(): string[] {
 const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter'];
 // conferir um código de cupom na sacola (04/11/2026): só o desconto daquele código; listar e salvar ficam com o administrador
 // a lista das categorias da vitrine (04/11/2026): a ordem das abas; criar, renomear, excluir e mover ficam com o administrador
-const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', 'categorias.icones', ...VITRINE];
+const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', 'categorias.icones', 'avaliacoes.daLoja', ...VITRINE];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
   // o frete do endereço (15/10/2026): só quem entrou (o Finalizar pede a conta); configurar o frete fica com o administrador
-  cliente: [...PUBLICOS, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular'],
+  cliente: [...PUBLICOS, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular', 'avaliacoes.avaliar'],
   entregador: [...PUBLICOS, 'entregador.painel', 'entregador.marcarComoEntregue'],
   // o responsável da etapa (15/10/2026): atribuir a etapa e ler a Equipe da Cozinha (só as pessoas ativas, só nome e função)
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
+  // o pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente
+  plataforma: [...PUBLICOS, 'pedidos.criarDeTeste', 'frete.calcular'],
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });
@@ -46,6 +48,7 @@ const QUEM: Record<Papel, Parameters<typeof regraPara>[2]> = {
   cliente: { adm: false, cliente: { id: 'c', nome: 'C', sobrenome: '', email: 'c@ex.com', resumoDaSenha: '' } as Conta },
   entregador: { adm: false, membro: membro('entregador') },
   cozinha: { adm: false, membro: membro('cozinha') },
+  plataforma: { adm: false, plataforma: { usuarioId: 'u', email: 'dona@ex.com', nome: 'Dona' } },
 };
 
 describe('a vitrine sem login', () => {
@@ -88,12 +91,13 @@ describe('a política cobre todos os métodos dos repositórios', () => {
     const repos = criarRepositoriosRemotos('/api', adm.buscar);
     await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
     await repos.entregadores.salvar({ nome: 'Zé', telefones: ['(11) 91111-1111'], vinculo: 'buffet', login: 'ze@equipe.com', senha: 'entrega1' });
-    const papeis: Record<Papel, ReturnType<typeof navegador>> = { anonimo: navegador(app), cliente: navegador(app), entregador: navegador(app), cozinha: navegador(app) };
+    // a administradora da plataforma (o papel `plataforma`) é conferida em `pedido-de-teste.test.ts` (precisa do Regra 3)
+    const papeis: Record<Exclude<Papel, 'plataforma'>, ReturnType<typeof navegador>> = { anonimo: navegador(app), cliente: navegador(app), entregador: navegador(app), cozinha: navegador(app) };
     await papeis.cliente.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     await papeis.entregador.postar('/api/sessao/entrar', { email: 'ze@equipe.com', senha: 'entrega1' });
     await papeis.cozinha.postar('/api/sessao/entrar', { email: 'rita@equipe.com', senha: 'cozinha1' });
 
-    for (const [papel, n] of Object.entries(papeis) as [Papel, ReturnType<typeof navegador>][]) {
+    for (const [papel, n] of Object.entries(papeis) as [Exclude<Papel, 'plataforma'>, ReturnType<typeof navegador>][]) {
       for (const m of metodos.filter((x) => !LIBERADOS[papel].includes(x))) {
         const [grupo, metodo] = m.split('.');
         const versao = armazenamento.versao();
