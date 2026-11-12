@@ -6,10 +6,24 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
  * inteira. Sem `IntersectionObserver` (navegador antigo, testes), tudo já aparece. Quem pede menos movimento no aparelho
  * não vê movimento nenhum: as classes de começo só valem com `motion-safe` (o produto fica sempre à vista).
  *
+ * O produto que já está na tela ao abrir a página (12/11/2026: os primeiros cartões ficavam escondidos até rolar) não
+ * depende só do observador: logo depois de desenhado, e de novo pouco depois (`ESPERA_DE_GARANTIA`), confere-se a
+ * posição dele; o que estiver na tela, ou acima dela, aparece.
+ *
  * Só opacidade e deslocamento (`transform`): nada muda de tamanho nem empurra a página.
  */
 const avisar = new WeakMap<Element, () => void>();
 let observador: IntersectionObserver | null = null;
+
+/** Quanto esperar pela conferência de garantia (o observador costuma avisar bem antes). */
+export const ESPERA_DE_GARANTIA = 1200;
+
+/** O elemento está na tela ou já passou dela (acima)? */
+function naTelaOuAcima(el: Element): boolean {
+  const caixa = el.getBoundingClientRect();
+  const altura = window.innerHeight || document.documentElement.clientHeight;
+  return caixa.top < altura;
+}
 
 function observar(el: Element, aoAparecer: () => void): () => void {
   if (!observador) {
@@ -22,12 +36,19 @@ function observar(el: Element, aoAparecer: () => void): () => void {
           observador?.unobserve(e.target);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+      { rootMargin: '0px', threshold: 0 },
     );
   }
   avisar.set(el, aoAparecer);
   observador.observe(el);
+  const conferir = () => {
+    if (naTelaOuAcima(el)) aoAparecer();
+  };
+  const quadro = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(conferir) : undefined;
+  const garantia = setTimeout(conferir, ESPERA_DE_GARANTIA);
   return () => {
+    if (quadro !== undefined) cancelAnimationFrame(quadro);
+    clearTimeout(garantia);
     avisar.delete(el);
     observador?.unobserve(el);
   };
