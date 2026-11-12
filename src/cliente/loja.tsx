@@ -7,6 +7,7 @@ import { useCategorias, useConfiguracao, useEmbalagens, useIconesDasCategorias, 
 import { CATEGORIAS_DE_FABRICA, categoriasDaTela } from '@/dominio/categorias';
 import { iconeDe } from '@/dominio/icones-das-categorias';
 import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
+import { comoMostrarTodasDe, destaquesDe, primeirosDaCategoria, PRODUTOS_POR_CATEGORIA_EM_TODAS } from '@/dominio/todas-na-vitrine';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { CapaDaLoja } from './capa-da-loja';
@@ -26,11 +27,6 @@ export function idDaCategoria(categoria: string): string {
   return `categoria-${semAcento(categoria).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 }
 
-/**
- * Quantos produtos cada categoria mostra em "Todas" (desenho da dona de 12/11/2026): uma fileira de cartões no
- * computador (4 colunas). Com mais do que isso, o "Ver todas" ao lado do título mostra a categoria inteira.
- */
-export const PRODUTOS_POR_CATEGORIA_EM_TODAS = 4;
 
 /**
  * `/`: a loja. Começa pela capa do buffet; a busca pelo nome fica no topo da página (`topo-da-loja`). No alto (fixa ao
@@ -80,15 +76,25 @@ export function Loja() {
   // a escolhida que a busca deixou sem produto volta a "Todas" (nunca uma página vazia com a barra marcada)
   const ativa = escolhida && secoes.some((s) => s.categoria === escolhida) ? escolhida : null;
   const naTela = ativa ? secoes.filter((s) => s.categoria === ativa) : secoes;
-  const resumida = !ativa && !filtrando;
+  // "Todas" com "Ver todas" (12/11/2026): os primeiros de cada categoria, os destaques da loja na frente; com "Cardápio
+  // completo", cada categoria inteira
+  const resumida = !ativa && !filtrando && comoMostrarTodasDe(configuracao.data?.comoMostrarTodas) === 'com-ver-todas';
+  const destaques = destaquesDe(configuracao.data?.destaquesNaCategoria);
+  const temBarra = categorias.length > 1 && secoes.length > 0;
 
-  // no celular a barra rola de lado: traz a escolhida para dentro dela
+  // no celular a barra rola de lado: traz a escolhida para o meio dela; "Todas" (a primeira) volta ao começo, inteira à
+  // vista. A posição é medida na própria barra (o `offsetLeft` contava o recuo da faixa de fora e cortava o "Todas").
   useEffect(() => {
-    const alvo = barra.current?.querySelector<HTMLElement>('[aria-current="true"]');
     const faixa = barra.current;
-    if (!alvo || !faixa || typeof faixa.scrollTo !== 'function') return;
-    faixa.scrollTo({ left: alvo.offsetLeft - faixa.clientWidth / 2 + alvo.offsetWidth / 2, behavior: 'smooth' });
-  }, [ativa]);
+    if (!faixa || typeof faixa.scrollTo !== 'function') return;
+    const alvo = ativa ? faixa.querySelector<HTMLElement>('[aria-current="true"]') : null;
+    if (!alvo) {
+      faixa.scrollTo({ left: 0, behavior: 'smooth' });
+      return;
+    }
+    const dentro = alvo.getBoundingClientRect().left - faixa.getBoundingClientRect().left + faixa.scrollLeft;
+    faixa.scrollTo({ left: Math.max(0, dentro - (faixa.clientWidth - alvo.offsetWidth) / 2), behavior: 'smooth' });
+  }, [ativa, temBarra]);
 
   function escolher(categoria: string | null) {
     setEscolhida(categoria);
@@ -114,12 +120,13 @@ export function Loja() {
           </div>
         )}
 
-        {categorias.length > 1 && secoes.length > 0 && (
+        {temBarra && (
           <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
+            {/* a faixa que rola tem folga dos lados (a borda, a sombra e o anel do "Todas" não ficam cortados no começo) */}
             <nav
               ref={barra}
               aria-label="Categorias"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:gap-2.5 sm:px-0 [&::-webkit-scrollbar]:hidden"
+              className="-mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-1 sm:scroll-px-1 sm:gap-2.5 sm:px-1 [&::-webkit-scrollbar]:hidden"
             >
               <Filtro ligado={!ativa} icone={<LayoutGrid aria-hidden strokeWidth={1.75} className="h-4 w-4 shrink-0" />} aoClicar={() => escolher(null)}>
                 Todas
@@ -147,14 +154,14 @@ export function Loja() {
 
         {naTela.map((s) => {
           const id = idDaCategoria(s.categoria);
-          const itens = resumida ? s.itens.slice(0, PRODUTOS_POR_CATEGORIA_EM_TODAS) : s.itens;
+          const itens = resumida ? primeirosDaCategoria(s.itens, destaques, PRODUTOS_POR_CATEGORIA_EM_TODAS) : s.itens;
           const mais = resumida && s.itens.length > itens.length;
           return (
             <section key={s.categoria} id={id} aria-labelledby={`titulo-${id}`} className="mb-10 scroll-mt-32 last:mb-4">
               <div className="mb-4 flex items-end justify-between gap-3">
-                {/* o título em letra serifada com um traço curto na cor de destaque embaixo (o desenho da dona, 12/11/2026) */}
+                {/* o título na letra dos títulos do projeto com um traço curto na cor de destaque embaixo (o desenho da dona, 12/11/2026) */}
                 <div className="min-w-0">
-                  <h2 id={`titulo-${id}`} className="break-words font-vitrine text-[24px] font-semibold leading-tight text-foreground sm:text-[28px]">
+                  <h2 id={`titulo-${id}`} className="break-words font-titulo text-[22px] font-semibold leading-tight text-foreground sm:text-[26px]">
                     {s.categoria}
                   </h2>
                   <span aria-hidden data-traco-do-titulo className="mt-1.5 block h-[3px] w-10 rounded-full bg-primary" />

@@ -6,6 +6,7 @@
  */
 import { mascararTelefone } from './contas';
 import { linkDoWhatsApp } from './pagamentos';
+import { comoMostrarTodasDe, destaquesDe } from './todas-na-vitrine';
 import { vitrineAbertaDe } from './vitrine-aberta';
 
 /** Um link próprio do rodapé (06/11/2026): o nome que aparece e o endereço (sempre com https:// ou http://). */
@@ -227,6 +228,9 @@ export const CAMPOS_PUBLICOS_DA_CONFIGURACAO = [
   'modoDaVitrine',
   // a vitrine aberta ou fechada (06/11/2026): a loja confere sozinha, de minuto em minuto
   'vitrineAberta',
+  // como "Todas" mostra os produtos e os destaques de cada categoria (12/11/2026)
+  'comoMostrarTodas',
+  'destaquesNaCategoria',
 ] as const;
 
 /**
@@ -241,5 +245,7 @@ export function configuracaoPublica<T extends object>(c: T): Partial<T> {
   if (publica.contatoPublico !== undefined) publica.contatoPublico = lerContatoPublico((fonte.contatoPublico ?? {}) as Record<string, unknown>).contato;
   if (publica.modoDaVitrine !== undefined) publica.modoDaVitrine = modoDaVitrineDe(fonte.modoDaVitrine);
   if (publica.vitrineAberta !== undefined) publica.vitrineAberta = vitrineAbertaDe(fonte.vitrineAberta);
+  if (publica.comoMostrarTodas !== undefined) publica.comoMostrarTodas = comoMostrarTodasDe(fonte.comoMostrarTodas);
+  if (publica.destaquesNaCategoria !== undefined) publica.destaquesNaCategoria = destaquesDe(fonte.destaquesNaCategoria);
   return publica as Partial<T>;
 }

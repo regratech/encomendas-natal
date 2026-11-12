@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Copy, Package, Plus, Search, Store } from 'lucide-react';
+import { ChevronRight, Copy, Package, Plus, Search, Star, Store } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
@@ -9,7 +9,7 @@ import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
-import { useCategorias, useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useCategorias, useConfiguracao, useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { categoriasDaTela } from '@/dominio/categorias';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
@@ -26,8 +26,10 @@ import {
   type Embalagem,
   type Produto,
 } from '@/dominio/produtos';
+import { alternarDestaque, comoMostrarTodasDe, destaquesDe, MAXIMO_DE_DESTAQUES_POR_CATEGORIA } from '@/dominio/todas-na-vitrine';
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
+import { useSalvarConfiguracao } from './usar-salvar-configuracao';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDasCategorias } from './janela-das-categorias';
 import { JanelaDoProdutoNovo } from './novo-produto';
@@ -125,6 +127,18 @@ export function Produtos() {
   // só contam os que estão à vista (a aba e a busca)
   const selecionados = lista.filter((p) => marcados.has(p.id)).map((p) => p.id);
   const emLote = useMudarDisponibilidadeEmLote();
+  // os destaques de "Todas" (12/11/2026): a estrela só em "Na vitrine" e só quando a loja mostra com "Ver todas"
+  const configuracao = useConfiguracao();
+  const comEstrelas = aba === 'na-vitrine' && !!configuracao.data && comoMostrarTodasDe(configuracao.data.comoMostrarTodas) === 'com-ver-todas';
+  const destaques = destaquesDe(configuracao.data?.destaquesNaCategoria);
+  const salvarDestaques = useSalvarConfiguracao(() => undefined);
+  function alternar(id: string) {
+    // a lista é relida na hora de gravar (outra estrela pode ter acabado de ser salva)
+    salvarDestaques.mutate((guardada) => {
+      const nova = alternarDestaque(destaquesDe(guardada.destaquesNaCategoria), id, produtos.data ?? []);
+      return nova ? { destaquesNaCategoria: nova } : {};
+    });
+  }
   function marcar(id: string, sim: boolean) {
     setMarcados((atual) => {
       const novo = new Set(atual);
@@ -211,6 +225,9 @@ export function Produtos() {
               </BarraDaSelecao>
             )}
             {emLote.isError && <Alerta>{emLote.error instanceof Error ? emLote.error.message : String(emLote.error)}</Alerta>}
+            {comEstrelas && salvarDestaques.isError && (
+              <Alerta>{salvarDestaques.error instanceof Error ? salvarDestaques.error.message : 'Não foi possível salvar.'}</Alerta>
+            )}
             {secoes.map((s) => (
               <ListaDaCategoria
                 key={s.categoria}
@@ -220,6 +237,17 @@ export function Produtos() {
                 aoAbrir={setAberto}
                 marcados={marcados}
                 aoMarcar={marcar}
+                estrelas={
+                  comEstrelas
+                    ? {
+                        marcados: destaques,
+                        // contam os da categoria inteira (também os que a busca escondeu)
+                        naCategoria: destaques.filter((d) => produtos.data!.find((p) => p.id === d)?.categoria === s.categoria).length,
+                        ocupado: salvarDestaques.isPending,
+                        aoAlternar: alternar,
+                      }
+                    : undefined
+                }
               />
             ))}
           </div>
@@ -239,6 +267,7 @@ function ListaDaCategoria({
   aoAbrir,
   marcados,
   aoMarcar,
+  estrelas,
 }: {
   categoria: string;
   produtos: Produto[];
@@ -246,11 +275,24 @@ function ListaDaCategoria({
   aoAbrir(id: string): void;
   marcados: ReadonlySet<string>;
   aoMarcar(id: string, sim: boolean): void;
+  /** A estrela "Destaque na categoria" (12/11/2026): os marcados, quantos a categoria já tem e o que fazer ao clicar. */
+  estrelas?: { marcados: readonly string[]; naCategoria: number; ocupado: boolean; aoAlternar(id: string): void };
 }) {
   const mudar = useMudarDisponibilidade();
+  const cheia = !!estrelas && estrelas.naCategoria >= MAXIMO_DE_DESTAQUES_POR_CATEGORIA;
   return (
     <section aria-label={categoria} className="mb-8">
-      <h2 className="sobretitulo mb-3">{categoria}</h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="sobretitulo">{categoria}</h2>
+        {estrelas && (
+          <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
+            <Star className="h-3.5 w-3.5 fill-primary text-primary" aria-hidden />
+            <span className="numeros">{`${estrelas.naCategoria} de ${MAXIMO_DE_DESTAQUES_POR_CATEGORIA}`}</span>
+            <span aria-hidden>·</span>
+            <span>{`Até ${MAXIMO_DE_DESTAQUES_POR_CATEGORIA} por categoria.`}</span>
+          </p>
+        )}
+      </div>
       <ul className="cartao overflow-hidden">
         {produtos.map((p) => {
           const embalagem = embalagens.find((e) => e.id === p.embalagemId);
@@ -280,6 +322,27 @@ function ListaDaCategoria({
                 </button>
               </div>
               <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 sm:w-auto sm:flex-nowrap sm:border-l sm:border-t-0">
+                {estrelas &&
+                  (() => {
+                    const ligada = estrelas.marcados.includes(p.id);
+                    const rotulo = ligada ? 'Tirar o destaque' : cheia ? `Já há ${MAXIMO_DE_DESTAQUES_POR_CATEGORIA} destaques nesta categoria` : 'Destacar na categoria';
+                    return (
+                      <button
+                        type="button"
+                        aria-label="Destaque na categoria"
+                        aria-pressed={ligada}
+                        title={rotulo}
+                        disabled={estrelas.ocupado || (!ligada && cheia)}
+                        onClick={() => estrelas.aoAlternar(p.id)}
+                        className={cn(
+                          'grid h-9 w-9 shrink-0 place-items-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40',
+                          ligada ? 'border-primary bg-accent text-primary-forte' : 'border-input text-fraca hover:border-primary/50 hover:text-foreground',
+                        )}
+                      >
+                        <Star className={cn('h-4 w-4', ligada && 'fill-current')} aria-hidden />
+                      </button>
+                    );
+                  })()}
                 <Seletor
                   compacto
                   classeDoContorno="flex-1 sm:w-[11.5rem] sm:flex-none"

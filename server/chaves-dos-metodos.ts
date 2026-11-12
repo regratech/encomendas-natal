@@ -66,7 +66,8 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   configuracao: {
     obter: k('configuracao', 'agenda'),
-    salvar: k('configuracao'),
+    // os destaques de "Todas" (12/11/2026) são conferidos nos produtos
+    salvar: k('configuracao', 'produtos'),
   },
   contas: {
     criar: k('contas'),

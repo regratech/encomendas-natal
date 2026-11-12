@@ -172,6 +172,7 @@ import {
 import { bannerValido, errosDoBanner, ID_DA_CAPA, type MidiaDoBanner } from '@/dominio/banner-da-vitrine';
 import { errosDoContatoPublico, errosDoModoDaVitrine, lerContatoPublico, type ContatoPublico, type ModoDaVitrine } from '@/dominio/vitrine-publica';
 import { errosDaVitrineAberta, MENSAGEM_VITRINE_FECHADA, situacaoDaVitrine, type VitrineAberta } from '@/dominio/vitrine-aberta';
+import { destaquesDe, destaquesGuardaveis, errosDeComoMostrarTodas, type ComoMostrarTodas } from '@/dominio/todas-na-vitrine';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 import { comDescricoesDaSemente } from './semente/descricoes';
@@ -229,6 +230,10 @@ export interface Configuracao {
   modoDaVitrine?: ModoDaVitrine;
   /** A vitrine aberta ou fechada (06/11/2026): a chave manual e o horário automático. Sem o campo: ligada, sem o automático. */
   vitrineAberta?: VitrineAberta;
+  /** Como "Todas" mostra os produtos (12/11/2026, `dominio/todas-na-vitrine.ts`). Sem o campo: com "Ver todas". */
+  comoMostrarTodas?: ComoMostrarTodas;
+  /** Os destaques de cada categoria em "Todas" (12/11/2026): os ids, na ordem marcada, até 4 por categoria. */
+  destaquesNaCategoria?: string[];
   /**
    * Rodapé dos buffets (05/11/2026): só a leitura pública do servidor põe `true`, quando a loja é de um buffet que não é
    * o Regra 3 (ele mostra só WhatsApp, telefone, e-mail, endereço e Instagram). Não é guardado; sem o campo, vale o Regra 3.
@@ -1558,9 +1563,21 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       },
       salvar: async (recebida) => {
         if (recebida.horarioDeRetirada !== undefined) exigir(errosDoHorarioDeFuncionamento(recebida.horarioDeRetirada));
-        exigir([...errosDoContatoPublico(recebida.contatoPublico), ...errosDoModoDaVitrine(recebida.modoDaVitrine), ...errosDaVitrineAberta(recebida.vitrineAberta)]);
+        // os destaques de "Todas" (12/11/2026): os novos são conferidos nos produtos; os de produtos que saíram somem
+        const destaques = destaquesGuardaveis(recebida.destaquesNaCategoria, destaquesDe(ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).destaquesNaCategoria), produtos());
+        exigir([
+          ...errosDoContatoPublico(recebida.contatoPublico),
+          ...errosDoModoDaVitrine(recebida.modoDaVitrine),
+          ...errosDaVitrineAberta(recebida.vitrineAberta),
+          ...errosDeComoMostrarTodas(recebida.comoMostrarTodas),
+          ...destaques.erros,
+        ]);
+        const comDestaques = destaques.destaques === undefined ? recebida : { ...recebida, destaquesNaCategoria: destaques.destaques };
         // os contatos ficam guardados já limpos (o @ e os links viram o perfil; o site leva o https://)
-        const c = recebida.contatoPublico === undefined ? recebida : { ...recebida, contatoPublico: lerContatoPublico(recebida.contatoPublico as unknown as Record<string, unknown>).contato };
+        const c =
+          comDestaques.contatoPublico === undefined
+            ? comDestaques
+            : { ...comDestaques, contatoPublico: lerContatoPublico(comDestaques.contatoPublico as unknown as Record<string, unknown>).contato };
         gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: textoDaRetirada(c.retirada) } : c);
       },
     },
