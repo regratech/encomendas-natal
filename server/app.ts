@@ -234,8 +234,8 @@ export interface OpcoesDoApp {
   /**
    * A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026: "ninguém
    * além de mim"; ligada pelo `criarAppSemEstado`): o ADM do Regra 3 de quem não está em `administradores_da_plataforma`
-   * e as contas da equipe do Regra 3 (cozinha e entregador) não entram (`MENSAGEM_LOJA_DE_TESTES`), e as sessões que
-   * já estavam abertas deixam de valer. Nada é apagado (as contas e os dados ficam).
+   * não entra (`MENSAGEM_LOJA_DE_TESTES`) e a sessão que já estava aberta deixa de valer. A equipe do Regra 3 (cozinha
+   * e entregador) continua (correção da dona de 12/11/2026). Nada é apagado (as contas e os dados ficam).
    */
   regra3SoDaPlataforma?: boolean;
 }
@@ -485,11 +485,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   /**
    * A Loja de Testes (11/11/2026): com a opção ligada, no endereço do Regra 3, a sessão de administrador só vale para a
-   * administradora da plataforma, e a da equipe nunca. Fora do Regra 3 (ou sem a opção), sempre vale.
+   * administradora da plataforma. A equipe do Regra 3 (cozinha e entregador) continua (correção da dona de 12/11/2026).
+   * Fora do Regra 3 (ou sem a opção), sempre vale.
    */
   async function podeNaLojaDeTestes(c: Context, tipo: TipoDeSessao, usuarioId: string | undefined): Promise<boolean> {
-    if (!opcoes.regra3SoDaPlataforma || buffetDoPedido(c).id !== REGRA_3) return true;
-    if (ehTipoDaEquipe(tipo)) return false;
+    if (!opcoes.regra3SoDaPlataforma || buffetDoPedido(c).id !== REGRA_3 || ehTipoDaEquipe(tipo)) return true;
     return !!usuarioId && (await administradores.eh(usuarioId));
   }
 

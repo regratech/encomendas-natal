@@ -1,8 +1,8 @@
 /**
  * A loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (pedido da dona de 11/11/2026: "ninguém além
- * de mim"). Com a opção ligada (na Vercel): o ADM do Regra 3 de quem não é da plataforma e a equipe do Regra 3 (cozinha
- * e entregador) não entram, com a mensagem da loja de testes, e as sessões que já estavam abertas deixam de valer. A
- * vitrine do Regra 3 também fica só para ela. Os outros buffets não mudam.
+ * de mim"). Com a opção ligada (na Vercel): o ADM do Regra 3 de quem não é da plataforma não entra, com a mensagem da
+ * loja de testes, e a sessão que já estava aberta deixa de valer. A equipe do Regra 3 (cozinha e entregador) continua
+ * (correção da dona de 12/11/2026). A vitrine do Regra 3 fica só para ela. Os outros buffets não mudam.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -96,13 +96,19 @@ describe('a Loja de Testes (Regra 3) só para a administradora da plataforma', (
     expect(vitrine.status).toBe(401);
   });
 
-  it('a cozinha e o entregador do Regra 3 não entram', async () => {
+  it('a cozinha e o entregador do Regra 3 continuam entrando e usando as telas deles (12/11/2026), mas não veem a vitrine', async () => {
     const { em } = await montar();
-    expect(await json(em('regra3').entrarDaEquipe('rita@equipe.com', 'cozinha1'))).toEqual(recusa);
-    expect(await json(em('regra3').entrarDaEquipe('ze@equipe.com', 'entrega1'))).toEqual(recusa);
+    const cozinha = em('regra3');
+    expect((await cozinha.entrarDaEquipe('rita@equipe.com', 'cozinha1')).status).toBe(200);
+    expect((await json(cozinha.chamar('tarefas', 'comandas'))).status).toBe(200);
+    const entregador = em('regra3');
+    expect((await entregador.entrarDaEquipe('ze@equipe.com', 'entrega1')).status).toBe(200);
+    expect((await json(entregador.chamar('entregador', 'painel'))).status).toBe(200);
+    const vitrine = await json(cozinha.buscar('/api/repositorio', { method: 'POST', headers: { 'Content-Type': 'application/json', [CABECALHO_DA_AREA]: 'cliente' }, body: JSON.stringify({ grupo: 'produtos', metodo: 'listar', args: [] }) }));
+    expect(vitrine.status).not.toBe(200);
   });
 
-  it('as sessões abertas antes deixam de valer (a da outra administradora e as da equipe); a da plataforma continua', async () => {
+  it('a sessão aberta antes pela outra administradora deixa de valer; as da equipe e a da plataforma continuam', async () => {
     const { em, estado } = await montar();
     estado.ligado = false;
     const socia = em('regra3');
@@ -116,8 +122,8 @@ describe('a Loja de Testes (Regra 3) só para a administradora da plataforma', (
     expect((await json(socia.chamar('pedidos', 'listar'))).status).toBe(200);
     estado.ligado = true;
     expect((await json(socia.chamar('pedidos', 'listar'))).status).toBe(401);
-    expect((await json(cozinha.chamar('tarefas', 'comandas'))).status).toBe(401);
-    expect((await json(entregador.chamar('entregador', 'painel'))).status).toBe(401);
+    expect((await json(cozinha.chamar('tarefas', 'comandas'))).status).toBe(200);
+    expect((await json(entregador.chamar('entregador', 'painel'))).status).toBe(200);
     expect((await json(socia.buscar('/api/sessao'))).corpo.adm).toBe(false);
     expect((await json(dona.chamar('pedidos', 'listar'))).status).toBe(200);
   });
