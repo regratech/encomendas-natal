@@ -16,7 +16,7 @@ import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp } from './app';
 import { criarBancosNaMemoria, type BancoDeChaves } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { BIBLIOTECA, configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
 import {
@@ -43,7 +43,10 @@ async function montar() {
   const membros = criarMembrosNaMemoria();
   const administradores = criarAdministradoresNaMemoria();
   const bancos = criarBancosNaMemoria();
-  const r3 = bancos.armazenamentoDe(REGRA_3);
+  // os modelos moram na biblioteca (12/11/2026), não mais na loja Regra 3
+  const r3 = bancos.armazenamentoDe(BIBLIOTECA);
+  // os avisos da plataforma continuam guardados na loja Regra 3
+  const loja3 = bancos.armazenamentoDe(REGRA_3);
   r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA.map((p) => (p.id === P1.id ? { ...p, fotos: [{ id: 'f1', tipo: 'image/png' }] } : p))));
   r3.setItem('encomendas:descricoes-semeadas', 'true');
   r3.setItem('encomendas:produto-midia:f1', JSON.stringify(FOTO_1));
@@ -70,7 +73,7 @@ async function montar() {
     expect((await adm.postar('/api/sessao/entrar', { email: DONO(letra).email, senha: DONO(letra).senha })).status).toBe(200);
     return { id: b.id, adm, dados: bancos.armazenamentoDe(b.id) };
   };
-  return { r3, dona, buffet, ajustes };
+  return { r3, loja3, dona, buffet, ajustes };
 }
 
 const avisar = (n: Nav, item: 'produto' | 'receita', id: string, recado?: string) => n.postar('/api/nossos-modelos/avisar', { item, id, ...(recado !== undefined && { recado }) });
@@ -82,7 +85,7 @@ const lerLista = <T>(arm: Pick<Storage, 'getItem'>, chave: string) => JSON.parse
 
 describe('Avisar as lojas', () => {
   it('o aviso vai só aos buffets que têm a cópia do produto (com o recado); o Regra 3 fica igual', async () => {
-    const { dona, buffet, r3 } = await montar();
+    const { dona, buffet, r3, loja3 } = await montar();
     const b = await buffet('b');
     const c = await buffet('c');
     const d = await buffet('d');
@@ -95,7 +98,7 @@ describe('Avisar as lojas', () => {
     const r = await avisar(dona, 'produto', P1.id, '  Nova foto e receita revista.  ');
     expect(r.status).toBe(200);
     expect(await corpo(r)).toEqual({ buffets: 1 });
-    const guardados = JSON.parse(r3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)!) as { para: string[]; tipo: string; acao: unknown }[];
+    const guardados = JSON.parse(loja3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)!) as { para: string[]; tipo: string; acao: unknown }[];
     expect(guardados).toHaveLength(1);
     expect(guardados[0]).toMatchObject({ tipo: TIPO_DO_AVISO_DE_MODELO, para: [b.id], acao: { tipo: 'atualizar-modelo', item: 'produto', id: P1.id } });
 
@@ -109,10 +112,10 @@ describe('Avisar as lojas', () => {
   });
 
   it('sem cópia em nenhum buffet: nenhum aviso; item que não existe: recusa; só o ADM do Regra 3 avisa', async () => {
-    const { dona, buffet, r3 } = await montar();
+    const { dona, buffet, r3, loja3 } = await montar();
     const b = await buffet('b');
     expect(await corpo(avisar(dona, 'produto', P1.id))).toEqual({ buffets: 0 });
-    expect(r3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)).toBeNull();
+    expect(loja3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)).toBeNull();
     const r = await avisar(dona, 'produto', 'nao-existe');
     expect(r.status).toBe(400);
     expect(await corpo(r)).toMatchObject({ erro: MENSAGEM_PRODUTO_DESCONHECIDO });
@@ -138,10 +141,10 @@ describe('Atualizar com a versão do Festa salva', () => {
     const receitaDoBuffet = lerLista<Receita>(b.dados, 'encomendas:receitas').find((x) => x.id === copia.receitaId)!;
 
     // o Regra 3 muda o produto (nome, descrição, custo, foto) e a receita (título e um insumo que o buffet não tem)
-    const insumosDoR3 = await resultado<Insumo[]>(dona.chamar('insumos', 'listar'));
+    const insumosDoR3 = await resultado<Insumo[]>(dona.naBiblioteca('insumos', 'listar'));
     const cardamomo: Insumo = { ...insumosDoR3[0], id: 'cardamomo-r3', nome: 'Cardamomo de teste', saldo: 7 };
     r3.setItem('encomendas:insumos', JSON.stringify([...insumosDoR3, cardamomo]));
-    const receitasDoR3 = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    const receitasDoR3 = await resultado<Receita[]>(dona.naBiblioteca('receitas', 'listar'));
     r3.setItem(
       'encomendas:receitas',
       JSON.stringify(receitasDoR3.map((x) => (x.id === P1.receitaId ? { ...x, titulo: 'Receita revista', componentes: [{ tipo: 'insumo', id: 'cardamomo-r3', quantidade: 2, unidade: 'G' }] } : x))),
@@ -207,7 +210,7 @@ describe('Atualizar com a versão do Festa salva', () => {
     const b = await buffet('b');
     const c = await buffet('c');
     expect((await b.adm.postar('/api/nossos-modelos/receitas/copiar', { ids: [P4.receitaId] })).status).toBe(200);
-    const receitasDoR3 = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    const receitasDoR3 = await resultado<Receita[]>(dona.naBiblioteca('receitas', 'listar'));
     r3.setItem('encomendas:receitas', JSON.stringify(receitasDoR3.map((x) => (x.id === P4.receitaId ? { ...x, titulo: 'Título novo' } : x))));
 
     expect(await corpo(avisar(dona, 'receita', P4.receitaId!))).toEqual({ buffets: 1 });
@@ -241,8 +244,8 @@ describe('Atualizar com a versão do Festa salva', () => {
     expect(semCopia.status).toBe(400);
     expect(await corpo(semCopia)).toMatchObject({ erro: MENSAGEM_SEM_A_COPIA });
     expect(lerLista<Produto>(b.dados, 'encomendas:produtos')).toEqual([]);
-    // o Regra 3 não atualiza
-    expect((await atualizar(dona, aviso.id)).status).toBe(403);
+    // a loja Regra 3 atualiza como as outras (12/11/2026), mas este aviso não é para ela
+    expect((await atualizar(dona, aviso.id)).status).toBe(400);
   });
 
   it('o arquivo que a cópia já tem não é enviado de novo: num conflito da gravação, a foto continua no buffet', async () => {
@@ -269,7 +272,7 @@ describe('Atualizar com a versão do Festa salva', () => {
     expect((await copiarProdutos(b.adm, [P1.id, P4.id])).status).toBe(200);
     // como a cópia de "Nova loja" de antes de 05/11/2026: sem as marcas de origem nas receitas
     b.dados.setItem('encomendas:receitas', JSON.stringify(lerLista<Receita>(b.dados, 'encomendas:receitas').map(({ origemNoRegra3: _o, ...r }) => r)));
-    const receitasDoR3 = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    const receitasDoR3 = await resultado<Receita[]>(dona.naBiblioteca('receitas', 'listar'));
     r3.setItem('encomendas:receitas', JSON.stringify(receitasDoR3.map((x) => (x.id === P1.receitaId || x.id === P4.receitaId ? { ...x, titulo: `${x.titulo} revista` } : x))));
     const antes = lerLista<Receita>(b.dados, 'encomendas:receitas').length;
 

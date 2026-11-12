@@ -81,6 +81,7 @@ import {
   MENSAGEM_RECEITA_DESCONHECIDA,
   MENSAGEM_SEM_A_COPIA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
+  FONTE_DOS_MODELOS,
   nossosModelos,
   produtoParaVer,
   receitaParaVer,
@@ -113,6 +114,7 @@ import {
   trocarEmailDoAdministrador,
 } from './ficha-do-buffet';
 import { apagarBuffetDeVez, apagarVencidos, ErroDoApagar, type DependenciasDoApagar } from './apagar-buffet';
+import { comMidiasDaBiblioteca, excluirDaBiblioteca, MENSAGEM_EMBALAGEM_EM_USO, MENSAGEM_ITEM_DA_BIBLIOTECA_DESCONHECIDO, METODOS_DA_BIBLIOTECA } from './biblioteca';
 import type { BancoDosBuffets } from './banco-de-chaves';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
@@ -237,6 +239,11 @@ export interface OpcoesDoApp {
    * e entregador) continua (correção da dona de 12/11/2026). Nada é apagado (as contas e os dados ficam).
    */
   regra3SoDaPlataforma?: boolean;
+  /**
+   * Com o armazenamento de sempre (a fonte local): os dados da biblioteca dos modelos (12/11/2026; no computador, a pasta
+   * `dados/biblioteca`). Padrão: na memória deste processo.
+   */
+  biblioteca?: ArmazenamentoDoServidor;
 }
 
 /** Com a vitrine do Regra 3 fechada, o que continua aberto a todos lá: as cores e o logo da página de entrar. */
@@ -296,9 +303,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
           medidorDeDistancia: opcoes.medidorDeDistancia,
           arquivosPorEndereco: true,
-          // a fonte local é só do Regra 3: as novidades dele entram no registro (central de avisos, 09/11/2026)
-          registrarNovidadesDoRegra3: true,
-        });
+        }, opcoes.biblioteca ?? criarArmazenamento());
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
   const membros = opcoes.membros ?? criarMembrosNaMemoria();
@@ -1018,7 +1023,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
       ...(c.get('raiz') && { raiz: true }),
       // "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas, só o administrador de outro buffet (nunca o Regra 3)
-      ...(quem.adm && (entrada?.buffet.id ?? buffetDoPedido(c).id) !== REGRA_3 && { produtosFestasalva: true }),
+      // desde 12/11/2026 também na loja Regra 3 (ela copia da biblioteca dos modelos, como as outras)
+      ...(quem.adm && { produtosFestasalva: true }),
       // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
       ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
       ...(enderecoNovo && { enderecoNovo: `/${enderecoNovo}` }),
@@ -1648,7 +1654,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   async function doAdmDeOutroBuffet(c: Context): Promise<Response | undefined> {
     const quem = await quemPede(c);
     if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id === REGRA_3) return c.json({ erro: MENSAGEM_SO_NOS_OUTROS_BUFFETS, acesso: true }, 403);
+    // desde 12/11/2026 a loja Regra 3 copia da biblioteca dos modelos, como as outras; a biblioteca nunca é o buffet de um
+    // endereço (sem linha em `enderecos_dos_buffets`), e as regras recusam de novo (`MENSAGEM_SO_NOS_OUTROS_BUFFETS`)
+    if (buffetDoPedido(c).id === FONTE_DOS_MODELOS) return c.json({ erro: MENSAGEM_SO_NOS_OUTROS_BUFFETS, acesso: true }, 403);
     return undefined;
   }
   const idsDoCorpo = (corpo: Record<string, unknown>) => (Array.isArray(corpo.ids) ? [...new Set(corpo.ids.filter((p): p is string => typeof p === 'string'))] : []);
@@ -1743,7 +1751,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   /** Os buffets que podem receber um aviso: os ativos e fora de exclusão (decisão da dona de 09/11/2026). */
   const buffetsAtivos = async (): Promise<Destinatario[]> =>
-    ((await catalogo.listar?.()) ?? []).filter((b) => b.id !== REGRA_3 && b.situacao === 'ativo' && !b.apagarEm).map((b) => ({ id: b.id, nome: b.nome }));
+    // a loja Regra 3 recebe os avisos como as outras (decisão 6.4 da dona, 12/11/2026); a biblioteca nunca está na lista
+    ((await catalogo.listar?.()) ?? []).filter((b) => b.situacao === 'ativo' && !b.apagarEm).map((b) => ({ id: b.id, nome: b.nome }));
   /** Os destinatários pedidos: `'todos'` (ou nada) ou a lista de ids. */
   const paraDoCorpo = (v: unknown): 'todos' | string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : 'todos');
 
@@ -1955,7 +1964,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const pedidas = Array.isArray(corpo.ids) ? idsDoCorpo(corpo) : typeof corpo.id === 'string' ? [corpo.id] : [];
     if (!pedidas.length || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
     try {
-      await marcarReceitasOferecidas(fonte, REGRA_3, pedidas, corpo.oferecida);
+      await marcarReceitasOferecidas(fonte, FONTE_DOS_MODELOS, pedidas, corpo.oferecida);
       return c.json({ ok: true });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
@@ -1988,7 +1997,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const corpo = await lerCorpo(c);
     if (typeof corpo.id !== 'string' || typeof corpo.natal !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
     try {
-      await marcarNoNatal(fonte, REGRA_3, corpo.id, corpo.natal);
+      await marcarNoNatal(fonte, FONTE_DOS_MODELOS, corpo.id, corpo.natal);
       return c.json({ ok: true });
     } catch (erro) {
       return erroDoEvento(c, erro);
@@ -2021,7 +2030,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const recusa = await doAdmDoRegra3NosModelos(c);
     if (recusa) return recusa;
     try {
-      return c.json({ evento: await criarEvento(fonte, REGRA_3, await lerCorpo(c)) });
+      return c.json({ evento: await criarEvento(fonte, FONTE_DOS_MODELOS, await lerCorpo(c)) });
     } catch (erro) {
       return erroDoEvento(c, erro);
     }
@@ -2031,7 +2040,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const recusa = await doAdmDoRegra3NosModelos(c);
     if (recusa) return recusa;
     try {
-      return c.json({ evento: await mudarEvento(fonte, REGRA_3, c.req.param('id'), await lerCorpo(c)) });
+      return c.json({ evento: await mudarEvento(fonte, FONTE_DOS_MODELOS, c.req.param('id'), await lerCorpo(c)) });
     } catch (erro) {
       return erroDoEvento(c, erro);
     }
@@ -2041,7 +2050,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const recusa = await doAdmDoRegra3NosModelos(c);
     if (recusa) return recusa;
     try {
-      await excluirEvento(fonte, REGRA_3, c.req.param('id'));
+      await excluirEvento(fonte, FONTE_DOS_MODELOS, c.req.param('id'));
       return c.json({ ok: true });
     } catch (erro) {
       return erroDoEvento(c, erro);
@@ -2054,7 +2063,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const corpo = await lerCorpo(c);
     if (typeof corpo.dentro !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
     try {
-      await mudarItensDoEvento(fonte, REGRA_3, c.req.param('id'), idsDoCorpo(corpo), corpo.dentro);
+      await mudarItensDoEvento(fonte, FONTE_DOS_MODELOS, c.req.param('id'), idsDoCorpo(corpo), corpo.dentro);
       return c.json({ ok: true });
     } catch (erro) {
       return erroDoEvento(c, erro);
@@ -2094,7 +2103,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const arquivo = await arquivoDoModelo(fonte, c.req.param('produto'), c.req.param('midia'));
     if (!arquivo) return c.json({ erro: 'Arquivo não encontrado' }, 404);
     if (fonte.enderecoDoArquivo) {
-      const endereco = await fonte.enderecoDoArquivo(REGRA_3, arquivo.chave);
+      const endereco = await fonte.enderecoDoArquivo(FONTE_DOS_MODELOS, arquivo.chave);
       if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
       c.header('Cache-Control', 'private, max-age=300');
       return c.redirect(endereco, 302);
@@ -2106,6 +2115,128 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
     return c.body(new Uint8Array(bytes), 200, { 'Content-Type': achado[1], 'Content-Length': String(bytes.length), 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
   });
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // A biblioteca dos modelos (12/11/2026, `biblioteca.ts`): Administração geral › Modelos festa salva. Só a administradora
+  // da plataforma (`daPlataforma`: o endereço do Regra 3, a sessão de administrador dele e `administradores_da_plataforma`).
+  // O buffet dos dados é SEMPRE a biblioteca, forçado aqui (nunca pelo corpo, por um cabeçalho ou pelo endereço), e só os
+  // métodos de `METODOS_DA_BIBLIOTECA`. Estar em `/api/plataforma/` já faz a "entrada" num buffet não trocar nada.
+
+  /** A lista da gestão (Oferecer, Eventos, Avisar as lojas), lida na biblioteca. */
+  app.get('/api/plataforma/biblioteca/modelos', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    try {
+      return c.json(await nossosModelos(fonte, FONTE_DOS_MODELOS, { gestao: true }));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/plataforma/biblioteca/repositorio', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const corpo = (await c.req.json().catch(() => null)) as { grupo?: unknown; metodo?: unknown; args?: unknown } | null;
+    const { grupo, metodo, args = [] } = corpo ?? {};
+    const nome = `${String(grupo)}.${String(metodo)}`;
+    if (typeof grupo !== 'string' || typeof metodo !== 'string' || !Array.isArray(args)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
+    if (!METODOS_DA_BIBLIOTECA.includes(nome)) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    try {
+      const exec = fonte.abrir(FONTE_DOS_MODELOS);
+      exec.rotulo = nome;
+      // os arquivos enviados direto ao Storage da biblioteca (`envio:<id>`), como em `/api/repositorio`
+      const envios = [...referenciasDosArgumentos(args)];
+      await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas(grupo, metodo, args), ...envios.map((id) => PREFIXO_DOS_ENVIOS + id)]);
+      const resultado = await exec.executar((repos, armazenamento) => {
+        const arquivos = new Map<string, string>();
+        for (const id of envios) {
+          const lido = arquivoDoEnvio(armazenamento.getItem(PREFIXO_DOS_ENVIOS + id), 'adm');
+          if ('recusa' in lido) throw new ErroDeAcesso(lido.recusa);
+          arquivos.set(id, lido.dataUrl);
+          armazenamento.removeItem(PREFIXO_DOS_ENVIOS + id);
+        }
+        const comArquivos = envios.length ? (trocarReferencias(args, arquivos) as unknown[]) : args;
+        const doPedido = (repos as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>)[grupo][metodo];
+        return Promise.resolve(doPedido(...comArquivos));
+      });
+      return c.json({ resultado: comMidiasDaBiblioteca(resultado ?? null), vazio: resultado === undefined });
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  /** Excluir um produto ou uma embalagem da biblioteca (os repositórios não têm). */
+  app.post('/api/plataforma/biblioteca/excluir', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const corpo = await lerCorpo(c);
+    if ((corpo.tipo !== 'produto' && corpo.tipo !== 'embalagem') || typeof corpo.id !== 'string') return c.json({ erro: MENSAGEM_ITEM_DA_BIBLIOTECA_DESCONHECIDO, acesso: true }, 400);
+    try {
+      await excluirDaBiblioteca(fonte, corpo.tipo, corpo.id);
+      return c.json({ ok: true });
+    } catch (erro) {
+      if (erro instanceof Error && (erro.message === MENSAGEM_ITEM_DA_BIBLIOTECA_DESCONHECIDO || erro.message === MENSAGEM_EMBALAGEM_EM_USO)) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  /** O envio de um arquivo (foto, vídeo, imagem da embalagem) para a biblioteca, como `/api/envios`. */
+  app.post('/api/plataforma/biblioteca/envios', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const corpo = await lerCorpo(c);
+    const recusa = recusaDoEnvio(corpo.tipo, corpo.tamanho, 'adm');
+    if (recusa) return c.json({ erro: recusa, acesso: true }, 400);
+    const id = globalThis.crypto.randomUUID();
+    const tipo = corpo.tipo as string;
+    const destino = fonte.enderecoDeEnvio
+      ? await fonte.enderecoDeEnvio(FONTE_DOS_MODELOS, PREFIXO_DOS_ENVIOS + id, tipo)
+      : { url: `/api/plataforma/biblioteca/envios/${id}`, cabecalhos: { 'Content-Type': tipo } };
+    return c.json({ referencia: `envio:${id}`, metodo: 'PUT', ...destino });
+  });
+
+  /** Sem o Storage (no computador): o arquivo do envio chega aqui e fica nos dados da biblioteca. */
+  app.put('/api/plataforma/biblioteca/envios/:id', async (c) => {
+    if (fonte.enderecoDeEnvio) return c.json({ erro: 'Endereço não encontrado' }, 404);
+    const id = c.req.param('id');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const tipo = (c.req.header('Content-Type') ?? '').split(';')[0].trim();
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    const recusa = recusaDoEnvio(tipo, bytes.length, 'adm');
+    if (recusa) return c.json({ erro: recusa, acesso: true }, 400);
+    const exec = fonte.abrir(FONTE_DOS_MODELOS);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, PREFIXO_DOS_ENVIOS + id]);
+    await exec.executar(async (_repos, armazenamento) => armazenamento.setItem(PREFIXO_DOS_ENVIOS + id, JSON.stringify(`data:${tipo};base64,${bytes.toString('base64')}`)));
+    return c.body(null, 204);
+  });
+
+  /**
+   * As fotos, os vídeos e as imagens das embalagens da biblioteca (o navegador pede sem o cabeçalho da aba: a tela põe a
+   * vaga no endereço). Na Vercel, o endereço assinado do Storage da biblioteca; no computador, os bytes.
+   */
+  async function midiaDaBiblioteca(c: Context, chave: string, tipos?: readonly string[]) {
+    usarAbaDoEndereco(c);
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(FONTE_DOS_MODELOS, chave);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', 'private, max-age=300');
+      return c.redirect(endereco, 302);
+    }
+    const exec = fonte.abrir(FONTE_DOS_MODELOS);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, chave]);
+    const texto = await exec.executar(async (_repos, arm) => arm.getItem(chave));
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
+    if (!achado || (tipos && !tipos.includes(achado[1]))) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    return c.body(new Uint8Array(bytes), 200, { 'Content-Type': achado[1], 'Content-Length': String(bytes.length), 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+  }
+  app.get('/api/plataforma/biblioteca/midia/embalagem/:id', (c) => midiaDaBiblioteca(c, `encomendas:embalagem-imagem:${c.req.param('id')}`, ['image/jpeg', 'image/png', 'image/webp']));
+  app.get('/api/plataforma/biblioteca/midia/:id', (c) => midiaDaBiblioteca(c, PREFIXO_DAS_MIDIAS + c.req.param('id')));
 
   /**
    * "Novo buffet": a linha do buffet e o endereço, a conta do administrador do buffet (com a senha que a dona digitou e

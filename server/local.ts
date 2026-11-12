@@ -77,8 +77,10 @@ export function criarAppLocal(raiz: string): Hono {
   const medidorDeDistancia = medidorDoAmbiente(join(raiz, 'dados', 'frete.cache'));
   if (!supabase) {
     const armazenamento = criarArmazenamento(join(raiz, 'dados'));
-    void semear(armazenamento, raiz);
-    app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia, buffets: buffetsDoComputador() });
+    // a biblioteca dos modelos (12/11/2026) numa pasta à parte; a planilha dos insumos vai para ela (decisão 6.7 da dona)
+    const biblioteca = criarArmazenamento(join(raiz, 'dados', 'biblioteca'));
+    void semear(biblioteca, raiz);
+    app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia, buffets: buffetsDoComputador(), biblioteca });
     return app;
   }
   if (process.env.SUPABASE_TABELAS?.trim() === '1') {

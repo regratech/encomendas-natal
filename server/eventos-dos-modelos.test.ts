@@ -13,7 +13,7 @@ import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador } from '../testes/navegador';
 import { criarApp } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { BIBLIOTECA, configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
 import { CHAVE_FORA_DO_NATAL, criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO } from './plataforma';
@@ -31,7 +31,8 @@ async function montar() {
   void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
   const administradores = criarAdministradoresNaMemoria();
   const bancos = criarBancosNaMemoria();
-  const r3 = bancos.armazenamentoDe(REGRA_3);
+  // os modelos moram na biblioteca (12/11/2026), não mais na loja Regra 3
+  const r3 = bancos.armazenamentoDe(BIBLIOTECA);
   r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA));
   r3.setItem('encomendas:descricoes-semeadas', 'true');
   // o Natal de antes: P2 marcado fora
@@ -64,6 +65,8 @@ interface EventoNaTela {
   produtos: string[];
 }
 const eventos = async (n: Nav) => (await corpo<{ eventos: EventoNaTela[] }>(n.buscar('/api/nossos-modelos'))).eventos;
+/** Os eventos na gestão (Administração geral › Modelos festa salva, 12/11/2026: a lista da biblioteca). */
+const naGestao = async (n: Nav) => (await corpo<{ eventos: EventoNaTela[] }>(n.buscar('/api/plataforma/biblioteca/modelos'))).eventos;
 const criar = (n: Nav, dados: Record<string, unknown>) => n.postar('/api/nossos-modelos/eventos', dados);
 const itens = (n: Nav, id: string, ids: string[], dentro: boolean) => n.postar(`/api/nossos-modelos/eventos/${id}/itens`, { ids, dentro });
 const guardados = (r3: Storage) => JSON.parse(r3.getItem(CHAVE_DOS_EVENTOS)!) as EventoDosModelos[];
@@ -81,7 +84,7 @@ describe('eventos: o Natal de antes vira um evento', () => {
 
   it('a primeira leitura do ADM do Regra 3 grava a lista explícita: um produto oferecido depois não entra sozinho', async () => {
     const { r3, dona, loja } = await montar();
-    expect(await eventos(dona)).toEqual([{ id: 'natal', nome: 'Natal', produtos: todosMenos(P2.id) }]);
+    expect(await naGestao(dona)).toEqual([{ id: 'natal', nome: 'Natal', produtos: todosMenos(P2.id) }]);
     expect(guardados(r3).map((e) => [e.id, e.produtos])).toEqual([['natal', todosMenos(P2.id)]]);
     // um produto novo no Regra 3, na vitrine e com receita
     const novo: Produto = { ...P1, id: 'produto-novo', nome: 'Torta nova' };
@@ -125,7 +128,7 @@ describe('eventos: só o ADM do Regra 3 cria, muda e exclui', () => {
     expect(desconhecido.status).toBe(400);
     expect((await corpo(desconhecido)).erro).toBe(MENSAGEM_PRODUTO_DESCONHECIDO);
     expect((await itens(dona, evento.id, [P1.id], false)).status).toBe(200);
-    expect((await eventos(dona)).find((e) => e.id === evento.id)?.produtos).toEqual([P3.id]);
+    expect((await naGestao(dona)).find((e) => e.id === evento.id)?.produtos).toEqual([P3.id]);
     expect((await itens(loja, evento.id, [P1.id], true)).status).toBe(403);
     // um produto que saiu da vitrine do Regra 3 fica guardado no evento, mas a loja não vê
     r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA.map((p) => (p.id === P3.id ? { ...p, disponibilidade: 'oculto' } : p))));

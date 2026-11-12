@@ -28,10 +28,13 @@ export function navegador(app: AppDeTeste) {
   const postar = (endereco: string, corpo: unknown) => buscar(endereco, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
   /** Chama um método dos repositórios e devolve a resposta inteira (para conferir o código). */
   const chamar = (grupo: string, metodo: string, ...args: unknown[]) => postar('/api/repositorio', { grupo, metodo, args });
+  /** O mesmo, nos dados da biblioteca dos modelos (12/11/2026: só a administradora da plataforma, no endereço do Regra 3). */
+  const naBiblioteca = (grupo: string, metodo: string, ...args: unknown[]) => postar('/api/plataforma/biblioteca/repositorio', { grupo, metodo, args });
   return {
     buscar,
     postar,
     chamar,
+    naBiblioteca,
     cookies,
     entrarComoAdm: () => postar('/api/sessao/adm', { email: ACESSO_ADM.email, senha: ACESSO_ADM.senha }),
     entrarDaEquipe: (login: string, senha: string) => postar('/api/sessao/equipe', { login, senha }),
@@ -87,10 +90,13 @@ export function navegadorComCaminhos(app: AppDeTeste) {
   };
   const postar = (endereco: string, corpo: unknown) => buscar(endereco, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
   const chamar = (grupo: string, metodo: string, ...args: unknown[]) => postar('/api/repositorio', { grupo, metodo, args });
+  /** O mesmo, nos dados da biblioteca dos modelos (12/11/2026: só a administradora da plataforma, no endereço do Regra 3). */
+  const naBiblioteca = (grupo: string, metodo: string, ...args: unknown[]) => postar('/api/plataforma/biblioteca/repositorio', { grupo, metodo, args });
   return {
     buscar,
     postar,
     chamar,
+    naBiblioteca,
     /** O valor do cookie guardado com este caminho exato. */
     cookieEm: (caminho: string, nome: string) => cookies.get(caminho)?.get(nome),
     definir,

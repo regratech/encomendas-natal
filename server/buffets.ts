@@ -29,6 +29,15 @@ import type { Context, MiddlewareHandler } from 'hono';
 /** O Regra 3, buffet nº 1: o mesmo id fixo da migração `20261027120000_varios-buffets-f0.sql`. */
 export const REGRA_3 = '00000000-0000-4000-8000-000000000001';
 export const SUBDOMINIO_DO_REGRA_3 = 'regra3';
+/**
+ * A biblioteca dos modelos (Modelos festa salva, pedido da dona de 12/11/2026): uma "loja escondida" da plataforma, com
+ * o id fixo da migração `20261112120000_biblioteca-dos-modelos.sql`. Sem endereço, sem membros, sem vitrine: nunca abre
+ * pelo endereço, nunca aparece nas listas de lojas, nunca é suspensa, apagada, renomeada nem varrida. Só a administradora
+ * da plataforma mexe nela, pelas rotas `/api/plataforma/biblioteca/*` (o servidor força o buffet dos dados).
+ */
+export const BIBLIOTECA = '00000000-0000-4000-8000-000000000002';
+/** O Regra 3 e a biblioteca: nenhum dos dois é suspenso, excluído, renomeado, apagado de vez nem varrido. */
+export const ehBuffetProtegido = (id: string) => id === REGRA_3 || id === BIBLIOTECA;
 
 /** A situação de um buffet (F4): só o ativo abre pelo endereço; os outros respondem 423. */
 // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
@@ -121,6 +130,13 @@ export interface ResumoDoBuffet {
 /** Quanto tempo um buffet "em exclusão" espera antes de ser apagado (dá para desfazer até lá). */
 export const PRAZO_DA_EXCLUSAO_EM_DIAS = 3;
 export const MENSAGEM_BUFFET_PROTEGIDO = 'O Regra 3 não pode ser suspenso nem excluído.';
+/** A biblioteca dos modelos nunca muda pelas telas das lojas (nem aparece nelas). */
+export const MENSAGEM_BIBLIOTECA_PROTEGIDA = 'A biblioteca dos modelos não muda por aqui.';
+/** Recusa mexer no Regra 3 (com `doRegra3`) ou na biblioteca. */
+function recusarProtegido(id: string, doRegra3: string) {
+  if (id === REGRA_3) throw new Error(doRegra3);
+  if (id === BIBLIOTECA) throw new Error(MENSAGEM_BIBLIOTECA_PROTEGIDA);
+}
 /** Ficha do buffet: o Regra 3 abre só para ver (os acessos dele ficam em Configurações › Acessos da equipe). */
 // padrão-dos-textos: manter (caminho de tela, como no glossário)
 export const MENSAGEM_REGRA_3_SO_PARA_VER = 'O Regra 3 não muda por aqui. Os acessos dele ficam em Configurações › Acessos da equipe.';
@@ -157,9 +173,10 @@ export function criarCatalogoNaMemoria(
       const dono = antigo && lista.find((x) => x.id === antigo.buffetId);
       return dono?.subdominios[0] ? { id: dono.id, subdominio: dono.subdominios[0], situacao: dono.situacao, enderecoAntigo: nome } : undefined;
     },
-    listar: async () => lista.map(copia),
+    // a biblioteca nunca aparece (nem se alguém a pusesse na lista)
+    listar: async () => lista.filter((b) => b.id !== BIBLIOTECA).map(copia),
     porId: async (id) => {
-      const b = lista.find((x) => x.id === id);
+      const b = id === BIBLIOTECA ? undefined : lista.find((x) => x.id === id);
       return b && copia(b);
     },
     subdominioEmUso: async (nome, buffetId) => {
@@ -174,7 +191,7 @@ export function criarCatalogoNaMemoria(
       lista.push({ id: novo.id, nome: novo.nome, situacao: 'ativo', subdominios: [novo.subdominio], criadoEm: new Date(agora()).toISOString() });
     },
     async mudarSituacao(id, situacao) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      recusarProtegido(id, MENSAGEM_BUFFET_PROTEGIDO);
       const b = lista.find((x) => x.id === id);
       if (!b) throw new Error('mudar_situacao_do_buffet: buffet desconhecido');
       const { apagarEm: _a, suspensoEm: _s, ...resto } = b;
@@ -189,7 +206,7 @@ export function criarCatalogoNaMemoria(
       return copia(novo);
     },
     async apagarDeVez(id) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      recusarProtegido(id, MENSAGEM_BUFFET_PROTEGIDO);
       const b = lista.find((x) => x.id === id);
       // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
       if (!b || b.situacao !== 'em exclusao') throw new Error('apagar_buffet_de_vez: o buffet não está em exclusão');
@@ -200,14 +217,14 @@ export function criarCatalogoNaMemoria(
       return {};
     },
     async renomear(id, nome) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      recusarProtegido(id, MENSAGEM_REGRA_3_SO_PARA_VER);
       const b = lista.find((x) => x.id === id);
       if (!b || !nome.trim()) throw new Error('renomear_buffet: buffet desconhecido ou nome vazio');
       b.nome = nome.trim();
       return copia(b);
     },
     async mudarEndereco(id, subdominio) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      recusarProtegido(id, MENSAGEM_REGRA_3_SO_PARA_VER);
       const b = lista.find((x) => x.id === id);
       if (!b) throw new Error('mudar_endereco_do_buffet: buffet desconhecido');
       const atual = b.subdominios[0];
@@ -261,9 +278,11 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
     async listar() {
       const { data, error } = await cliente.from('buffets').select(COLUNAS_DO_RESUMO).order('criado_em');
       if (error) throw new Error(`Lista dos buffets: ${error.message}`);
-      return ((data ?? []) as unknown as LinhaDoBuffet[]).map(resumoDaLinha);
+      // a biblioteca dos modelos tem linha em `buffets`, mas nunca aparece (Lojas, destinatários, Avisar, cron)
+      return ((data ?? []) as unknown as LinhaDoBuffet[]).filter((l) => l.id !== BIBLIOTECA).map(resumoDaLinha);
     },
     async porId(id) {
+      if (id === BIBLIOTECA) return undefined;
       const { data, error } = await cliente.from('buffets').select(COLUNAS_DO_RESUMO).eq('id', id).maybeSingle();
       if (error) throw new Error(`Buffet: ${error.message}`);
       return data ? resumoDaLinha(data as unknown as LinhaDoBuffet) : undefined;
@@ -279,7 +298,7 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       return enderecoAntigoValido(linha) && linha.buffet_id !== buffetId;
     },
     async mudarEndereco(id, subdominio) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      recusarProtegido(id, MENSAGEM_REGRA_3_SO_PARA_VER);
       const { error } = await cliente.rpc('mudar_endereco_do_buffet', { p_buffet: id, p_subdominio: subdominio });
       if (error) throw new Error(`mudar_endereco_do_buffet: ${error.message}`);
       // o nome de antes fica livre na hora e para de abrir (09/11/2026, decisão da dona: não espera os 5 dias)
@@ -294,6 +313,8 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       if (error) throw new Error(`criar_buffet: ${error.message}`);
     },
     async mudarSituacao(id, situacao) {
+      // o banco também recusa (a migração da biblioteca); aqui, antes de ir até ele
+      if (id === BIBLIOTECA) throw new Error(MENSAGEM_BIBLIOTECA_PROTEGIDA);
       const { error } = await cliente.rpc('mudar_situacao_do_buffet', { p_buffet: id, p_situacao: situacao });
       if (error) throw new Error(`mudar_situacao_do_buffet: ${error.message}`);
       const lido = await this.porId!(id);
@@ -301,12 +322,13 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       return lido;
     },
     async apagarDeVez(id) {
+      if (id === BIBLIOTECA) throw new Error(MENSAGEM_BIBLIOTECA_PROTEGIDA);
       const { data, error } = await cliente.rpc('apagar_buffet_de_vez', { p_buffet: id });
       if (error) throw new Error(`apagar_buffet_de_vez: ${error.message}`);
       return Object.fromEntries(Object.entries((data ?? {}) as Record<string, unknown>).map(([tabela, n]) => [tabela, Number(n)]));
     },
     async renomear(id, nome) {
-      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      recusarProtegido(id, MENSAGEM_REGRA_3_SO_PARA_VER);
       // o service_role atualiza a tabela (a regra do banco recusa o nome vazio)
       const { data, error } = await cliente.from('buffets').update({ nome: nome.trim() }).eq('id', id).select(COLUNAS_DO_RESUMO).maybeSingle();
       if (error) throw new Error(`Renomear o buffet: ${error.message}`);

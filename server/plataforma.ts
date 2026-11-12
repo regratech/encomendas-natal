@@ -61,7 +61,16 @@ import { anexosPedidos, avisosDaPlataforma, avisosDoBuffet, chavesDosEnvios, com
 import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
-import { REGRA_3 } from './buffets';
+import { BIBLIOTECA, REGRA_3 } from './buffets';
+
+/**
+ * De onde vêm os modelos (Modelos festa salva): desde 12/11/2026 (desenho `biblioteca-modelos-analise.md`), a biblioteca
+ * dos modelos, uma "loja escondida" só da plataforma, e não mais a loja Regra 3 (que passa a ser uma loja de testes comum,
+ * que copia da biblioteca como as outras). É o ponto único: toda leitura e gravação do catálogo dos modelos abre este
+ * buffet. A marca guardada nas cópias continua com o nome `origemNoRegra3` (o id do item na biblioteca, que nasceu com
+ * os mesmos ids do catálogo do Regra 3).
+ */
+export const FONTE_DOS_MODELOS = BIBLIOTECA;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // O subdomínio de um buffet novo
@@ -245,6 +254,12 @@ const midiasDoProduto = (p: Produto) => [...(p.fotos ?? []), ...(p.videos ?? [])
 const arquivosDoProduto = (p: Produto) => midiasDoProduto(p).flatMap((m) => [PREFIXO_DAS_MIDIAS + m.id, ...(m.miniatura ? [PREFIXO_DAS_MIDIAS + m.miniatura] : [])]);
 
 interface CatalogoLido {
+  /**
+   * Visto pela loja Regra 3 (decisão 6.3 da dona, 12/11/2026): os produtos e as receitas dela são dela, mesmo com os ids da
+   * biblioteca (que nasceu como cópia deles). Só a marca `origemNoRegra3` diz que um item veio dos modelos; a regra do
+   * "mesmo id" das cópias antigas não vale nela.
+   */
+  soComMarca?: boolean;
   produtos: Produto[];
   receitas: Receita[];
   embalagens: Embalagem[];
@@ -257,9 +272,12 @@ interface CatalogoLido {
   eventos: EventoDosModelos[] | undefined;
 }
 
-/** O catálogo do Regra 3 como está guardado (as listas cruas, com as fotos como `{ id, tipo }`). */
-async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
-  const exec = fonte.abrir(REGRA_3);
+/**
+ * O catálogo dos modelos como está guardado (as listas cruas, com as fotos como `{ id, tipo }`), lido em `origem` (a
+ * biblioteca; a conferência da semeadura lê também o Regra 3, para comparar).
+ */
+export async function lerCatalogoDoRegra3(fonte: FonteDeDados, origem: string = FONTE_DOS_MODELOS): Promise<CatalogoLido> {
+  const exec = fonte.abrir(origem);
   await exec.precarregar(CHAVES_DA_LEITURA);
   return exec.executar(async (repos, arm) => {
     const cru = <T>(chave: string): T | undefined => {
@@ -342,11 +360,11 @@ function insumosDasReceitasEscolhidas(receitas: readonly Receita[], todos: reado
   return [...insumos.values()];
 }
 
-/** Os arquivos lidos no Regra 3 (o texto guardado de cada um); um arquivo que não existe mais fica de fora. */
+/** Os arquivos lidos na biblioteca (o texto guardado de cada um); um arquivo que não existe mais fica de fora. */
 async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[]): Promise<Map<string, string>> {
   const arquivos = new Map<string, string>();
   if (!chaves.length) return arquivos;
-  const doRegra3 = fonte.abrir(REGRA_3);
+  const doRegra3 = fonte.abrir(FONTE_DOS_MODELOS);
   await doRegra3.precarregar([...CHAVES_DE_QUEM_PEDE, ...chaves]);
   await doRegra3.executar(async (_repos, arm) => {
     for (const chave of chaves) {
@@ -366,7 +384,8 @@ async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[
  * a de fábrica (`VITRINE_ABERTA_PADRAO`, sem o horário automático) com a chave desligada. As lojas que já existem não mudam.
  */
 export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string) {
-  if (buffetId === REGRA_3) throw new Error('O Regra 3 já tem os dados dele.');
+  // desde 12/11/2026 os insumos iniciais vêm da biblioteca dos modelos (`lerCatalogoDoRegra3` lê nela)
+  if (buffetId === REGRA_3 || buffetId === BIBLIOTECA) throw new Error('O Regra 3 já tem os dados dele.');
   const { insumos } = await lerCatalogoDoRegra3(fonte);
   const insumosIniciais = insumos
     .filter((i) => i.ativo !== false)
@@ -436,10 +455,12 @@ const produtosGuardados = (arm: Leitura) => lerLista<Produto>(arm, CHAVES_DO_CAT
  */
 function origemDoProduto(p: Produto, catalogo: CatalogoLido): string | undefined {
   if (p.origemNoRegra3 !== undefined) return p.origemNoRegra3;
+  if (catalogo.soComMarca) return undefined;
   return !p.criadoNoAdm && catalogo.produtos.some((x) => x.id === p.id) ? p.id : undefined;
 }
 function origemDaReceita(r: Receita, catalogo: CatalogoLido): string | undefined {
   if (r.origemNoRegra3 !== undefined) return r.origemNoRegra3;
+  if (catalogo.soComMarca) return undefined;
   return !ehReceitaNova(r) && catalogo.receitas.some((x) => x.id === r.id && x.titulo === r.titulo) ? r.id : undefined;
 }
 /** O insumo: só com a marca (sem ela, mesmo com o id e o nome de um insumo do Regra 3, pode ser do buffet: fica). */
@@ -453,9 +474,13 @@ const trazidosDoRegra3 = (produtos: Produto[], catalogo: CatalogoLido) => new Se
 const oferecido = (p: Produto, catalogo: CatalogoLido) => disponibilidadeDe(p) !== 'oculto' && temAReceita(p, catalogo);
 const comSoOsOferecidos = (catalogo: CatalogoLido): CatalogoLido => ({ ...catalogo, produtos: catalogo.produtos.filter((p) => oferecido(p, catalogo)) });
 
+/** A biblioteca não copia de si mesma (desde 12/11/2026 a loja Regra 3 copia, como as outras). */
 function recusarRegra3(buffetId: string) {
-  if (buffetId === REGRA_3) throw new Error(MENSAGEM_SO_NOS_OUTROS_BUFFETS);
+  if (buffetId === FONTE_DOS_MODELOS) throw new Error(MENSAGEM_SO_NOS_OUTROS_BUFFETS);
 }
+
+/** O catálogo como a loja `buffetId` vê as cópias dela (na loja Regra 3, só pela marca: `soComMarca`). */
+const paraOBuffet = (catalogo: CatalogoLido, buffetId: string): CatalogoLido => (buffetId === REGRA_3 ? { ...catalogo, soComMarca: true } : catalogo);
 
 /**
  * A lista da janela: os produtos da vitrine do Regra 3, com a marca dos que o buffet já trouxe (o trazido que o Regra 3
@@ -463,7 +488,7 @@ function recusarRegra3(buffetId: string) {
  */
 export async function produtosFestasalva(fonte: FonteDeDados, buffetId: string): Promise<ProdutoFestasalva[]> {
   recusarRegra3(buffetId);
-  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte), buffetId);
   const exec = fonte.abrir(buffetId);
   await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos]);
   const trazidos = await exec.executar(async (_repos, arm) => trazidosDoRegra3(produtosGuardados(arm), catalogo));
@@ -480,9 +505,9 @@ export async function produtosFestasalva(fonte: FonteDeDados, buffetId: string):
     }));
 }
 
-/** A tabela de preços e os preparos do Regra 3, só para a conta do preço de venda (nada disso sai do servidor). */
+/** A tabela de preços e os preparos da biblioteca, só para a conta do preço de venda (nada disso sai do servidor). */
 async function precosDoRegra3(fonte: FonteDeDados) {
-  const exec = fonte.abrir(REGRA_3);
+  const exec = fonte.abrir(FONTE_DOS_MODELOS);
   await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('precos', 'obter', []), ...chavesPrevistas('preparos', 'listar', [])]);
   return exec.executar(async (repos) => ({ precos: await repos.precos.obter(), preparos: await repos.preparos.listar() }));
 }
@@ -554,7 +579,7 @@ function juntarInsumos(doRegra3: readonly Insumo[], insumos: readonly Insumo[]) 
  */
 export async function importarDoRegra3(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
   recusarRegra3(buffetId);
-  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte), buffetId);
   const daVitrine = comSoOsOferecidos(catalogo);
   const pedidos = [...new Set(ids)];
   const exec = fonte.abrir(buffetId);
@@ -622,7 +647,7 @@ const emAberto = (p: Pedido) => !p.excluidoEm && !p.cancelamento && p.situacaoDa
 export async function excluirImportados(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
   recusarRegra3(buffetId);
   const escolhidos = new Set(ids);
-  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte), buffetId);
   const exec = fonte.abrir(buffetId);
   await exec.precarregar(CHAVES_DO_BUFFET);
   return exec.executar(async (repos, arm) => {
@@ -696,7 +721,10 @@ export interface ReceitaDosModelos {
 /** Um evento como a tela recebe: os produtos só os da lista (`produtos` de `NossosModelos`). */
 export type EventoNaTela = Omit<EventoDosModelos, 'criadoEm'>;
 export interface NossosModelos {
-  /** A lista pedida no próprio Regra 3 (ele vê e arruma o que é oferecido; não copia). */
+  /**
+   * A lista da gestão (Administração geral › Modelos: a administradora da plataforma vê e arruma o que é oferecido; não
+   * copia). Desde 12/11/2026 a loja Regra 3 recebe a lista das lojas (`false`), como as outras.
+   */
   regra3: boolean;
   produtos: ProdutoDosModelos[];
   receitas: ReceitaDosModelos[];
@@ -720,11 +748,12 @@ function eventosDo(catalogo: CatalogoLido): EventoDosModelos[] {
  * os produtos da lista). No Regra 3, a primeira leitura grava os eventos (o Natal de antes vira a lista explícita); a
  * leitura de outra loja nunca grava nada no Regra 3.
  */
-export async function nossosModelos(fonte: FonteDeDados, buffetId: string): Promise<NossosModelos> {
-  const regra3 = buffetId === REGRA_3;
-  let catalogo = await lerCatalogoDoRegra3(fonte);
+export async function nossosModelos(fonte: FonteDeDados, buffetId: string, opcoes: { gestao?: boolean; origem?: string } = {}): Promise<NossosModelos> {
+  // a gestão (12/11/2026): a lista da biblioteca para a administradora da plataforma (a rota confere), nunca a de uma loja
+  const regra3 = opcoes.gestao === true;
+  let catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte, opcoes.origem), buffetId);
   if (regra3 && !catalogo.eventos) {
-    await mudarEventos(fonte, buffetId, (eventos) => eventos);
+    await mudarEventos(fonte, FONTE_DOS_MODELOS, (eventos) => eventos);
     catalogo = await lerCatalogoDoRegra3(fonte);
   }
   let produtosTrazidos = new Set<string>();
@@ -770,9 +799,9 @@ async function mudarEventos<T = void>(
   buffetId: string,
   mudar: (eventos: EventoDosModelos[], catalogo: CatalogoLido, arm: Storage) => EventoDosModelos[] | { eventos: EventoDosModelos[]; resultado: T },
 ): Promise<T | undefined> {
-  if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 muda os eventos.');
+  if (buffetId !== FONTE_DOS_MODELOS) throw new Error('Só a biblioteca dos modelos muda os eventos.');
   const lido = await lerCatalogoDoRegra3(fonte);
-  const exec = fonte.abrir(REGRA_3);
+  const exec = fonte.abrir(FONTE_DOS_MODELOS);
   await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
   return exec.executar(async (_repos, arm) => {
     // os eventos de agora (lidos dentro da gravação: dois ajustes ao mesmo tempo não se perdem)
@@ -851,7 +880,7 @@ function eventosComItens(eventos: EventoDosModelos[], catalogo: CatalogoLido, id
  */
 export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
   recusarRegra3(buffetId);
-  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte), buffetId);
   // só as que o Regra 3 oferece (decisão da dona de 09/11/2026)
   const oferecidas = new Set(catalogo.receitasOferecidas);
   const pedidas = [...new Set(ids)].map((id) => (oferecidas.has(id) ? catalogo.receitas.find((r) => r.id === id) : undefined));
@@ -886,8 +915,8 @@ export const marcarReceitaOferecida = (fonte: FonteDeDados, buffetId: string, id
  * `marcarReceitaOferecida` (cada receita que passa a ser oferecida entra nas novidades). Uma que não existe recusa tudo.
  */
 export async function marcarReceitasOferecidas(fonte: FonteDeDados, buffetId: string, ids: readonly string[], oferecida: boolean) {
-  if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 escolhe as receitas oferecidas.');
-  const exec = fonte.abrir(REGRA_3);
+  if (buffetId !== FONTE_DOS_MODELOS) throw new Error('Só a biblioteca dos modelos escolhe as receitas oferecidas.');
+  const exec = fonte.abrir(FONTE_DOS_MODELOS);
   await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
   await exec.executar(async (repos, arm) => {
     const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? (await repos.receitas.listar());
@@ -909,7 +938,7 @@ export async function marcarReceitasOferecidas(fonte: FonteDeDados, buffetId: st
  * nas novidades do Regra 3 ("Natal: {nome} entrou" / "saiu").
  */
 export async function marcarNoNatal(fonte: FonteDeDados, buffetId: string, id: string, natal: boolean) {
-  if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 marca o Natal.');
+  if (buffetId !== FONTE_DOS_MODELOS) throw new Error('Só a biblioteca dos modelos marca o Natal.');
   // desde 11/11/2026 o Natal é um evento (`mudarItensDoEvento`): a marca põe e tira o produto da lista dele
   await mudarEventos(fonte, buffetId, (eventos, catalogo, arm) => {
     const produto = catalogo.produtos.find((p) => p.id === id);
@@ -969,6 +998,7 @@ function itemDoRegra3(catalogo: CatalogoLido, item: ItemDoAviso, id: string): { 
  */
 function origemParaAtualizar(r: Receita, catalogo: CatalogoLido): string | undefined {
   if (r.origemNoRegra3 !== undefined) return r.origemNoRegra3;
+  if (catalogo.soComMarca) return undefined;
   return !ehReceitaNova(r) && catalogo.receitas.some((x) => x.id === r.id) ? r.id : undefined;
 }
 
@@ -992,12 +1022,13 @@ async function buffetsComACopia(
 ): Promise<Set<string>> {
   const lidos = await Promise.all(
     [...new Set(buffets)]
-      .filter((buffetId) => buffetId !== REGRA_3)
+      // a loja Regra 3 recebe como as outras (decisão 6.4 da dona, 12/11/2026); a biblioteca, nunca
+      .filter((buffetId) => buffetId !== FONTE_DOS_MODELOS)
       .map(async (buffetId) => {
         try {
           const exec = fonte.abrir(buffetId);
           await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos, CHAVES_DO_CATALOGO.receitas]);
-          return (await exec.executar(async (_repos, arm) => temACopia(arm, catalogo, item, id))) ? buffetId : undefined;
+          return (await exec.executar(async (_repos, arm) => temACopia(arm, paraOBuffet(catalogo, buffetId), item, id))) ? buffetId : undefined;
         } catch (erro) {
           avisar(`Avisar os buffets: o buffet ${buffetId} ficou de fora (não foi possível ler): ${erro instanceof Error ? erro.message : String(erro)}`);
           return undefined;
@@ -1048,7 +1079,7 @@ function receitasAtualizadas(catalogo: CatalogoLido, doRegra3: Receita[], receit
   for (const r of doRegra3) {
     const { copiadaSozinha: _c, origemNoRegra3: _o, ...conteudo } = comInsumosDoBuffet(r, idDoInsumo);
     // a receita ligada ao produto, sem a marca e com o id da do Regra 3, é a cópia (a cópia antiga de "Novo buffet")
-    const ligada = copiaDoProduto === r.id ? lista.findIndex((x) => x.id === r.id && x.origemNoRegra3 === undefined) : -1;
+    const ligada = copiaDoProduto === r.id && !catalogo.soComMarca ? lista.findIndex((x) => x.id === r.id && x.origemNoRegra3 === undefined) : -1;
     const i = ligada >= 0 ? ligada : lista.findIndex((x) => origemParaAtualizar(x, catalogo) === r.id);
     if (i >= 0) {
       const copia = lista[i];
@@ -1092,7 +1123,7 @@ export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string,
   const aviso = avisos.find((a) => a.id === avisoId);
   if (!aviso?.para?.includes(buffetId) || !ehAcaoDeAtualizarModelo(aviso.acao)) throw new Error(MENSAGEM_AVISO_SEM_ATUALIZACAO);
   const { item, id } = aviso.acao;
-  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const catalogo = paraOBuffet(await lerCatalogoDoRegra3(fonte), buffetId);
   const { produto: doRegra3, receita: receitaDoRegra3 } = itemDoRegra3(catalogo, item, id);
   const embalagemDoRegra3 = doRegra3 && catalogo.embalagens.find((e) => e.id === doRegra3.embalagemId);
   const arquivos = await lerArquivosDoRegra3(fonte, doRegra3 ? [...arquivosDoProduto(doRegra3), ...(embalagemDoRegra3 ? [chaveDaImagemDaEmbalagem(embalagemDoRegra3.id)] : [])] : []);
@@ -1230,7 +1261,7 @@ function itemParaCompartilhar(catalogo: CatalogoLido, item: ItemDoAviso, id: str
 }
 
 async function registroDoRegra3(fonte: FonteDeDados) {
-  const exec = fonte.abrir(REGRA_3);
+  const exec = fonte.abrir(FONTE_DOS_MODELOS);
   await exec.precarregar(CHAVES_DAS_NOVIDADES);
   return exec.executar(async (_repos, arm) => registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)));
 }
@@ -1253,7 +1284,7 @@ export async function lerNovidadesDoRegra3(fonte: FonteDeDados): Promise<Novidad
  * é apagado) e ela sai da lista da administradora. Um id que não é de nenhuma: `MENSAGEM_NOVIDADE_DESCONHECIDA`.
  */
 export async function excluirNovidade(fonte: FonteDeDados, id: string) {
-  const exec = fonte.abrir(REGRA_3);
+  const exec = fonte.abrir(FONTE_DOS_MODELOS);
   await exec.precarregar(CHAVES_DAS_NOVIDADES);
   await exec.executar(async (_repos, arm) => {
     const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
@@ -1273,7 +1304,8 @@ export async function destinatarios(
   origem?: OrigemDoCompartilhar,
   avisar: (mensagem: string) => void = (m) => console.warn(m),
 ): Promise<(Destinatario & { temCopia?: boolean; jaRecebeu?: boolean })[]> {
-  const lista = ativos.filter((b) => b.id !== REGRA_3).map(({ id, nome }) => ({ id, nome }));
+  // a loja Regra 3 recebe como as outras (decisão 6.4 da dona, 12/11/2026)
+  const lista = ativos.filter((b) => b.id !== FONTE_DOS_MODELOS).map(({ id, nome }) => ({ id, nome }));
   if (!origem) return lista;
   const registro = await registroDoRegra3(fonte);
   const item = itemDaOrigem(registro, origem);
@@ -1298,7 +1330,7 @@ export async function compartilharNovidade(
   ativos: readonly Destinatario[],
   pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string; anexos?: unknown },
 ): Promise<{ aviso: AvisoDaPlataforma; buffets: number }> {
-  const podem = new Set(ativos.map((b) => b.id).filter((id) => id !== REGRA_3));
+  const podem = new Set(ativos.map((b) => b.id).filter((id) => id !== FONTE_DOS_MODELOS));
   const { origem } = pedido;
   const registroLido = await registroDoRegra3(fonte);
   const item = itemDaOrigem(registroLido, origem);
@@ -1319,26 +1351,35 @@ export async function compartilharNovidade(
     ...(pedido.para === 'todos' && { paraTodos: true }),
     ...(acao && { acao: { ...acao } }),
   });
-  // o aviso e as marcas numa gravação só do Regra 3: a receita oferecida, a entrada (ou a novidade do sistema)
-  // compartilhada e o aviso. Nunca sai um aviso de uma receita que não está oferecida.
   const anterior = origem.tipo === 'sistema' ? registroLido.sistema[origem.id] : origem.tipo === 'registro' ? registroLido.entradas.find((e) => e.id === origem.id)?.compartilhado : undefined;
   const todasAsLojas = [...new Set([...recebidosDe(anterior, avisosLidos), ...para])];
   const marca: Compartilhamento = { em: aviso.em, buffets: todasAsLojas.length, avisoId: aviso.id, para: todasAsLojas };
-  const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA, ...chavesDosEnvios(anexosDaTela)]);
-  const gravado = await exec.executar(async (_repos, arm) => {
-    const comAnexos = comOsAnexos(aviso, guardarAnexos(arm, anexosDaTela));
-    if (origem.tipo !== 'modelo') {
-      const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
-      arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comCompartilhamento(registro, origem, marca)));
-    }
-    if (item?.item === 'receita') {
+  // desde 12/11/2026 as marcas ficam na biblioteca e o aviso no Regra 3 (onde ficam os avisos da plataforma e os anexos
+  // enviados): três gravações, nesta ordem. 1. A receita passa a ser oferecida (nunca sai um aviso de uma receita que não
+  // está oferecida); 2. o aviso (os anexos são conferidos aqui: uma recusa para tudo, só a receita fica oferecida);
+  // 3. a entrada (ou a novidade do sistema) fica marcada como compartilhada.
+  const naBiblioteca = async (mudar: (arm: Storage) => void) => {
+    const marcas = fonte.abrir(FONTE_DOS_MODELOS);
+    await marcas.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS]);
+    await marcas.executar(async (_repos, arm) => mudar(arm));
+  };
+  if (item?.item === 'receita')
+    await naBiblioteca((arm) => {
       const oferecidas = lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? [];
       if (!oferecidas.includes(item.id)) arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...oferecidas, item.id]));
-    }
+    });
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVE_DOS_AVISOS_DA_PLATAFORMA, ...chavesDosEnvios(anexosDaTela)]);
+  const gravado = await exec.executar(async (_repos, arm) => {
+    const comAnexos = comOsAnexos(aviso, guardarAnexos(arm, anexosDaTela));
     guardarAviso(arm, comAnexos);
     return comAnexos;
   });
+  if (origem.tipo !== 'modelo')
+    await naBiblioteca((arm) => {
+      const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
+      arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comCompartilhamento(registro, origem, marca)));
+    });
   return { aviso: gravado, buffets: para.length };
 }
 

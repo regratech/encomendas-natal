@@ -15,7 +15,7 @@
  */
 import type { ServicoDeAutenticacao } from './autenticacao';
 import type { BancoDosBuffets } from './banco-de-chaves';
-import { REGRA_3, type CatalogoDeBuffets } from './buffets';
+import { ehBuffetProtegido, type CatalogoDeBuffets } from './buffets';
 import type { MembrosDosBuffets } from './membros';
 import type { RegistroDaPlataforma } from './plataforma';
 
@@ -45,7 +45,7 @@ export class ErroDoApagar extends Error {
 }
 
 export async function apagarBuffetDeVez(d: DependenciasDoApagar, buffetId: string, quem: QuemApaga): Promise<{ nome: string; linhas: Record<string, number> }> {
-  if (buffetId === REGRA_3) throw new ErroDoApagar('protegido');
+  if (ehBuffetProtegido(buffetId)) throw new ErroDoApagar('protegido');
   if (!d.catalogo.porId || !d.catalogo.apagarDeVez) throw new Error('Apagar o buffet de vez: o catálogo não apaga.');
   const buffet = await d.catalogo.porId(buffetId);
   if (!buffet) throw new ErroDoApagar('desconhecido');
@@ -91,7 +91,7 @@ export async function apagarVencidos(d: DependenciasDoApagar, agora: number): Pr
   const lista = await d.catalogo.listar();
   const vencidos = lista.filter(
     // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
-    (b) => b.id !== REGRA_3 && b.situacao === 'em exclusao' && !!b.apagarEm && Date.parse(b.apagarEm) <= agora,
+    (b) => !ehBuffetProtegido(b.id) && b.situacao === 'em exclusao' && !!b.apagarEm && Date.parse(b.apagarEm) <= agora,
   );
   const apagados: string[] = [];
   const falharam: string[] = [];
@@ -110,7 +110,8 @@ export async function apagarVencidos(d: DependenciasDoApagar, agora: number): Pr
   if (d.bancos?.buffetsComArquivos && d.bancos.apagarArquivosDoBuffet && d.catalogo.porId) {
     const naLista = new Set(lista.map((b) => b.id));
     for (const id of await d.bancos.buffetsComArquivos()) {
-      if (id === REGRA_3 || naLista.has(id)) continue;
+      // nunca o Regra 3 nem a biblioteca dos modelos (que não está na lista nem no `porId`)
+      if (ehBuffetProtegido(id) || naLista.has(id)) continue;
       try {
         if (await d.catalogo.porId(id)) continue;
         await d.bancos.apagarArquivosDoBuffet(id);

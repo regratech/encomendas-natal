@@ -17,7 +17,7 @@ import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { BIBLIOTECA, configuracaoDosEnderecos, criarCatalogoNaMemoria } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
 import { criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO } from './plataforma';
@@ -39,7 +39,8 @@ async function montar(ajustar: (ps: Produto[]) => Produto[] = (ps) => ps) {
   const membros = criarMembrosNaMemoria();
   const administradores = criarAdministradoresNaMemoria();
   const bancos = criarBancosNaMemoria();
-  const r3 = bancos.armazenamentoDe(REGRA_3);
+  // os modelos moram na biblioteca (12/11/2026), não mais na loja Regra 3
+  const r3 = bancos.armazenamentoDe(BIBLIOTECA);
   const produtos = ajustar(PRODUTOS_DA_PLANILHA.map((p) => (p.id === P1.id ? { ...p, fotos: [{ id: 'f1', tipo: 'image/png' }] } : p.id === P3.id ? P3 : p)));
   r3.setItem('encomendas:produtos', JSON.stringify(produtos));
   r3.setItem('encomendas:descricoes-semeadas', 'true');
@@ -84,9 +85,9 @@ describe('"Produtos Festa salva": importar', () => {
     const { buffet, bancos, r3, dona } = await montar();
     const antesDoR3 = r3.getItem('encomendas:produtos');
     const b = await buffet('b');
-    // a sessão diz que o botão aparece (no Regra 3, não)
+    // a sessão diz que o botão aparece (desde 12/11/2026 também na loja Regra 3, que copia como as outras)
     expect((await corpo(b.adm.buscar('/api/sessao'))).produtosFestasalva).toBe(true);
-    expect((await corpo(dona.buscar('/api/sessao'))).produtosFestasalva).toBeUndefined();
+    expect((await corpo(dona.buscar('/api/sessao'))).produtosFestasalva).toBe(true);
 
     const antes = await lista(b.adm);
     expect(antes.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
@@ -177,7 +178,7 @@ describe('"Produtos Festa salva": excluir', () => {
 });
 
 describe('"Produtos Festa salva": quem pode', () => {
-  it('sem sessão, cliente, equipe, administrador de outro buffet e o Regra 3: recusados', async () => {
+  it('sem sessão, cliente, equipe e administrador de outro buffet: recusados; a loja Regra 3 vê a lista como as outras', async () => {
     const { buffet, em, emVarios, dona } = await montar();
     const b = await buffet('b');
     await buffet('c');
@@ -201,8 +202,8 @@ describe('"Produtos Festa salva": quem pode', () => {
     expect((await deC.nav.postar('/api/sessao/entrar', { email: DONO('c').email, senha: DONO('c').senha })).status).toBe(200);
     deC.atual.host = B;
     expect(await estados(deC.nav)).toEqual([401, 401, 401]);
-    // o administrador do Regra 3 (a dona)
-    expect(await estados(dona)).toEqual([403, 403, 403]);
+    // o administrador da loja Regra 3 (a dona): desde 12/11/2026 copia da biblioteca como as outras
+    expect((await dona.buscar('/api/produtos-festasalva')).status).toBe(200);
     // nada mudou em B
     expect(await resultado<unknown[]>(b.adm.chamar('produtos', 'listar'))).toEqual([]);
   });
@@ -211,8 +212,8 @@ describe('"Produtos Festa salva": quem pode', () => {
 describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
   /** O que o Regra 3 tem (pela dona). */
   const doRegra3 = async (dona: Nav) => ({
-    receitas: await resultado<Receita[]>(dona.chamar('receitas', 'listar')),
-    insumos: await resultado<Insumo[]>(dona.chamar('insumos', 'listar')),
+    receitas: await resultado<Receita[]>(dona.naBiblioteca('receitas', 'listar')),
+    insumos: await resultado<Insumo[]>(dona.naBiblioteca('insumos', 'listar')),
   });
 
   it('a receita do buffet com o mesmo id fica; a trazida ganha outro id (e a marca); o insumo de mesmo nome do buffet nunca sai', async () => {
@@ -350,12 +351,12 @@ describe('"Produtos Festa salva": o preço de venda do Regra 3 na lista (pedido 
     const { buffet, dona } = await montar();
     const b = await buffet('b');
     const [produtos, receitas, precos, embalagens, insumos, preparos] = await Promise.all([
-      resultado<Produto[]>(dona.chamar('produtos', 'listar')),
-      resultado<Receita[]>(dona.chamar('receitas', 'listar')),
-      resultado<TabelaDePrecos>(dona.chamar('precos', 'obter')),
-      resultado<Embalagem[]>(dona.chamar('embalagens', 'listar')),
-      resultado<Insumo[]>(dona.chamar('insumos', 'listar')),
-      resultado<Preparo[]>(dona.chamar('preparos', 'listar')),
+      resultado<Produto[]>(dona.naBiblioteca('produtos', 'listar')),
+      resultado<Receita[]>(dona.naBiblioteca('receitas', 'listar')),
+      resultado<TabelaDePrecos>(dona.naBiblioteca('precos', 'obter')),
+      resultado<Embalagem[]>(dona.naBiblioteca('embalagens', 'listar')),
+      resultado<Insumo[]>(dona.naBiblioteca('insumos', 'listar')),
+      resultado<Preparo[]>(dona.naBiblioteca('preparos', 'listar')),
     ]);
     const itens = (await lista(b.adm)).produtos as unknown as { id: string; preco: number | null }[];
     const p1 = itens.find((p) => p.id === P1.id)!;

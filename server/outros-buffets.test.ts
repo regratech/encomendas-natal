@@ -18,7 +18,7 @@ import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, navegadorComCaminhos, resultado } from '../testes/navegador';
 import { CAMINHO_DO_CRON, criarApp, MENSAGEM_CONFIRME_O_NOME, MENSAGEM_ENTRE_DE_NOVO, MENSAGEM_SITUACAO_JA_MUDOU } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
+import { BIBLIOTECA, configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
 import { garantirUsuario } from './contas-de-acesso';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria, identidadeDoEmail } from './membros';
@@ -51,6 +51,10 @@ function montar(opcoes: { segredoDoCron?: string } = { segredoDoCron: 'segredo-d
   r3.setItem('encomendas:produto-midia:f1p', JSON.stringify(FOTO(11)));
   r3.setItem('encomendas:produto-midia:f2', JSON.stringify(FOTO(2)));
   r3.setItem('encomendas:pedidos', JSON.stringify([{ id: 'p-do-r3', numero: 5410, contaId: 'c1', itens: [], subtotal: 0, total: 0, criadoEm: '2026-10-01T10:00:00.000Z' }]));
+  // a biblioteca dos modelos (12/11/2026) nasce como cópia do catálogo do Regra 3, com os mesmos ids (sem os pedidos)
+  const bib = bancos.armazenamentoDe(BIBLIOTECA);
+  for (const chave of ['encomendas:produtos', 'encomendas:descricoes-semeadas', 'encomendas:produto-midia:f1', 'encomendas:produto-midia:f1p', 'encomendas:produto-midia:f2'])
+    bib.setItem(chave, r3.getItem(chave)!);
   const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
   // a função do banco que apaga as linhas de um buffet, na memória: tira as chaves de dados dele
   const catalogo = criarCatalogoNaMemoria(undefined, agora, { aoApagarDeVez: (id) => bancos.esquecerDados(id) });
@@ -65,7 +69,7 @@ function montar(opcoes: { segredoDoCron?: string } = { segredoDoCron: 'segredo-d
     expect((await n.entrarComoAdm()).status).toBe(200);
     return n;
   };
-  return { app, falsa, membros, administradores, bancos, catalogo, registro, noHost, em, dona, r3, avancar };
+  return { app, falsa, membros, administradores, bancos, catalogo, registro, noHost, em, dona, r3, bib, avancar };
 }
 
 const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
@@ -128,12 +132,13 @@ describe('"Outras lojas": quem vê e quem pode', () => {
 
 describe('criar um buffet e entrar nele pelo endereço dele', () => {
   it('o buffet novo nasce vazio, só com os insumos do Regra 3 (05/11/2026), e traz pelo botão "Produtos Festa salva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
-    const { dona, em, registro, falsa, membros, r3, bancos } = montar();
+    const { dona, em, registro, falsa, membros, r3, bib, bancos } = montar();
     const n = await dona();
     const antesDoR3 = r3.getItem('encomendas:produtos');
-    // no Regra 3, todos os insumos marcados como "Não uso": a marca não vai para o buffet (pedido da dona de 03/11/2026)
+    // na biblioteca (de onde vêm os insumos da loja nova desde 12/11/2026), todos os insumos marcados como "Não uso": a
+    // marca não vai para o buffet (pedido da dona de 03/11/2026)
     const insumosDoR3 = await resultado<Insumo[]>(n.chamar('insumos', 'listar'));
-    r3.setItem('encomendas:insumos', JSON.stringify(insumosDoR3.map((i) => ({ ...i, naoUso: true }))));
+    bib.setItem('encomendas:insumos', JSON.stringify(insumosDoR3.map((i) => ({ ...i, naoUso: true }))));
 
     // a escolha de produtos que vier na criação não vale mais: o buffet nasce vazio
     const r = await criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id, P2.id] });

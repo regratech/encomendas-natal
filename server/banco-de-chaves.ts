@@ -17,7 +17,7 @@ import { arquivoDoValor, BUCKET, caminhoDaChave, ehChaveDeArquivo, valorDoArquiv
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { criarArmazenamento } from './armazenamento';
 import { PRIMEIRO_NUMERO_DE_PEDIDO } from '@/dominio/pedidos';
-import { MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
+import { BIBLIOTECA, MENSAGEM_BIBLIOTECA_PROTEGIDA, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
 import { CONTADOR_DOS_PEDIDOS, estadoDoValor, textoDoEstado, type Estado, type Mudanca } from './tabelas';
 
 /** Uma chave como está no banco agora. */
@@ -158,6 +158,8 @@ export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
     doBuffet: (buffetId) => bancoSupabaseDoBuffet(cliente, exigirBuffet(buffetId)),
     async apagarArquivosDoBuffet(buffetId) {
       if (exigirBuffet(buffetId) === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      // os arquivos da biblioteca dos modelos nunca saem por aqui (nem pela varredura do cron)
+      if (buffetId === BIBLIOTECA) throw new Error(MENSAGEM_BIBLIOTECA_PROTEGIDA);
       // só o que está dentro de `b/<buffet>/` (nunca outro caminho: cada nome listado é conferido em `itensDaPasta`)
       const caminhos = await arquivosDaPasta(`${PREFIXO_DOS_BUFFETS_NO_BUCKET}${buffetId}/`);
       for (let i = 0; i < caminhos.length; i += LOTE_DO_BUCKET) {
@@ -417,6 +419,8 @@ export function criarBancosNaMemoria(
     },
     async apagarArquivosDoBuffet(buffetId) {
       if (exigirBuffet(buffetId) === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      // os arquivos da biblioteca dos modelos nunca saem por aqui (nem pela varredura do cron)
+      if (buffetId === BIBLIOTECA) throw new Error(MENSAGEM_BIBLIOTECA_PROTEGIDA);
       const armazenamento = armazenamentoDe(buffetId);
       const chaves = chavesDe(armazenamento, ehChaveDeArquivo);
       for (const chave of chaves) armazenamento.removeItem(chave);

@@ -12,7 +12,7 @@ import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador } from '../testes/navegador';
 import { criarApp } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { BIBLIOTECA, configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
 import { criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA } from './plataforma';
@@ -30,7 +30,8 @@ async function montar() {
   void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
   const administradores = criarAdministradoresNaMemoria();
   const bancos = criarBancosNaMemoria();
-  const r3 = bancos.armazenamentoDe(REGRA_3);
+  // os modelos moram na biblioteca (12/11/2026), não mais na loja Regra 3
+  const r3 = bancos.armazenamentoDe(BIBLIOTECA);
   // P1 com uma foto e um vídeo; P2 fora da vitrine do Regra 3 (não é oferecido)
   const produtos: Produto[] = PRODUTOS_DA_PLANILHA.map((p) =>
     p.id === P1.id
@@ -122,11 +123,11 @@ describe('Modelos festa salva: ver o produto e a receita antes de copiar', () =>
     expect((await adm.buscar(`/api/nossos-modelos/midia/${encodeURIComponent(P1.id)}/..%2Fprodutos`)).status).toBe(404);
   });
 
-  it('só o administrador de outra loja: sem sessão recusa, e o Regra 3 abre os dele (não por aqui)', async () => {
+  it('só o administrador de uma loja: sem sessão recusa; a loja Regra 3 abre como as outras (12/11/2026)', async () => {
     const { dona, em } = await montar();
     const semSessao = em('loja-b.exemplo.test');
     for (const caminho of [`/api/nossos-modelos/produtos/${P1.id}`, `/api/nossos-modelos/receitas/${P1.receitaId}`, `/api/nossos-modelos/midia/${P1.id}/foto-p1`])
       expect((await semSessao.buscar(caminho)).status).toBe(401);
-    expect((await dona.buscar(`/api/nossos-modelos/produtos/${P1.id}`)).status).toBe(403);
+    expect((await dona.buscar(`/api/nossos-modelos/produtos/${P1.id}`)).status).toBe(200);
   });
 });

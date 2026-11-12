@@ -21,7 +21,7 @@ import type { ArmazenamentoDoServidor } from './armazenamento';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { arquivoDoValor, ehChaveDeArquivo, valorDoArquivo } from './armazenamento-supabase';
 import { ehBancoDosBuffets, exigirBuffet, type BancoDeChaves, type BancoDosBuffets } from './banco-de-chaves';
-import { REGRA_3 } from './buffets';
+import { BIBLIOTECA, REGRA_3 } from './buffets';
 import { estadoDoValor, mudancaDaChave, textoDoEstado, type Estado } from './tabelas';
 
 export type Tarefa<T> = (repos: Repositorios, armazenamento: Storage) => Promise<T>;
@@ -68,26 +68,36 @@ export interface FonteDeDados {
 // ---------------------------------------------------------------------------------------------------------------------
 // Fonte local
 
-/** O armazenamento de sempre, com uma chamada por vez (duas gravações nunca se misturam). */
-export function criarFonteLocal(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDosRepositorios = {}): FonteDeDados {
-  const repos = criarRepositoriosLocais(armazenamento, opcoes);
+/**
+ * O armazenamento de sempre, com uma chamada por vez (duas gravações nunca se misturam). Os arquivos de `dados/` (ou a
+ * memória) são do Regra 3; com `biblioteca` (12/11/2026), também os da biblioteca dos modelos (outra pasta), que registra
+ * as novidades (`registrarNovidadesDoRegra3`). Outro buffet: erro.
+ */
+export function criarFonteLocal(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDosRepositorios = {}, biblioteca?: ArmazenamentoDoServidor): FonteDeDados {
   let fila: Promise<unknown> = Promise.resolve();
   const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
     const resultado = fila.then(tarefa, tarefa);
     fila = resultado.catch(() => undefined);
     return resultado;
   };
-  const execucao: Execucao = {
-    precarregar: async () => undefined,
-    executar: (tarefa) => umPorVez(() => tarefa(repos, armazenamento)),
+  const execucaoDe = (arm: ArmazenamentoDoServidor, o: OpcoesDosRepositorios) => {
+    const repos = criarRepositoriosLocais(arm, o);
+    const execucao: Execucao = {
+      precarregar: async () => undefined,
+      executar: (tarefa) => umPorVez(() => tarefa(repos, arm)),
+    };
+    return { execucao, armazenamento: arm };
   };
-  // os arquivos de `dados/` (ou a memória) são de um buffet só: o Regra 3
-  const soDoRegra3 = (buffetId: string) => {
-    if (buffetId !== REGRA_3) throw new Error('Os dados locais são só do Regra 3.');
+  const dados = new Map([[REGRA_3, execucaoDe(armazenamento, opcoes)]]);
+  if (biblioteca) dados.set(BIBLIOTECA, execucaoDe(biblioteca, { ...opcoes, registrarNovidadesDoRegra3: true }));
+  const doBuffet = (buffetId: string) => {
+    const d = dados.get(buffetId);
+    if (!d) throw new Error('Os dados locais são só do Regra 3 e da biblioteca dos modelos.');
+    return d;
   };
   return {
-    abrir: (buffetId) => (soDoRegra3(buffetId), execucao),
-    versao: async (buffetId) => (soDoRegra3(buffetId), armazenamento.versao()),
+    abrir: (buffetId) => doBuffet(buffetId).execucao,
+    versao: async (buffetId) => doBuffet(buffetId).armazenamento.versao(),
   };
 }
 
@@ -239,10 +249,12 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
       arquivosPorEndereco: true,
       // o primeiro número de pedido é o do buffet: o contador do banco aplica (`buffets.primeiro_numero_do_pedido`)
       primeiroNumeroDoPedido: 1,
-      // as sementes (produtos, receitas, embalagem e insumos da planilha) são só do Regra 3
-      semSemente: buffetId !== REGRA_3,
-      // as novidades do Regra 3 (central de avisos, 09/11/2026): só o Regra 3 registra
-      registrarNovidadesDoRegra3: buffetId === REGRA_3,
+      // as sementes (produtos, receitas, embalagem e insumos da planilha) são só do Regra 3 e da biblioteca dos modelos
+      // (12/11/2026: as duas já nascem com as listas gravadas; a semente só aparece onde nada foi gravado)
+      semSemente: buffetId !== REGRA_3 && buffetId !== BIBLIOTECA,
+      // as novidades do Festa salva (central de avisos, 09/11/2026): desde 12/11/2026, só a biblioteca dos modelos registra
+      // (as mudanças na loja Regra 3 são dela)
+      registrarNovidadesDoRegra3: buffetId === BIBLIOTECA,
       reservarNumeroDoPedido: async (minimo) => {
         exigirRodadaCompleta();
         if (numeroReservado === undefined || numeroReservado < minimo) numeroReservado = Math.max(await banco.proximoNumeroDoPedido(minimo), minimo);

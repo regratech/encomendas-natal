@@ -76,8 +76,8 @@ describe('caixa de entrada: Festa salva', () => {
       expect(lida.meuBuffet).toEqual([]);
       expect(lida.naoLidas).toBe(1);
     }
-    // o Regra 3 escreveu: não recebe o próprio aviso na caixa; vê nos enviados
-    expect((await caixa(dona)).festaSalva).toEqual([]);
+    // a loja Regra 3 recebe como as outras (decisão 6.4 da dona, 12/11/2026); a administradora vê também nos enviados
+    expect((await caixa(dona)).festaSalva.map((a) => a.titulo)).toEqual(['Novidade']);
     const enviados = await corpo<{ avisos: { id: string }[] }>(dona.buscar('/api/plataforma/avisos'));
     expect(enviados.avisos.map((a) => a.id)).toEqual([aviso.id]);
   });

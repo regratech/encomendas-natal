@@ -55,8 +55,8 @@ export async function avisosDaPlataforma(fonte: FonteDeDados): Promise<AvisoDaPl
   return exec.executar(async (_repos, arm) => avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)));
 }
 
-/** Os avisos que este buffet recebe (o Regra 3, nenhum). */
-export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (buffetId === REGRA_3 ? [] : avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId));
+/** Os avisos que este buffet recebe (desde 12/11/2026 a loja Regra 3 também, como as outras: decisão 6.4 da dona). */
+export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId);
 
 /**
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os
