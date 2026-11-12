@@ -1,0 +1,58 @@
+/**
+ * A vitrine viva (pedido da dona de 11/11/2026), pela API como um navegador de verdade: o ícone de cada categoria (só o
+ * administrador escolhe; a vitrine, qualquer visitante, lê).
+ */
+import { describe, expect, it } from 'vitest';
+import { criarRepositoriosRemotos } from '@/dados/remotos';
+import { MENSAGEM_ICONE_INVALIDO } from '@/dominio/icones-das-categorias';
+import { criarAppDeTeste } from '../testes/autenticacao-falsa';
+import { navegador, resultado } from '../testes/navegador';
+import { criarArmazenamento } from './armazenamento';
+
+async function cenario() {
+  const app = criarAppDeTeste(criarArmazenamento());
+  const adm = navegador(app);
+  await adm.entrarComoAdm();
+  const repos = criarRepositoriosRemotos('/api', adm.buscar);
+  const ana = navegador(app);
+  await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  return { app, ana, repos };
+}
+
+describe('ícones das categorias', () => {
+  it('sem nada guardado, nenhuma categoria tem ícone; o administrador põe, troca e tira', async () => {
+    const { repos } = await cenario();
+    expect(await repos.categorias.icones()).toEqual({});
+    expect(await repos.categorias.definirIcone('Tortas', 'fatia-de-bolo')).toEqual({ Tortas: 'fatia-de-bolo' });
+    expect(await repos.categorias.definirIcone('saladas', 'salada')).toEqual({ Tortas: 'fatia-de-bolo', Saladas: 'salada' });
+    expect(await repos.categorias.definirIcone('Tortas', 'bolo')).toEqual({ Tortas: 'bolo', Saladas: 'salada' });
+    expect(await repos.categorias.definirIcone('Tortas', null)).toEqual({ Saladas: 'salada' });
+    expect(await repos.categorias.icones()).toEqual({ Saladas: 'salada' });
+  });
+
+  it('ícone fora da lista é recusado; categoria fora da lista não muda nada', async () => {
+    const { repos } = await cenario();
+    await expect(repos.categorias.definirIcone('Tortas', 'foguete')).rejects.toThrow(MENSAGEM_ICONE_INVALIDO);
+    expect(await repos.categorias.definirIcone('Bebidas', 'bebida')).toEqual({});
+  });
+
+  it('renomear leva o ícone junto; excluir tira o ícone da categoria', async () => {
+    const { repos } = await cenario();
+    await repos.categorias.definirIcone('Tortas', 'bolo');
+    await repos.categorias.definirIcone('Saladas', 'salada');
+    await repos.categorias.renomear('Tortas', 'Tortas doces');
+    expect(await repos.categorias.icones()).toEqual({ 'Tortas doces': 'bolo', Saladas: 'salada' });
+    await repos.categorias.excluir('Saladas', 'Sobremesas');
+    expect(await repos.categorias.icones()).toEqual({ 'Tortas doces': 'bolo' });
+  });
+
+  it('cliente e visitante leem os ícones, mas não escolhem', async () => {
+    const { app, ana, repos } = await cenario();
+    await repos.categorias.definirIcone('Tortas', 'bolo');
+    const visitante = navegador(app);
+    for (const quem of [ana, visitante]) {
+      expect((await quem.chamar('categorias', 'definirIcone', 'Tortas', 'pizza')).status).toBe(quem === ana ? 403 : 401);
+      expect(await resultado(quem.chamar('categorias', 'icones'))).toEqual({ Tortas: 'bolo' });
+    }
+  });
+});

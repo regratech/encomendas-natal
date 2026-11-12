@@ -21,6 +21,7 @@ import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
 import { plataformaDeMentira } from './plataforma-de-mentira';
+import { vitrineVivaDeMentira } from './vitrine-viva-de-mentira';
 
 /** Um armazenamento só da memória desta página: a prévia nunca grava nada de verdade. */
 function memoria(): Storage {
@@ -77,6 +78,8 @@ async function montarApp(busca: URLSearchParams) {
       banner: BANNERS[previa] ?? BANNERS['banner-automatico'],
     }),
   );
+  // a vitrine viva (11/11/2026): fotos e ícones das categorias, em cartões ou em lista
+  if (previa === 'vitrine-viva' || previa === 'vitrine-viva-lista') vitrineVivaDeMentira(guardado, previa === 'vitrine-viva' ? 'cartoes' : 'lista');
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');
@@ -107,16 +110,22 @@ async function montarApp(busca: URLSearchParams) {
   );
 }
 
-/** `?clicar=`: clica no botão com este texto assim que ele aparece (ex.: abrir a janela de uma embalagem nova). */
-function clicarQuandoAparecer(texto: string | null) {
-  if (!texto) return;
+/**
+ * `?clicar=`: clica no botão com este texto assim que ele aparece (ex.: abrir a janela de uma embalagem nova). Vários
+ * separados por "|" (11/11/2026): um depois do outro (a aba e depois o botão dentro dela).
+ */
+function clicarQuandoAparecer(pedido: string | null) {
+  if (!pedido) return;
+  const [texto, ...depois] = pedido.split('|');
   const vigia = setInterval(() => {
     // o texto exato ou, sem ele, o botão que tem o texto (o aviso da caixa: o título junto da data)
     const botoes = [...document.querySelectorAll('button')];
-    const botao = botoes.find((b) => b.textContent?.trim() === texto) ?? botoes.find((b) => b.textContent?.includes(texto));
+    const botao =
+      botoes.find((b) => b.textContent?.trim() === texto) ?? botoes.find((b) => b.getAttribute('aria-label') === texto) ?? botoes.find((b) => b.textContent?.includes(texto));
     if (botao) {
       clearInterval(vigia);
       botao.click();
+      if (depois.length) clicarQuandoAparecer(depois.join('|'));
     }
   }, 200);
   setTimeout(() => clearInterval(vigia), 120000);

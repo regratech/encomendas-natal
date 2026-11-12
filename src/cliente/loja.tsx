@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useCategorias, useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
+import { IconeDaCategoria } from '@/componentes/icone-da-categoria';
+import { useCategorias, useConfiguracao, useEmbalagens, useIconesDasCategorias, useProdutosAoVivo } from '@/dados/consultas';
 import { CATEGORIAS_DE_FABRICA, categoriasDaTela } from '@/dominio/categorias';
+import { iconeDe, type IdDoIcone } from '@/dominio/icones-das-categorias';
 import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { CapaDaLoja } from './capa-da-loja';
+import { useEntradaSuave } from './entrada-suave';
 import { CartaoDoProduto, LinhaDoProduto } from './linha-do-produto';
 import { RodapeDaLoja } from './rodape-da-loja';
 import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, useSacola } from './sacola';
@@ -39,6 +42,8 @@ export function Loja() {
   const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
   const listaDeCategorias = useCategorias();
+  // o ícone de cada categoria (11/11/2026): chega depois, sem segurar a vitrine (sem ele, só o nome)
+  const icones = useIconesDasCategorias().data;
   const configuracao = useConfiguracao();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
   const { busca, setBusca } = useBuscaDaLoja();
@@ -129,7 +134,7 @@ export function Loja() {
               className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
             >
               {secoes.map((s) => (
-                <Filtro key={s.categoria} ligado={ativa === idDaCategoria(s.categoria)} aoClicar={() => irPara(s.categoria)}>
+                <Filtro key={s.categoria} ligado={ativa === idDaCategoria(s.categoria)} icone={iconeDe(icones, s.categoria)} aoClicar={() => irPara(s.categoria)}>
                   {s.categoria}
                 </Filtro>
               ))}
@@ -179,18 +184,19 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
     const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? `hidden ${aparece}` : '';
     return modo === 'lista' ? (
       <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={visibilidade}>
-        {itens.map((p) => (
-          <li key={p.id} className="border-b border-border last:border-b-0">
+        {itens.map((p, i) => (
+          <ItemQueSurge key={p.id} indice={i} className="border-b border-border last:border-b-0">
             <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
-          </li>
+          </ItemQueSurge>
         ))}
       </ul>
     ) : (
-      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid gap-3 pt-4 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3', visibilidade)}>
-        {itens.map((p) => (
-          <li key={p.id} className="min-w-0">
+      // a foto grande em cima (11/11/2026): duas colunas já no celular, três no computador e quatro no largo
+      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid grid-cols-2 gap-3 pt-4 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4', visibilidade)}>
+        {itens.map((p, i) => (
+          <ItemQueSurge key={p.id} indice={i} className="min-w-0">
             <CartaoDoProduto produto={p} embalagem={embalagemDe(p)} />
-          </li>
+          </ItemQueSurge>
         ))}
       </ul>
     );
@@ -204,18 +210,29 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
   );
 }
 
-function Filtro({ ligado, aoClicar, children }: { ligado: boolean; aoClicar(): void; children: string }) {
+/** Um produto da lista ou da grade com a entrada suave (`entrada-suave.tsx`). */
+function ItemQueSurge({ indice, className, children }: { indice: number; className: string; children: ReactNode }) {
+  const surgir = useEntradaSuave<HTMLLIElement>(indice);
+  return (
+    <li ref={surgir.ref} data-surgir={surgir['data-surgir']} style={surgir.style} className={cn(className, surgir.className)}>
+      {children}
+    </li>
+  );
+}
+
+function Filtro({ ligado, icone, aoClicar, children }: { ligado: boolean; icone?: IdDoIcone; aoClicar(): void; children: string }) {
   return (
     <button
       type="button"
       aria-current={ligado ? 'true' : undefined}
       onClick={aoClicar}
       className={cn(
-        'h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         // a escolhida segue o tema ativo: o fundo é o destaque e o texto, o "sobre o destaque" (nada de cor fixa)
         ligado ? 'border-primary bg-primary text-primary-foreground shadow-sm hover:border-primary-forte hover:bg-primary-forte' :'border-input bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
       )}
     >
+      <IconeDaCategoria id={icone} />
       {children}
     </button>
   );

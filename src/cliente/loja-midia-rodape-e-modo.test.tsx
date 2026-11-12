@@ -125,14 +125,14 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
     expect(listas[0].className).not.toMatch(/hidden/);
   });
 
-  it('cartões nas duas telas: a grade (1 coluna no celular, 2 no computador), com foto, nome, preço e o + de adicionar', async () => {
+  it('cartões nas duas telas: a grade (2 colunas no celular, 3 no computador, 4 no largo; 11/11/2026), com a foto grande em cima, nome, preço e Adicionar', async () => {
     const { listas } = await lojaCom({ computador: 'cartoes', celular: 'cartoes' });
     expect(listas).toHaveLength(1);
     expect(listas[0]).toHaveAttribute('data-modo-da-loja', 'cartoes');
-    expect(listas[0]).toHaveClass('grid', 'sm:grid-cols-2', 'xl:grid-cols-3');
+    expect(listas[0]).toHaveClass('grid', 'grid-cols-2', 'lg:grid-cols-3', 'xl:grid-cols-4');
     const cartao = within(listas[0] as HTMLElement).getByText('Beef Wellington').closest('article')!;
     expect(cartao).toHaveAttribute('data-cartao-do-produto');
-    expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-square');
+    expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-[4/3]');
     expect(within(cartao).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 

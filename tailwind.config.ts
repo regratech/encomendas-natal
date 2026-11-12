@@ -36,6 +36,24 @@ export default {
         md: '10px',
         sm: '7px',
       },
+      // a sacola que pula ao pôr um produto (11/11/2026): curtas, sem repetir; `motion-safe` nas telas
+      keyframes: {
+        'sacola-pula': {
+          '0%, 100%': { transform: 'translateY(0) rotate(0)' },
+          '30%': { transform: 'translateY(-4px) rotate(-8deg)' },
+          '55%': { transform: 'translateY(0) rotate(5deg)' },
+          '75%': { transform: 'translateY(-1px) rotate(-2deg)' },
+        },
+        'bolinha-estala': {
+          '0%': { transform: 'scale(0.4)', opacity: '0' },
+          '55%': { transform: 'scale(1.25)', opacity: '1' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+      },
+      animation: {
+        'sacola-pula': 'sacola-pula 520ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+        'bolinha-estala': 'bolinha-estala 360ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
       boxShadow: {
         cartao: '0 1px 2px hsl(var(--sombra) / 0.04), 0 6px 20px -8px hsl(var(--sombra) / 0.08)',
         elevado: '0 2px 4px hsl(var(--sombra) / 0.05), 0 14px 32px -12px hsl(var(--sombra) / 0.16)',

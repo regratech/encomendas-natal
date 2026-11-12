@@ -49,9 +49,10 @@ export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produt
 
 /**
  * Adicionar, que vira − n + quando está na sacola; produto esgotado mostra só o aviso (não dá para pôr na sacola).
- * `forma`: 'texto' (padrão) é o botão "Adicionar"; 'mais' é o botão quadrado "+" dos cartões e da lista da vitrine.
+ * `forma`: 'texto' (padrão) é o botão "Adicionar"; 'mais' é o botão quadrado "+" da lista da vitrine; 'cartao' (11/11/2026)
+ * é o botão cheio "+ Adicionar" dos cartões e dos destaques, que o leitor de tela ouve com o nome do produto.
  */
-export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' }) {
+export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' | 'cartao' }) {
   const { linhas, definir, adicionar } = useSacola();
   // a vitrine fechada (06/11/2026): não põe nem aumenta (diminuir e tirar continuam)
   const { aberta } = useVitrineAberta();
@@ -74,6 +75,23 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
         aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))}
       />
     );
+  if (forma === 'cartao') {
+    return (
+      <button
+        type="button"
+        aria-label={`Adicionar ${produto.nome}`}
+        disabled={!aberta}
+        onClick={() => void adicionar(produto.id, 1)}
+        className={cn(
+          'inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-[background-color,transform] hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary',
+          className,
+        )}
+      >
+        <Plus className="h-4 w-4" aria-hidden />
+        Adicionar
+      </button>
+    );
+  }
   if (forma === 'mais') {
     return (
       <button

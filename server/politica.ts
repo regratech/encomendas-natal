@@ -159,6 +159,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // a lista das categorias da vitrine (04/11/2026), na ordem das abas: a vitrine abre sem login; criar, renomear,
   // excluir e mover ficam com o administrador
   'categorias.listar': { anonimo: (r) => r.categorias.listar() },
+  // o ícone de cada categoria (11/11/2026): a barra da vitrine mostra; escolher fica com o administrador
+  'categorias.icones': { anonimo: (r) => r.categorias.icones() },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': {
     cliente: async (r, [novo], q) => {

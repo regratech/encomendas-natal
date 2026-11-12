@@ -13,7 +13,7 @@ async function lojaEmCartoes() {
 }
 
 describe('cartão do produto (vitrine nova)', () => {
-  it('mostra foto, nome, descrição, preço e o + de adicionar; depois de clicar, "− 1 +" no lugar', async () => {
+  it('mostra foto, nome, descrição, preço e o Adicionar; depois de clicar, "− 1 +" no lugar', async () => {
     const u = userEvent.setup();
     const repositorios = await lojaEmCartoes();
     const frango = (await repositorios.produtos.listar()).find((p) => p.nome === 'Torta de Frango - 20cm')!;
@@ -21,7 +21,7 @@ describe('cartão do produto (vitrine nova)', () => {
     renderizarApp('/', { repositorios });
     const cartao = (await screen.findByText('Torta de Frango - 20cm')).closest('article')!;
     expect(cartao).toHaveAttribute('data-cartao-do-produto');
-    expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-square');
+    expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-[4/3]');
     expect(within(cartao).getByText('Recheio cremoso de frango.')).toBeInTheDocument();
     expect(within(cartao).getByText(/R\$/)).toBeInTheDocument();
     const mais = within(cartao).getByRole('button', { name: 'Adicionar Torta de Frango - 20cm' });

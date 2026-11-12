@@ -146,6 +146,7 @@ import {
   renomear as renomearCategoria,
   type DirecaoDaCategoria,
 } from '@/dominio/categorias';
+import { definirIcone, iconeDe, iconesValidos, type IconesDasCategorias } from '@/dominio/icones-das-categorias';
 import { acharCupom, aplicarCupom, cupomDoPedido, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { caixaGuardada, CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo, type ItemDoBuffet } from '@/dominio/caixa-de-entrada';
 import { camposQueMudaram, CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade, registroGuardado } from '@/dominio/novidades-do-regra3';
@@ -496,6 +497,12 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     renomear(antigo: string, novo: string): Promise<string[]>;
     excluir(nome: string, destino?: string): Promise<string[]>;
     mover(nome: string, direcao: DirecaoDaCategoria): Promise<string[]>;
+    /**
+     * O ícone de cada categoria (11/11/2026, `dominio/icones-das-categorias.ts`): `icones` é público (a barra da vitrine
+     * mostra); `definirIcone` (com `null`, tirar), só o administrador. Os dois devolvem o mapa como ficou.
+     */
+    icones(): Promise<IconesDasCategorias>;
+    definirIcone(nome: string, icone: string | null): Promise<IconesDasCategorias>;
   };
   identidade: {
     obter(): Promise<IdentidadeVisual>;
@@ -603,6 +610,8 @@ const CHAVES = {
   cupons: 'encomendas:cupons',
   /** As categorias da vitrine do buffet, na ordem das abas (04/11/2026); sem ela, as de fábrica. */
   categorias: 'encomendas:categorias',
+  /** O ícone de cada categoria da vitrine (11/11/2026): o nome da categoria → o id do ícone; sem ela, nenhum. */
+  iconesDasCategorias: 'encomendas:icones-das-categorias',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -782,6 +791,14 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   /** As receitas como estão guardadas (sem o preenchimento das `ligacoes` de `receitas()`), para regravar só a categoria. */
   const receitasGuardadas = () => ler<Receita[]>(CHAVES.receitas, () => (opcoes.semSemente ? [] : RECEITAS));
   const categoriaEmUso = (nome: unknown) => produtos().some((p) => mesmaCategoria(p.categoria, nome)) || receitasGuardadas().some((r) => mesmaCategoria(r.categoria, nome));
+  /** Os ícones das categorias da lista (o guardado de uma categoria que saiu da lista não vale). */
+  const iconesDasCategorias = () => iconesValidos(ler<unknown>(CHAVES.iconesDasCategorias, () => ({})), categorias());
+  /** Grava o mapa dos ícones só se mudou o que está guardado (nada guardado e nada a guardar: não grava). */
+  function gravarIcones(mapa: IconesDasCategorias): IconesDasCategorias {
+    const guardado = armazenamento.getItem(CHAVES.iconesDasCategorias);
+    if (guardado === null ? Object.keys(mapa).length > 0 : guardado !== JSON.stringify(mapa)) gravar(CHAVES.iconesDasCategorias, mapa);
+    return mapa;
+  }
   /** Troca a categoria `de` por `para` nos produtos e nas receitas (renomear, excluir movendo), gravando só o que mudou. */
   function trocarCategoria(de: unknown, para: string) {
     const todos = produtos();
@@ -1726,15 +1743,28 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const r = renomearCategoria(categorias(), antigo, novo);
         if ('erro' in r) throw new ErroDeAcesso(r.erro);
         if (r.antigo !== r.novo) trocarCategoria(r.antigo, r.novo);
-        return gravarCategorias(r);
+        // o ícone vai junto com o nome novo
+        const icone = iconeDe(iconesDasCategorias(), r.antigo);
+        const lista = gravarCategorias(r);
+        if (icone) gravarIcones({ ...iconesDasCategorias(), [r.novo]: icone });
+        return lista;
       },
       excluir: async (nome, destino) => {
         const r = excluirMovendo(categorias(), nome, categoriaEmUso(nome), destino);
         if ('erro' in r) throw new ErroDeAcesso(r.erro);
         if (r.destino !== undefined) trocarCategoria(nome, r.destino);
-        return gravarCategorias(r);
+        const lista = gravarCategorias(r);
+        // o ícone da que saiu também sai
+        gravarIcones(iconesDasCategorias());
+        return lista;
       },
       mover: async (nome, direcao) => gravarCategorias({ lista: moverCategoria(categorias(), nome, direcao) }),
+      icones: async () => iconesDasCategorias(),
+      definirIcone: async (nome, icone) => {
+        const r = definirIcone(iconesDasCategorias(), categorias(), nome, icone);
+        if ('erro' in r) throw new ErroDeAcesso(r.erro);
+        return gravarIcones(r.mapa);
+      },
     },
     identidade: {
       obter: async () => identidade(),

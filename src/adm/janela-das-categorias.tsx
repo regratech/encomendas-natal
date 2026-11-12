@@ -6,16 +6,18 @@ import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
-import { invalidarCategorias, useCategorias } from '@/dados/consultas';
+import { invalidarCategorias, useCategorias, useIconesDasCategorias } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { mesmaCategoria } from '@/dominio/categorias';
+import { iconeDe } from '@/dominio/icones-das-categorias';
 import { ErroDeAcesso } from '@/dominio/erros';
 import type { Produto } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { BotaoDoIcone, EscolhaDoIcone } from './escolha-do-icone';
 import { Janela } from './estoque-comum';
 
 /** O que está aberto na janela: o campo da nova categoria, o de renomear uma, ou a pergunta de excluir uma. */
-type Modo = { tipo: 'nova' } | { tipo: 'renomear'; nome: string } | { tipo: 'excluir'; nome: string };
+type Modo = { tipo: 'nova' } | { tipo: 'renomear'; nome: string } | { tipo: 'excluir'; nome: string } | { tipo: 'icone'; nome: string };
 
 /**
  * A janela "Categorias da vitrine" de Produtos (pedido da dona de 04/11/2026): a lista na ordem das abas da vitrine, com
@@ -28,6 +30,8 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
   const { categorias: repo } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useCategorias().data ?? [];
+  // o ícone de cada categoria (11/11/2026): o botão antes do nome abre a escolha embaixo da linha
+  const icones = useIconesDasCategorias().data;
   const [modo, setModo] = useState<Modo | null>(null);
   const [texto, setTexto] = useState('');
   const [destino, setDestino] = useState('');
@@ -101,7 +105,13 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
                     </div>
                   ) : (
                     <>
-                      <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={nome}>
+                      <BotaoDoIcone
+                        nome={nome}
+                        icone={iconeDe(icones, nome)}
+                        aberto={modo?.tipo === 'icone' && modo.nome === nome}
+                        aoClicar={() => (modo?.tipo === 'icone' && modo.nome === nome ? fechar() : abrir({ tipo: 'icone', nome }))}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium" title={nome}>
                         {nome}
                       </span>
                       {/* lápis e lixeira só com o mouse ou o foco na linha; no toque (sem mouse), sempre à vista */}
@@ -116,6 +126,9 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
                     </>
                   )}
                 </div>
+                {modo?.tipo === 'icone' && modo.nome === nome && (
+                  <EscolhaDoIcone nome={nome} icone={iconeDe(icones, nome)} ocupado={executar.isPending} aoEscolher={(icone) => rodar(() => repo.definirIcone(nome, icone))} />
+                )}
                 {modo?.tipo === 'excluir' && modo.nome === nome && (
                   <PerguntaDeExcluir
                     nome={nome}
