@@ -249,7 +249,7 @@ describe('Nossos modelos nas telas', () => {
     expect(screen.queryByRole('button', { name: 'Oferecer todas' })).toBeNull();
     await u.click(screen.getByRole('tab', { name: 'Eventos' }));
     expect(screen.queryByRole('button', { name: 'Novo evento' })).toBeNull();
-    expect(screen.queryByText(/Os modelos são os produtos e receitas da Loja de Testes/)).toBeNull();
+    expect(screen.queryByText(/Os modelos são os produtos e receitas da Loja Regra 3/)).toBeNull();
   });
 
   it('na Administração geral › Modelos: o aviso de onde vêm os modelos e a gestão', async () => {
@@ -258,7 +258,7 @@ describe('Nossos modelos nas telas', () => {
     const u = userEvent.setup();
     comoDaPlataforma('/adm/geral/modelos?aba=receitas');
     await entrar(u);
-    expect(await screen.findByText(/Os modelos são os produtos e receitas da Loja de Testes que estão na vitrine e têm receita/)).toBeInTheDocument();
+    expect(await screen.findByText(/Os modelos são os produtos e receitas da Loja Regra 3 que estão na vitrine e têm receita/)).toBeInTheDocument();
     expect(await painel().findByLabelText('Molho da salada: oferecer')).toBeInTheDocument();
   });
 

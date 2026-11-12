@@ -1,6 +1,7 @@
 /**
  * Onde a administradora da plataforma está (pedido da dona de 11/11/2026, no lugar da faixa amarela): dentro de outra
- * loja ("Você está na loja {nome}", entrada só desta aba) ou na Loja de Testes — Regra 3 (o ADM do próprio Regra 3).
+ * loja ("Você está na loja {nome}", entrada só desta aba) ou na loja Regra 3 (o ADM do próprio Regra 3; até 12/11/2026,
+ * "Loja de Testes — Regra 3"), esta com um fundo amarelo bem claro atrás do nome (12/11/2026).
  *
  * Desenho novo (pedido da dona de 11/11/2026: a aba da moldura ficava solta embaixo do topo e o cartão flutuante cobria
  * o menu da esquerda e cortava "Configurações"):
@@ -22,8 +23,8 @@ import { cn } from '@/lib/utils';
 import { plataformaPadrao } from './outros-buffets';
 
 /** Os textos (aprovados pela dona em 11/11/2026). */
-// padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
-export const NOME_DA_LOJA_DE_TESTES = 'Loja de Testes — Regra 3';
+// padrão-dos-textos: manter (nome pedido pela dona em 12/11/2026, no lugar de "Loja de Testes — Regra 3": o nome da loja Regra 3)
+export const NOME_DA_LOJA_DE_TESTES = 'Loja Regra 3';
 export const VOLTAR_A_ADMINISTRACAO_GERAL = 'Voltar à administração geral';
 export const voceEstaNaLoja = (nome: string) => `Você está na loja ${nome}`;
 const ADMINISTRACAO_GERAL = 'Administração geral';
@@ -102,8 +103,14 @@ export function IdentificacaoNoTopo() {
   if (!onde) return null;
   const rotulo = onde.tipo === 'outra-loja' ? voceEstaNaLoja(onde.nome) : NOME_DA_LOJA_DE_TESTES;
   return (
-    <div role="status" data-aviso-da-plataforma className="hidden min-w-0 items-center gap-2.5 md:flex">
-      <span className="h-6 w-px shrink-0 bg-border" aria-hidden />
+    // na loja Regra 3 (12/11/2026), um fundo amarelo bem claro, para não confundir com as outras lojas (que ficam como estão)
+    <div
+      role="status"
+      data-aviso-da-plataforma
+      className={cn('hidden min-w-0 items-center gap-2.5 md:flex', onde.tipo === 'loja-de-testes' && 'rounded-full bg-geral-regra3 py-1 pl-1 pr-3 ring-1 ring-inset ring-geral/20')}
+    >
+      {/* o fio que separa do logo; na pílula amarela da loja Regra 3, a própria pílula separa */}
+      {onde.tipo === 'outra-loja' && <span className="h-6 w-px shrink-0 bg-border" aria-hidden />}
       <Selo />
       <span className="min-w-0 truncate text-sm font-semibold text-foreground">{rotulo}</span>
     </div>
@@ -128,7 +135,10 @@ export function IndicadorDaEntrada({ plataforma = plataformaPadrao }: { platafor
         <section
           aria-label={nomeDe(onde)}
           data-pilula-da-plataforma
-          className="pointer-events-auto relative flex min-w-0 max-w-full items-center gap-2 rounded-full border border-geral/30 bg-card py-1 pl-3 pr-1 shadow-elevado"
+          className={cn(
+            'pointer-events-auto relative flex min-w-0 max-w-full items-center gap-2 rounded-full border border-geral/30 py-1 pl-3 pr-1 shadow-elevado',
+            onde.tipo === 'loja-de-testes' ? 'bg-geral-regra3' : 'bg-card',
+          )}
         >
           <ShieldCheck className="size-4 shrink-0 text-geral-forte" aria-hidden />
           <span className="min-w-0 truncate text-[13px] font-semibold">{nomeDe(onde)}</span>

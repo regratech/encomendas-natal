@@ -94,8 +94,8 @@ function useFiltro<T extends { nome: string; categoria: string }>(itens: T[], ro
  * Modelos.
  */
 export const DE_ONDE_VEM_OS_MODELOS =
-  // padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
-  'Os modelos são os produtos e receitas da Loja de Testes que estão na vitrine e têm receita. As lojas veem essa lista na hora. O que elas já copiaram só muda quando você avisa e elas atualizam.';
+  // padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026; o nome da loja Regra 3 trocado em 12/11/2026)
+  'Os modelos são os produtos e receitas da Loja Regra 3 que estão na vitrine e têm receita. As lojas veem essa lista na hora. O que elas já copiaram só muda quando você avisa e elas atualizam.';
 
 /**
  * `gestao` (Administração geral › Modelos, 11/11/2026): no Regra 3, Oferecer, Eventos e Avisar as lojas (só a
@@ -144,7 +144,8 @@ export function NossosModelos({ gestao = false, acoes }: { gestao?: boolean; aco
   const comAviso = comEncomenda || mudar.isError || oferecer.isError || oferecerVarias.isError;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    // na Administração geral, a mesma largura das outras abas (12/11/2026); na loja, a coluna mais estreita de sempre
+    <div className={gestao ? undefined : 'mx-auto max-w-3xl'}>
       <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} acao={acoes} />
       {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral/30 bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
       <div className="mb-6">

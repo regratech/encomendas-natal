@@ -69,6 +69,7 @@ const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
 const FichaDoBuffet = doAdm((m) => m.FichaDoBuffet);
 const AbrirVitrineDoBuffet = doAdm((m) => m.AbrirVitrineDoBuffet);
+const EntrarNaLojaNestaAba = doAdm((m) => m.EntrarNaLojaNestaAba);
 const LayoutGeral = doAdm((m) => m.LayoutGeral);
 const InicioDaGeral = doAdm((m) => m.InicioDaGeral);
 const AvisosDaGeral = doAdm((m) => m.AvisosDaGeral);
@@ -193,7 +194,7 @@ const ROTA_DA_ADMINISTRACAO_GERAL: RouteObject = {
     // o endereço da loja (09/11/2026): entra nela nesta aba e abre a vitrine
     { path: 'lojas/:id/vitrine', element: <AbrirVitrineDoBuffet /> },
     // "Entrar na loja" (12/11/2026): a aba nova entra nela e abre o ADM dela
-    { path: 'lojas/:id/entrar', element: <AbrirVitrineDoBuffet destino="adm" /> },
+    { path: 'lojas/:id/entrar', element: <EntrarNaLojaNestaAba /> },
     { path: 'avisos', element: <AvisosDaGeral /> },
     { path: 'novidades', element: <NovidadesDaGeral /> },
     { path: 'modelos', element: <ModelosDaGeral /> },

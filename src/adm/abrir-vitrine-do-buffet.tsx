@@ -33,3 +33,8 @@ export function AbrirVitrineDoBuffet({ plataforma = plataformaPadrao, destino = 
   if (!outrosBuffets && !carregando) return <Alerta className="mt-8">Você não tem acesso a esta área.</Alerta>;
   return <Carregando />;
 }
+
+/** "Entrar na loja" na aba nova (12/11/2026): entra nela nesta aba e abre o ADM dela. */
+export function EntrarNaLojaNestaAba() {
+  return <AbrirVitrineDoBuffet destino="adm" />;
+}

@@ -1,7 +1,7 @@
 /**
  * A Administração geral (pedido da dona de 11/11/2026, proposta `home-regra3-analise.md`): a área da administradora da
  * plataforma, em `/regra3/adm/geral`, com topo e menu próprios (Início, Lojas, Avisos, Novidades, Modelos e, no fim, a
- * Loja de Testes — Regra 3). Ela usa a mesma sessão do ADM do Regra 3; só a administradora da plataforma entra (o
+ * loja Regra 3, que até 12/11/2026 se chamava "Loja de Testes — Regra 3" e tinha também um cartão no Início). Ela usa a mesma sessão do ADM do Regra 3; só a administradora da plataforma entra (o
  * servidor diz, `outrosBuffets`); qualquer outro administrador vai para o ADM da loja. As telas de Lojas, Avisos,
  * Novidades e Modelos são as de antes, só mudadas de lugar; o Início junta o que já existe nas rotas da plataforma.
  * Os textos são os da seção 6 da proposta, aprovados pela dona em 11/11/2026.
@@ -31,9 +31,6 @@ import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto
 
 /** Os textos (aprovados pela dona em 11/11/2026). */
 export const TITULO_DA_ADMINISTRACAO_GERAL = 'Administração geral';
-// padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
-export const SOBRE_A_LOJA_DE_TESTES =
-  'O ADM da loja Regra 3, para testar. O que você muda aqui não vai para as outras lojas sem você compartilhar. Os produtos da vitrine com receita aparecem nos modelos das lojas.';
 
 const G = INICIO_DA_ADMINISTRACAO_GERAL;
 const CAMINHO_DOS_AVISOS = `${G}/avisos`;
@@ -301,26 +298,6 @@ function CartaoDosModelos() {
   );
 }
 
-function CartaoDaLojaDeTestes() {
-  return (
-    <section aria-label={NOME_DA_LOJA_DE_TESTES} className="flex flex-col gap-4 rounded-lg border border-dashed border-geral/50 bg-geral-suave p-5 sm:flex-row sm:items-center sm:gap-6">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-card text-geral-forte ring-1 ring-geral/25">
-        <FlaskConical className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-titulo text-[17px] font-semibold leading-snug">{NOME_DA_LOJA_DE_TESTES}</h2>
-        <p className="mt-1 max-w-[62ch] text-sm leading-snug text-muted-foreground">{SOBRE_A_LOJA_DE_TESTES}</p>
-      </div>
-      <Button asChild className="bg-geral text-geral-foreground hover:bg-geral/90">
-        <Link to={CAMINHO_DA_LOJA_DE_TESTES}>
-          Abrir a loja de testes
-          <ArrowRight aria-hidden />
-        </Link>
-      </Button>
-    </section>
-  );
-}
-
 /** `/adm/geral`: o Início. */
 export function InicioDaGeral() {
   return (
@@ -331,9 +308,6 @@ export function InicioDaGeral() {
         <CartaoDosModelos />
         <CartaoDosAvisos />
         <CartaoDasNovidades />
-        <div className="md:col-span-2">
-          <CartaoDaLojaDeTestes />
-        </div>
       </div>
     </>
   );

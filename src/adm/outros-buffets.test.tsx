@@ -256,6 +256,8 @@ describe('"Outras lojas" nas telas', () => {
     expect(aviso).toHaveTextContent('Você está na loja Buffet Bela');
     // a cor da Administração geral (11/11/2026), no selo do topo e na moldura em volta da tela
     expect(aviso.innerHTML).toMatch(/bg-geral/);
+    // o fundo amarelo claro é só da loja Regra 3 (12/11/2026): as outras lojas ficam como estavam
+    expect(aviso).not.toHaveClass('bg-geral-regra3');
     expect(document.querySelector('[data-moldura-da-plataforma]')).not.toBeNull();
     expect(menu().queryByRole('link', { name: 'Outras lojas' })).toBeNull();
     // as fotos e os logos desta aba levam a vaga dela (o servidor confere)

@@ -77,7 +77,7 @@ describe('Administração geral nas telas', () => {
     await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Administração geral', level: 1 })).toBeInTheDocument();
     const menu = within(screen.getByRole('navigation', { name: 'Administração geral' }));
-    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Início', 'Lojas', 'Avisos', 'Novidades', 'Modelos', 'Loja de Testes — Regra 3']);
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Início', 'Lojas', 'Avisos', 'Novidades', 'Modelos', 'Loja Regra 3']);
     expect(menu.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     // sem o menu da loja (o da esquerda)
     expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).toBeNull();
@@ -92,8 +92,10 @@ describe('Administração geral nas telas', () => {
     await waitFor(() => expect(modelos.getByText('produtos').previousSibling).toHaveTextContent('2'));
     expect(modelos.getByText('receita oferecida').previousSibling).toHaveTextContent('1');
     expect(modelos.getByText('evento').previousSibling).toHaveTextContent('1');
-    const testes = within(screen.getByRole('region', { name: 'Loja de Testes — Regra 3' }));
-    expect(testes.getByRole('link', { name: 'Abrir a loja de testes' })).toHaveAttribute('href', '/adm/pedidos');
+    // a loja Regra 3 fica só no menu do alto (12/11/2026): sem o cartão no Início
+    expect(screen.queryByRole('region', { name: 'Loja Regra 3' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Abrir a loja de testes' })).toBeNull();
+    expect(menu.getByRole('link', { name: 'Loja Regra 3' })).toHaveAttribute('href', '/adm/pedidos');
   });
 
   it('sem avisos e tudo compartilhado: os textos de vazio', async () => {
@@ -109,6 +111,8 @@ describe('Administração geral nas telas', () => {
     montar('/adm/geral/modelos', { outrosBuffets: true });
     await entrar(u);
     const titulo = await screen.findByRole('heading', { name: 'Modelos', level: 1 });
+    // a mesma largura das outras abas (12/11/2026): sem a coluna mais estreita
+    expect(titulo.closest('.max-w-3xl')).toBeNull();
     const cabecalho = within(titulo.closest('header') ?? titulo.parentElement!.parentElement!);
     expect(cabecalho.getByRole('link', { name: 'Nova receita' })).toHaveAttribute('href', '/adm/receitas/nova');
     expect(cabecalho.getByRole('link', { name: 'Novo produto' })).toHaveAttribute('href', '/adm/produtos?novo=1');
@@ -136,12 +140,17 @@ describe('Administração geral nas telas', () => {
     const topo = within(screen.getByRole('banner'));
     const onde = topo.getByRole('status');
     expect(onde).toHaveTextContent('Administração geral');
-    expect(onde).toHaveTextContent('Loja de Testes — Regra 3');
+    expect(onde).toHaveTextContent('Loja Regra 3');
+    expect(onde).not.toHaveTextContent('Loja de Testes');
+    // o fundo amarelo bem claro só na loja Regra 3 (12/11/2026), para não confundir com as outras lojas
+    expect(onde).toHaveClass('bg-geral-regra3');
     expect(topo.getByRole('link', { name: 'Voltar à administração geral' })).toHaveAttribute('href', '/adm/geral');
     expect(document.querySelector('[data-moldura-da-plataforma]')).not.toBeNull();
     // o cartão flutuante saiu (cobria o menu): no celular, só a pílula, fora do menu
     expect(screen.queryByText('Administrando como Festa salva')).toBeNull();
-    const pilula = within(screen.getByRole('region', { name: 'Loja de Testes — Regra 3' }));
+    const regiao = screen.getByRole('region', { name: 'Loja Regra 3' });
+    expect(regiao).toHaveClass('bg-geral-regra3');
+    const pilula = within(regiao);
     expect(pilula.getByRole('link', { name: 'Voltar à administração geral' })).toHaveTextContent('Voltar');
     // nada embaixo do topo: as barras que acompanham a rolagem ficam logo abaixo dele
     expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('');

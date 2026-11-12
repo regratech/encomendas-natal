@@ -33,7 +33,7 @@ export { Insumos } from './insumos';
 export { OutrosBuffets } from './outros-buffets';
 export { AvisosDaGeral, InicioDaGeral, LayoutGeral, ModelosDaGeral, NovidadesDaGeral } from './administracao-geral';
 export { FichaDoBuffet } from './ficha-do-buffet';
-export { AbrirVitrineDoBuffet } from './abrir-vitrine-do-buffet';
+export { AbrirVitrineDoBuffet, EntrarNaLojaNestaAba } from './abrir-vitrine-do-buffet';
 export { Notificacoes } from './notificacoes';
 export { NossosModelos } from './nossos-modelos';
 export { PedidoAdm } from './pedido-adm';

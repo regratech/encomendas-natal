@@ -460,7 +460,8 @@ describe('a central de avisos nas telas', () => {
     await u.click(within(within(lista).getAllByRole('listitem')[0]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
-    expect(janela.getByText(/As lojas que já receberam não são incluídas/)).toBeInTheDocument();
+    // o texto de quem fica de fora saiu (12/11/2026); quem já recebeu continua fora de "Todos os buffets"
+    expect(janela.queryByText(/As lojas que já receberam não são incluídas/)).toBeNull();
     expect(s.pedidos.some((p) => p.endereco === '/api/plataforma/destinatarios?origem=registro&id=e2')).toBe(true);
     await u.click(janela.getByRole('radio', { name: 'Escolher lojas' }));
     const um = janela.getByRole('checkbox', { name: /Buffet Um/ });

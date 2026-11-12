@@ -83,7 +83,6 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
 
 /** Proposta 10a: com quantas lojas (e quais) já foi compartilhado. */
 export const jaCompartilhadoCom = (nomes: readonly string[]) => `Já compartilhado com ${nomes.length} ${nomes.length === 1 ? 'loja' : 'lojas'}: ${nomes.join(', ')}.`;
-export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'As lojas que já receberam não são incluídas. Para reenviar, marque a loja em "Escolher lojas".';
 /** As lojas marcadas que já receberam (vão receber de novo, de propósito). */
 export const vaoReceberDeNovo = (n: number) => (n === 1 ? '1 loja marcada já recebeu e receberá novamente.' : `${n} lojas marcadas já receberam e receberão novamente.`);
 
@@ -155,12 +154,8 @@ export function JanelaDeCompartilhar({
           <Alerta>{buffets.error instanceof Error ? buffets.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : (
           <form onSubmit={aoConfirmar} className="grid gap-4" aria-label="Compartilhar">
-            {jaReceberam.length > 0 && (
-              <div className="grid gap-0.5 text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">{jaCompartilhadoCom(jaReceberam.map((b) => b.nome))}</p>
-                <p>{QUEM_JA_RECEBEU_FICA_DE_FORA}</p>
-              </div>
-            )}
+            {/* o texto de que as lojas que já receberam ficam de fora saiu (pedido da dona de 12/11/2026); elas continuam de fora */}
+            {jaReceberam.length > 0 && <p className="text-sm font-medium text-foreground">{jaCompartilhadoCom(jaReceberam.map((b) => b.nome))}</p>}
             <EscolhaDosBuffets buffets={lista ?? []} escolha={escolha} aoMudar={setEscolha} desligada={enviar.isPending} />
             {deNovo > 0 && (
               <p role="status" className="text-sm font-medium text-warning">

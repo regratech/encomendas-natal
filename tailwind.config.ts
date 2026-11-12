@@ -30,7 +30,7 @@ export default {
         success: { DEFAULT: cor('ok'), suave: cor('ok-suave') },
         warning: cor('atencao'),
         // a Administração geral (11/11/2026)
-        geral: { DEFAULT: cor('geral'), suave: cor('geral-suave'), forte: cor('geral-forte'), foreground: cor('sobre-geral') },
+        geral: { DEFAULT: cor('geral'), suave: cor('geral-suave'), forte: cor('geral-forte'), foreground: cor('sobre-geral'), regra3: cor('geral-regra3') },
       },
       borderRadius: {
         xl: '20px',
