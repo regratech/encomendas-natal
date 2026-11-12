@@ -1,7 +1,7 @@
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useSessao, useSessaoCliente } from '@/autenticacao/sessao';
+import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -207,7 +207,11 @@ export const semAnterior = (local: { key: string; state: unknown }) => local.key
 /** Rota que só abre com conta de cliente; sem conta, vai para /entrar e depois volta. */
 export function ExigeCliente() {
   const { conta, carregando } = useSessaoCliente();
-  const guarda = useGuardaDoPapel(!!conta);
+  // o pedido de teste (12/11/2026): sem conta, a administradora da plataforma abre o Finalizar e a "Encomenda recebida"
+  const { clienteDeTeste } = useSessaoAdm();
+  const { pathname } = useLocation();
+  const teste = !!clienteDeTeste && (pathname === '/finalizar' || /^\/pedido\/[^/]+\/recebido$/.test(pathname));
+  const guarda = useGuardaDoPapel(!!conta || teste);
   if (carregando && !conta) return <Carregando />;
   return guarda ?? <Outlet />;
 }

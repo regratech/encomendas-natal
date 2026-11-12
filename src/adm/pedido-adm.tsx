@@ -12,6 +12,7 @@ import { dataCurta } from '@/cliente/meus-pedidos';
 import { BotaoDoWhatsApp } from '@/componentes/botao-do-whatsapp';
 import { Campo as CampoDeTexto } from '@/componentes/campo';
 import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -273,6 +274,7 @@ export function PedidoAdm() {
           <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
         </span>
         {cancelamento && <SeloDeCancelado />}
+        {p.teste && <SeloDeTeste />}
       </h1>
 
       <section className="cartao grid gap-4 p-5 sm:grid-cols-2">

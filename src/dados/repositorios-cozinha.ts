@@ -75,6 +75,8 @@ export interface ComandaDaCozinha {
   itens: ItemDaComanda<TarefaNoQuadro>[];
   /** Todos os produtos prontos na cozinha (a montagem concluída em todas as unidades). */
   pronta: boolean;
+  /** O pedido de teste da administradora da plataforma (12/11/2026): a marca "Teste" na comanda. */
+  teste?: true;
 }
 
 /** Quem está fazendo, quando a tela sabe (o nome da conta da cozinha que entrou); senão vale o responsável da tarefa. */
@@ -412,6 +414,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
               ...(p.observacoes ? { observacoes: p.observacoes } : {}),
               itens,
               pronta: pedidoProntoNaCozinha(p, quadro),
+              ...(p.teste && { teste: true as const }),
             };
           })
           .sort((a, b) => Number(a.pronta) - Number(b.pronta) || (a.data ?? '9999').localeCompare(b.data ?? '9999') || a.numero - b.numero);

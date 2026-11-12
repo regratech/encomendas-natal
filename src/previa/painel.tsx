@@ -84,7 +84,23 @@ const modeloDaDona = (previa: string): Quadro[] => [
   { titulo: 'Celular', rota: `/?previa=${previa}`, largura: CELULAR, altura: 1600 },
 ];
 
+/** As avaliações (12/11/2026): a nota na capa e a janela, o "Avaliar pedido" da cliente e a página do ADM. */
+const AVALIACOES = (rota: string, extra = '') => `${rota}${rota.includes('?') ? '&' : '?'}previa=avaliacoes${extra}`;
+const ABRIR = (texto: string) => `&clicar=${encodeURIComponent(texto)}`;
+const avaliacoes = (rota: string, altura: number, alturaNoCelular: number, extra = ''): Quadro[] => [
+  { titulo: 'Computador', rota: AVALIACOES(rota, extra), largura: COMPUTADOR, altura },
+  { titulo: 'Celular', rota: AVALIACOES(rota, extra), largura: CELULAR, altura: alturaNoCelular },
+];
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'avaliacoes-vitrine': { titulo: 'Avaliações: a nota perto do nome da loja', quadros: avaliacoes('/', 800, 900) },
+  'avaliacoes-pagina': { titulo: 'Avaliações: a página da vitrine (a aba só com as avaliações)', quadros: avaliacoes('/avaliacoes', 1500, 2200) },
+  // padrão-dos-textos: manter (o nome da página)
+  'avaliacoes-meus-pedidos': { titulo: 'Avaliações: "Avaliar pedido" em Meus pedidos', quadros: avaliacoes('/meus-pedidos', 900, 1300) },
+  'avaliacoes-formulario': { titulo: 'Avaliações: "Como foi o seu pedido?"', quadros: avaliacoes('/meus-pedidos/pedido-para-avaliar', 800, 800, ABRIR('Avaliar pedido')) },
+  'avaliacoes-feita': { titulo: 'Avaliações: o pedido já avaliado (com a resposta da loja)', quadros: avaliacoes('/meus-pedidos/a5', 900, 1300) },
+  'avaliacoes-adm': { titulo: 'Avaliações no ADM: responder, esconder e mostrar', quadros: avaliacoes('/adm/avaliacoes', 1100, 1500) },
+  'avaliacoes-adm-responder': { titulo: 'Avaliações no ADM: responder', quadros: avaliacoes('/adm/avaliacoes', 1100, 1500, ABRIR('Responder')) },
   'vitrine-modelo': { titulo: 'Vitrine no desenho da dona: modo cartões', quadros: modeloDaDona('vitrine-modelo') },
   'vitrine-modelo-lista': { titulo: 'Vitrine no desenho da dona: modo lista', quadros: modeloDaDona('vitrine-modelo-lista') },
   'cores-da-geral': { titulo: 'Cores da administração geral (o ocre do sistema) e o indicador dentro das lojas', quadros: coresDaGeral() },

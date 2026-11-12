@@ -5,6 +5,7 @@ import { Logo, QuadroEnviarCapa, QuadroImportarLogo, useAdmNaVitrine, useImporta
 import { useConfiguracao } from '@/dados/consultas';
 import { bannerNaTela } from '@/dominio/banner-da-vitrine';
 import { logoParaOFundo } from '@/dominio/identidade-visual';
+import { NotaDaLoja } from './avaliacoes';
 import { BannerDaLoja } from './banner-da-loja';
 import { useNomeDoBuffet } from './nome-do-buffet';
 
@@ -59,6 +60,8 @@ export function CapaDaLoja() {
         )}
         <div className="min-w-0">
           <h2 className="break-words font-titulo text-[22px] font-bold leading-tight sm:text-[26px]">{nome}</h2>
+          {/* as avaliações (12/11/2026): a média e a quantidade, perto do nome; abre a janela "Avaliações" */}
+          <NotaDaLoja className="mt-1" />
           {frase && <p className="mt-1 break-words text-sm text-muted-foreground">{frase}</p>}
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-muted-foreground">
             <li className="inline-flex items-center gap-1.5">

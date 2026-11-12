@@ -32,6 +32,7 @@ import {
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
 import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
@@ -343,6 +344,7 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
             </span>
           )}
           {p.cancelamento && <SeloDeCancelado />}
+          {p.teste && <SeloDeTeste />}
         </span>
       </div>
       <span className="numeros text-right font-semibold lg:col-start-5 lg:row-start-1">{formatarReais(p.total)}</span>

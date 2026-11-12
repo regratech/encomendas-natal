@@ -25,6 +25,11 @@ export interface EstadoDaSessao {
   contas?: ContaDeOutraAba[];
   /** Vários buffets, F4: a aba "Outros buffets" aparece no menu (só a administradora da plataforma, no Regra 3). */
   outrosBuffets?: boolean;
+  /**
+   * O pedido de teste (12/11/2026): a administradora da plataforma no Regra 3 (vem junto de `outrosBuffets`); a vitrine
+   * do Regra 3 fecha a compra sem conta de cliente, com o "cliente de teste" preenchido com estes dados dela.
+   */
+  clienteDeTeste?: ClienteDeTeste;
   /** Vários buffets, F4: esta aba entrou em outro buffet pela aba "Outros buffets" (o aviso no topo). */
   dentroDoBuffet?: BuffetDaPlataforma;
   /**
@@ -38,6 +43,12 @@ export interface EstadoDaSessao {
   produtosFestasalva?: boolean;
   /** O nome e o link (06/11/2026): esta aba abriu o link antigo do buffet; o novo é este (`/<nome>`), e a tela vai para lá. */
   enderecoNovo?: string;
+}
+
+/** O nome e o e-mail da administradora da plataforma, para o cliente de teste. */
+export interface ClienteDeTeste {
+  nome: string;
+  email: string;
 }
 
 /** Um buffet onde a administradora da plataforma entrou. */

@@ -12,6 +12,7 @@ import { Entrar } from '@/cliente/entrar';
 import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
 import { PaginaDaSacola } from '@/cliente/pagina-da-sacola';
+import { PaginaDasAvaliacoes } from '@/cliente/avaliacoes';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { Perfil } from '@/cliente/perfil';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
@@ -64,6 +65,7 @@ const Receita = doAdm((m) => m.Receita);
 const Insumos = doAdm((m) => m.Insumos);
 const Preparos = doAdm((m) => m.Preparos);
 const Relatorio = doAdm((m) => m.Relatorio);
+const Avaliacoes = doAdm((m) => m.Avaliacoes);
 const NossosModelos = doAdm((m) => m.NossosModelos);
 const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
@@ -136,6 +138,8 @@ const ROTA_DO_ADM: RouteObject = {
     // a comanda é uma página para imprimir (o topo e o menu somem na impressão)
     { path: 'pedidos/:id/comanda', element: <Comanda /> },
     { path: 'entregas', element: <Entregas /> },
+    // Pedidos › Avaliações (12/11/2026)
+    { path: 'avaliacoes', element: <Avaliacoes /> },
     { path: 'producao', element: <Producao /> },
     { path: 'compras', element: <ListaDeCompras /> },
     { path: 'cozinha', element: <Cozinha /> },
@@ -226,6 +230,8 @@ const ROTAS_DE_SEMPRE: RouteObject[] = [
       { path: 'acompanhar/:id', element: <Acompanhar /> },
       // 03/11/2026: a vitrine e a sacola abrem sem login; a conta só é pedida ao continuar o pedido
       { path: 'sacola', element: <PaginaDaSacola /> },
+      // as avaliações da loja (12/11/2026): a aba só com elas, aberta pela nota perto do nome da loja
+      { path: 'avaliacoes', element: <PaginaDasAvaliacoes /> },
       { path: '*', element: <Loja /> },
       {
         // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de

@@ -210,7 +210,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // por ninguém, ver METODOS_SEM_ATALHO_DO_ADM); a loja mostra a qualquer visitante só as visíveis, com o mínimo.
   // Listar todas, responder e esconder ficam com o administrador.
   'avaliacoes.avaliar': {
-    cliente: (r, [pedidoId, nota, comentario], q) => r.avaliacoes.avaliar(texto(pedidoId), q.cliente.id, nota as number, comentario as string | undefined),
+    // o segundo argumento (a conta) que a tela manda não vale: a conta é a da sessão
+    cliente: (r, [pedidoId, , nota, comentario], q) => r.avaliacoes.avaliar(texto(pedidoId), q.cliente.id, nota as number, comentario as string | undefined),
   },
   'avaliacoes.daLoja': { anonimo: (r) => r.avaliacoes.daLoja() },
   'avaliacoes.listar': {},

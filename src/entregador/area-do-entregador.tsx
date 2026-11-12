@@ -20,6 +20,7 @@ import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { podeAcessar } from '@/dominio/permissoes';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { linkDoGoogleMaps, linkDoWaze, MENSAGEM_ENDERECO_INCOMPLETO } from '@/dominio/rotas';
@@ -135,7 +136,10 @@ function CartaoDaEntrega({ entrega: e, aoAbrir, aoPedirContato }: { entrega: Ent
       >
         <span className="grid min-w-0 flex-1 gap-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="numeros text-lg font-semibold leading-tight">{numero}</span>
+            <span className="inline-flex items-center gap-2">
+              <span className="numeros text-lg font-semibold leading-tight">{numero}</span>
+              {e.teste && <SeloDeTeste />}
+            </span>
             {e.horarioParaReceber && (
               <span className="numeros inline-flex items-center gap-1 text-[13px] text-muted-foreground">
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -225,6 +229,7 @@ function ComandaDoEntregador({
           <h1 className="font-titulo text-xl font-semibold">
             Comanda <span className="numeros">{numero}</span>
           </h1>
+          {e.teste && <SeloDeTeste />}
           <SeloDeSituacao situacao={e.situacaoDaEntrega} tipo="entrega" />
         </header>
 

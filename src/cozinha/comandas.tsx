@@ -14,6 +14,7 @@ import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
 import { MENSAGEM_SEM_CONTA, tarefaAberta } from '@/dominio/tarefas';
 import type { EtapaDaComanda, ItemDaComanda, SituacaoDaEtapa } from '@/dominio/comandas';
 import { numeroDoPedido } from '@/dominio/pedidos';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -147,7 +148,10 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
       >
         <span className="grid min-w-0 flex-1 gap-1.5">
           <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className={cn('numeros font-semibold leading-tight', grande ? 'text-2xl' : 'text-lg')}>{numero}</span>
+            <span className="inline-flex items-center gap-2">
+              <span className={cn('numeros font-semibold leading-tight', grande ? 'text-2xl' : 'text-lg')}>{numero}</span>
+              {c.teste && <SeloDeTeste />}
+            </span>
             <Selo texto={situacao} grande={grande} />
           </span>
           {c.cliente && <span className={cn('truncate font-semibold', grande && 'text-lg')}>{c.cliente}</span>}
@@ -252,6 +256,7 @@ function ComandaAberta({
             <Titulo className={cn('font-titulo font-semibold', grande ? 'text-3xl' : 'text-2xl')}>
               Comanda <span className="numeros">{numero}</span>
             </Titulo>
+            {c.teste && <SeloDeTeste />}
             <Selo texto={situacaoDaComanda(c)} grande={grande} />
           </div>
           {c.cliente && <p className={cn('font-semibold', grande ? 'text-xl' : 'text-lg')}>{c.cliente}</p>}

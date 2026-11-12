@@ -117,6 +117,8 @@ export interface EntregaDoEntregador {
   horarioParaReceber?: HorarioParaReceber;
   itens?: { nome: string; modo: ModoDeQuantidade; quantidade: number }[];
   entregaConfirmada?: Pick<EntregaConfirmada, 'em' | 'porNome'>;
+  /** O pedido de teste da administradora da plataforma (12/11/2026). */
+  teste?: true;
 }
 
 /**

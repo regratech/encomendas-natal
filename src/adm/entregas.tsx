@@ -10,6 +10,7 @@ import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { SeloDeSituacao, textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -133,6 +134,7 @@ function CartaoDaEntrega(props: {
           {numeroDoPedido(p.numero)}
         </Link>
         <EtiquetaDaModalidade retirada={retirada} />
+        {p.teste && <SeloDeTeste />}
         <span className="numeros ml-auto whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>

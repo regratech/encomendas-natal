@@ -4,7 +4,8 @@ import { Button } from '@/componentes/ui/button';
 import { errosDosDados, mascararTelefone, type DadosPessoais } from '@/dominio/contas';
 import { emFrase } from '@/lib/titulo';
 
-export function PassoDados(props: { valor: DadosPessoais; aoMudar(d: DadosPessoais): void; aoContinuar(): void }) {
+/** `emailFixo` (o pedido de teste, 12/11/2026): o e-mail aparece mas não muda (o servidor usa o da sessão). */
+export function PassoDados(props: { valor: DadosPessoais; aoMudar(d: DadosPessoais): void; aoContinuar(): void; emailFixo?: boolean }) {
   const { valor, aoMudar, aoContinuar } = props;
   const [erros, setErros] = useState<ReturnType<typeof errosDosDados>>({});
 
@@ -22,7 +23,7 @@ export function PassoDados(props: { valor: DadosPessoais; aoMudar(d: DadosPessoa
         <h2 className="mt-1 text-xl font-semibold">Seus dados</h2>
       </div>
       <Campo rotulo="Nome completo" autoComplete="name" value={valor.nomeCompleto} onChange={(e) => aoMudar({ ...valor, nomeCompleto: e.target.value })} erro={erros.nomeCompleto} />
-      <Campo rotulo="E-mail" type="email" autoComplete="email" value={valor.email} onChange={(e) => aoMudar({ ...valor, email: e.target.value })} erro={erros.email} />
+      <Campo rotulo="E-mail" type="email" autoComplete="email" readOnly={props.emailFixo} value={valor.email} onChange={(e) => aoMudar({ ...valor, email: e.target.value })} erro={erros.email} />
       <Campo
         rotulo="WhatsApp"
         type="tel"

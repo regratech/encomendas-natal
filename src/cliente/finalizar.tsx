@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao, useProdutosAoVivo } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
@@ -20,6 +21,7 @@ import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
 import { MENSAGEM_FRETE_MUDOU } from '@/dominio/frete';
+import { contaDeTeste, useCompraDeTeste } from './compra-de-teste';
 import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
@@ -58,7 +60,13 @@ const completarVazios = (d: DadosPessoais, outros: Partial<DadosPessoais> | unde
  * referência) e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. No PIX, o pedido só é registrado com o comprovante anexado (fica "Comprovante enviado", para o ADM analisar).
  */
 export function Finalizar() {
-  const { conta, atualizar } = useSessaoCliente();
+  const { conta: daSessao, atualizar } = useSessaoCliente();
+  // o pedido de teste (12/11/2026): sem conta de cliente, a administradora da plataforma no Regra 3 fecha com o
+  // "cliente de teste" (os dados dela, que ela pode mudar; o e-mail fica o dela) e nada é gravado em conta nenhuma
+  const clienteDeTeste = useCompraDeTeste();
+  const [doTeste] = useState(() => (clienteDeTeste ? contaDeTeste(clienteDeTeste) : null));
+  const teste = !daSessao && !!doTeste;
+  const conta = daSessao ?? (teste ? doTeste : null);
   const { pedidos, configuracao: repositorioDaConfiguracao, frete: repositorioDoFrete } = useRepositorios();
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
@@ -82,7 +90,7 @@ export function Finalizar() {
   const pedidosDaConta = useQuery({
     queryKey: ['pedidos-da-conta', conta?.id],
     queryFn: async () => (await pedidos.daConta(conta!.id)).filter((p) => !p.excluidoEm),
-    enabled: faltaNaConta,
+    enabled: faltaNaConta && !teste,
   });
   const completouPelaEncomenda = useRef(false);
   useEffect(() => {
@@ -231,7 +239,7 @@ export function Finalizar() {
         entrega.enderecoRetirada = enderecoRetirada;
       }
       // Na retirada, o endereço guardado na conta fica como está.
-      await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco: enderecoLimpo }) });
+      if (!teste) await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco: enderecoLimpo }) });
       // Confere no catálogo guardado logo antes de registrar: a tela pode estar velha e um item ter esgotado agora.
       const esgotadosAgora = await esgotadosNoCatalogo(itens.map((i) => i.produtoId));
       if (esgotadosAgora.length) {
@@ -244,7 +252,7 @@ export function Finalizar() {
       }
       // "Outras formas" registra a encomenda com a forma "A combinar (WhatsApp)", aguardando pagamento: o combinado é feito
       // na conversa, e só o ADM confirma o pagamento.
-      const pedido = await pedidos.criar({
+      const pedido = await (teste ? pedidos.criarDeTeste : pedidos.criar)({
         contaId: conta.id,
         itens,
         subtotal,
@@ -305,6 +313,14 @@ export function Finalizar() {
   return (
     <div className="mx-auto max-w-5xl">
       <Cabecalho titulo="Finalizar encomenda" />
+      {teste && (
+        <Alerta tipo="aviso">
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <SeloDeTeste />
+            Pedido de teste
+          </span>
+        </Alerta>
+      )}
       {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       {/* no Pagamento (sem o Resumo do lado) o quadro fica no meio da página, com a largura da coluna (06/11/2026) */}
@@ -330,7 +346,7 @@ export function Finalizar() {
         </div>
         )}
         <div className={cn('min-w-0', resumoNoPagamento && 'lg:mx-auto lg:max-w-[652px]')}>
-          {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} />}
+          {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} emailFixo={teste} />}
           {passo === 2 && (
             <PassoEntrega
               escolha={escolha}

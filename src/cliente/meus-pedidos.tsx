@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
@@ -10,6 +10,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
+import { AvaliacaoDoPedidoNaTela } from './avaliacoes';
 import { RepetirEncomenda } from './repetir-encomenda';
 import { BotaoAcompanhar, StatusDoPedido } from './status-do-pedido';
 
@@ -30,6 +31,7 @@ export function resumoDosItens(itens: Pedido['itens']): string {
 export function MeusPedidos({ semTitulo = false }: { semTitulo?: boolean } = {}) {
   const { conta } = useSessaoCliente();
   const { pedidos } = useRepositorios();
+  const consultas = useQueryClient();
   const contaId = conta?.id ?? '';
   const lista = useQuery({ queryKey: ['pedidos-da-conta', contaId], queryFn: async () => (await pedidos.daConta(contaId)).filter((p) => !p.excluidoEm), enabled: !!contaId });
 
@@ -78,6 +80,13 @@ export function MeusPedidos({ semTitulo = false }: { semTitulo?: boolean } = {})
               <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-6 sm:pb-5">
                 {!p.cancelamento && <BotaoAcompanhar id={p.id} className="h-9 flex-1 px-3 text-[13px] sm:flex-none" />}
                 <RepetirEncomenda pedido={p} tamanho="sm" className="flex-1 sm:flex-none" />
+                {/* as avaliações (12/11/2026): no pedido entregue ou retirado, ainda sem avaliação */}
+                <AvaliacaoDoPedidoNaTela
+                  pedido={p}
+                  soBotao
+                  className="flex-1 sm:flex-none"
+                  aoAvaliar={() => void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', contaId] })}
+                />
               </div>
             </li>
           ))}

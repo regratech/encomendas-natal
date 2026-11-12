@@ -1448,7 +1448,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   app.post('/api/envios', async (c) => {
     const quem = await quemPede(c);
-    const papel = quem.adm ? 'adm' : quem.cliente ? 'cliente' : undefined;
+    // o comprovante do pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, como cliente
+    const papel = quem.adm ? 'adm' : quem.cliente || (!quem.membro && (await daPlataformaNaLojaDeTestes(c))) ? 'cliente' : undefined;
     if (!papel) return recusar(c, quem);
     const corpo = await lerCorpo(c);
     const recusa = recusaDoEnvio(corpo.tipo, corpo.tamanho, papel);
@@ -1467,7 +1468,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const id = c.req.param('id');
     if (!/^[0-9a-f-]{36}$/.test(id)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
     const quem = await quemPede(c);
-    const papel = quem.adm ? 'adm' : quem.cliente ? 'cliente' : undefined;
+    // o comprovante do pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, como cliente
+    const papel = quem.adm ? 'adm' : quem.cliente || (!quem.membro && (await daPlataformaNaLojaDeTestes(c))) ? 'cliente' : undefined;
     if (!papel) return recusar(c, quem);
     const tipo = (c.req.header('Content-Type') ?? '').split(';')[0].trim();
     const declarado = Number(c.req.header('Content-Length') ?? 0);

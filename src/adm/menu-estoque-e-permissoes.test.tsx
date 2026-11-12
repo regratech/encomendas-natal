@@ -58,7 +58,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
 
     expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cardápio', 'Relatório', 'Configurações']);
     expect(menuDoPerfil('adm')[2].itens?.map((i) => i.nome)).toEqual(['Modelos festa salva', 'Produtos', 'Receitas', 'Embalagens']);
-    expect(menuDoPerfil('adm')[0].itens?.map((i) => i.nome)).toEqual(['Entregas']);
+    expect(menuDoPerfil('adm')[0].itens?.map((i) => i.nome)).toEqual(['Entregas', 'Avaliações']);
 
     const { unmount } = await abrirNoAdm('/adm/insumos');
     expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();

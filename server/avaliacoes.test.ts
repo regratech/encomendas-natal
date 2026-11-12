@@ -73,7 +73,7 @@ describe('o cliente avalia o pedido (12/11/2026)', () => {
   it('o próprio pedido entregue: de 1 a 5 estrelas e o comentário em texto simples; a loja mostra com o primeiro nome', async () => {
     const { ana, visitante, pedidoDaAna } = await cenario();
     const p = await pedidoDaAna();
-    const avaliacao = await resultado<{ nota: number; comentario?: string }>(ana.chamar('avaliacoes', 'avaliar', p.id, 5, '  Tudo perfeito!\u0007 '));
+    const avaliacao = await resultado<{ nota: number; comentario?: string }>(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 5, '  Tudo perfeito!\u0007 '));
     expect(avaliacao).toMatchObject({ nota: 5, comentario: 'Tudo perfeito!' });
     expect((await resultado<Pedido>(ana.chamar('pedidos', 'obter', p.id))).avaliacao?.nota).toBe(5);
     const loja = await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'));
@@ -86,26 +86,26 @@ describe('o cliente avalia o pedido (12/11/2026)', () => {
   it('uma vez só; nota fora de 1 a 5, comentário longo e pedido ainda não entregue são recusados', async () => {
     const { ana, pedidoDaAna } = await cenario();
     const emPreparo = await pedidoDaAna('Pronto');
-    expect(await erro(ana.chamar('avaliacoes', 'avaliar', emPreparo.id, 5))).toEqual({ status: 400, erro: MENSAGEM_PEDIDO_AINDA_NAO_FINALIZADO });
+    expect(await erro(ana.chamar('avaliacoes', 'avaliar', emPreparo.id, 'x', 5))).toEqual({ status: 400, erro: MENSAGEM_PEDIDO_AINDA_NAO_FINALIZADO });
     const p = await pedidoDaAna();
-    for (const nota of [0, 6, 4.5, '5']) expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, nota))).toEqual({ status: 400, erro: MENSAGEM_NOTA_INVALIDA });
-    expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, 4, 'a'.repeat(501)))).toEqual({ status: 400, erro: MENSAGEM_COMENTARIO_LONGO });
-    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 4));
-    expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, 1, 'mudei de ideia'))).toEqual({ status: 400, erro: MENSAGEM_AVALIACAO_JA_FEITA });
+    for (const nota of [0, 6, 4.5, '5']) expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', nota))).toEqual({ status: 400, erro: MENSAGEM_NOTA_INVALIDA });
+    expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 4, 'a'.repeat(501)))).toEqual({ status: 400, erro: MENSAGEM_COMENTARIO_LONGO });
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 4));
+    expect(await erro(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 1, 'mudei de ideia'))).toEqual({ status: 400, erro: MENSAGEM_AVALIACAO_JA_FEITA });
   });
 
   it('o pedido de outra conta responde como um pedido que não existe; sem conta, entre de novo', async () => {
     const { bia, visitante, pedidoDaAna } = await cenario();
     const p = await pedidoDaAna();
-    expect(await erro(bia.chamar('avaliacoes', 'avaliar', p.id, 1, 'Ruim'))).toEqual({ status: 400, erro: MENSAGEM_PEDIDO_NAO_ENCONTRADO });
-    expect((await visitante.chamar('avaliacoes', 'avaliar', p.id, 1)).status).toBe(401);
+    expect(await erro(bia.chamar('avaliacoes', 'avaliar', p.id, 'x', 1, 'Ruim'))).toEqual({ status: 400, erro: MENSAGEM_PEDIDO_NAO_ENCONTRADO });
+    expect((await visitante.chamar('avaliacoes', 'avaliar', p.id, 'x', 1)).status).toBe(401);
   });
 
   it('nem o administrador avalia pelo cliente; e salvar o pedido não muda a avaliação', async () => {
     const { adm, repos, ana, pedidoDaAna } = await cenario();
     const p = await pedidoDaAna();
-    expect((await adm.chamar('avaliacoes', 'avaliar', p.id, 5)).status).toBe(403);
-    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 2, 'Atrasou.'));
+    expect((await adm.chamar('avaliacoes', 'avaliar', p.id, 'x', 5)).status).toBe(403);
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 2, 'Atrasou.'));
     const guardado = (await repos.pedidos.obter(p.id))!;
     await repos.pedidos.salvar({ ...guardado, avaliacao: { nota: 5, em: guardado.avaliacao!.em } });
     expect((await repos.pedidos.obter(p.id))?.avaliacao).toMatchObject({ nota: 2, comentario: 'Atrasou.' });
@@ -119,8 +119,8 @@ describe('o administrador cuida das avaliações', () => {
     const { ana, repos, visitante, pedidoDaAna } = await cenario();
     const p1 = await pedidoDaAna();
     const p2 = await pedidoDaAna();
-    await resultado(ana.chamar('avaliacoes', 'avaliar', p1.id, 5, 'Ótimo'));
-    await resultado(ana.chamar('avaliacoes', 'avaliar', p2.id, 1, 'Péssimo'));
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p1.id, 'x', 5, 'Ótimo'));
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p2.id, 'x', 1, 'Péssimo'));
     expect((await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'))).media).toBe(3);
     const todas = await repos.avaliacoes.listar();
     expect(todas.map((a: AvaliacaoNoAdm) => [a.numero, a.cliente, a.avaliacao.nota]).sort()).toEqual([
@@ -142,7 +142,7 @@ describe('o administrador cuida das avaliações', () => {
   it('listar, responder e esconder são só do administrador', async () => {
     const { ana, visitante, pedidoDaAna } = await cenario();
     const p = await pedidoDaAna();
-    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 5));
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p.id, 'x', 5));
     for (const [metodo, ...args] of [['listar'], ['responder', p.id, 'Oi'], ['esconder', p.id, true]] as const) {
       expect((await ana.chamar('avaliacoes', metodo, ...args)).status).toBe(403);
       expect((await visitante.chamar('avaliacoes', metodo, ...args)).status).toBe(401);

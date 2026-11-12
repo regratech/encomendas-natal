@@ -109,6 +109,14 @@ describe('o pedido de teste (12/11/2026)', () => {
     expect([401, 403]).toContain((await naLoja(donoB, 'pedidos', 'criarDeTeste', novoPedido())).status);
   });
 
+  it('no PIX, ela pode enviar o comprovante pela vitrine (o envio do arquivo, como cliente); o visitante não', async () => {
+    const { dona, em } = await montar();
+    const pedir = (n: Nav) =>
+      n.buscar('/api/envios', { method: 'POST', headers: { 'Content-Type': 'application/json', [CABECALHO_DA_AREA]: 'cliente' }, body: JSON.stringify({ tipo: 'image/png', tamanho: 1000 }) });
+    expect((await pedir(dona)).status).toBe(200);
+    expect((await pedir(em('regra3.exemplo.test'))).status).toBe(401);
+  });
+
   it('pelo ADM do Regra 3 também vale: é ela, no Regra 3', async () => {
     const { dona } = await montar();
     const peloAdm = await dona.chamar('pedidos', 'criarDeTeste', novoPedido());

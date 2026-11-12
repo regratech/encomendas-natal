@@ -15,6 +15,7 @@ import {
   Settings,
   ShoppingCart,
   Soup,
+  Star,
   Truck,
   UtensilsCrossed,
   Warehouse,
@@ -65,7 +66,7 @@ const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, are
  * abas que havia dentro das páginas saíram (o menu é que navega). Os endereços continuam os de sempre.
  */
 export const MENU_DO_ADM: Grupo[] = [
-  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
+  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck), item('Avaliações', 'avaliacoes', Star)] },
   {
     nome: 'Produção',
     icone: ChefHat,

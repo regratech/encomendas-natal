@@ -26,6 +26,7 @@ export const NOMES_DO_SISTEMA: readonly string[] = [
   'pedido',
   'meus-pedidos',
   'sacola',
+  'avaliacoes',
   'perfil',
   'privacidade',
   'termos',

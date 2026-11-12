@@ -9,7 +9,7 @@ import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
 import { ehORegra3NaTela, MENSAGEM_ENDERECO_NAO_ENCONTRADO, prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Alerta } from '@/componentes/pagina';
 import { marcarDentroDeOutroBuffet } from './aba';
-import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
+import type { BuffetDaPlataforma, ClienteDeTeste, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
 
 /** A área da tela que a aba mostra agora (o provedor fica fora das rotas: lê o endereço da aba). */
 const areaAgora = (): AreaDaTela => areaDoCaminho(globalThis.location?.pathname ?? '/');
@@ -77,6 +77,11 @@ interface SessaoDoAdm {
   enderecoDaVitrine: string | undefined;
   /** "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas (o servidor diz: o administrador de outro buffet). */
   produtosFestasalva: boolean;
+  /**
+   * O pedido de teste (12/11/2026): a administradora da plataforma no Regra 3 (o servidor diz); a vitrine do Regra 3
+   * fecha a compra sem conta de cliente, com estes dados dela. `null` para os outros.
+   */
+  clienteDeTeste: ClienteDeTeste | null;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
 interface SessaoDaEquipe {
@@ -109,6 +114,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
   const [outrosBuffets, setOutrosBuffets] = useState(false);
   const [produtosFestasalva, setProdutosFestasalva] = useState(false);
+  const [clienteDeTeste, setClienteDeTeste] = useState<ClienteDeTeste | null>(null);
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
   const [raiz, setRaiz] = useState<boolean | undefined>(imediato?.raiz);
   const [enderecoDaVitrine, setEnderecoDaVitrine] = useState<string | undefined>(undefined);
@@ -127,6 +133,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setContasDeOutrasAbas(e.contas && e.contas.length > 1 ? { area, lista: e.contas } : null);
     setOutrosBuffets(e.outrosBuffets === true);
     setProdutosFestasalva(e.produtosFestasalva === true);
+    setClienteDeTeste(e.outrosBuffets && e.clienteDeTeste ? e.clienteDeTeste : null);
     setDentroDoBuffet(e.dentroDoBuffet ?? null);
     marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
     setRaiz(e.raiz === true);
@@ -242,6 +249,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setLogado(false);
         setOutrosBuffets(false);
         setProdutosFestasalva(false);
+        setClienteDeTeste(null);
         setDentroDoBuffet(null);
         setEnderecoDaVitrine(undefined);
         marcarDentroDeOutroBuffet(false);
@@ -249,10 +257,11 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       },
       outrosBuffets: logado && outrosBuffets,
       produtosFestasalva: logado && produtosFestasalva,
+      clienteDeTeste: logado && outrosBuffets ? clienteDeTeste : null,
       dentroDoBuffet: logado ? dentroDoBuffet : null,
       enderecoDaVitrine: logado ? enderecoDaVitrine : undefined,
     }),
-    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, produtosFestasalva, dentroDoBuffet, enderecoDaVitrine],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, produtosFestasalva, clienteDeTeste, dentroDoBuffet, enderecoDaVitrine],
   );
 
   /**
