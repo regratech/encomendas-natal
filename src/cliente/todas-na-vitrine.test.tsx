@@ -71,7 +71,9 @@ describe('a barra das categorias', () => {
     const u = userEvent.setup();
     await loja();
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(barra).toHaveClass('px-4', 'sm:px-1', 'scroll-px-4');
+    // a folga dos lados na faixa de dentro (13/11/2026), para a do fim valer em todos os navegadores
+    expect(barra).toHaveClass('scroll-px-4');
+    expect(barra.querySelector('[data-faixa-das-categorias]')).toHaveClass('px-4', 'sm:px-1');
     expect(rolagens.at(-1)).toMatchObject({ left: 0 });
     await u.click(within(barra).getByRole('button', { name: 'Sobremesas' }));
     await u.click(within(barra).getByRole('button', { name: 'Todas' }));

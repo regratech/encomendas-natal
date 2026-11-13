@@ -231,6 +231,8 @@ export const CAMPOS_PUBLICOS_DA_CONFIGURACAO = [
   // como "Todas" mostra os produtos e os destaques de cada categoria (12/11/2026)
   'comoMostrarTodas',
   'destaquesNaCategoria',
+  // as avaliações ligadas ou não na loja (13/11/2026): sem o campo, desligadas
+  'avaliacoesLigadas',
 ] as const;
 
 /**
@@ -247,5 +249,6 @@ export function configuracaoPublica<T extends object>(c: T): Partial<T> {
   if (publica.vitrineAberta !== undefined) publica.vitrineAberta = vitrineAbertaDe(fonte.vitrineAberta);
   if (publica.comoMostrarTodas !== undefined) publica.comoMostrarTodas = comoMostrarTodasDe(fonte.comoMostrarTodas);
   if (publica.destaquesNaCategoria !== undefined) publica.destaquesNaCategoria = destaquesDe(fonte.destaquesNaCategoria);
+  if (publica.avaliacoesLigadas !== undefined) publica.avaliacoesLigadas = fonte.avaliacoesLigadas === true;
   return publica as Partial<T>;
 }

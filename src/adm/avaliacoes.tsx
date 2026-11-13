@@ -2,14 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, MessageSquare, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
+import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import { Estrelas, RespostaDaLoja } from '@/cliente/avaliacoes';
 import { dataCurta } from '@/cliente/meus-pedidos';
-import { MAXIMO_DA_RESPOSTA, mediaEmTexto, textoDasAvaliacoes, type AvaliacaoNoAdm } from '@/dominio/avaliacoes';
+import { avaliacoesLigadasDe, MAXIMO_DA_RESPOSTA, mediaDaLoja, mediaEmTexto, textoDasAvaliacoes, type AvaliacaoNoAdm } from '@/dominio/avaliacoes';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -29,7 +32,8 @@ export function Avaliacoes() {
   if (lista.isError) return <Alerta className="mt-8">Não foi possível carregar as avaliações.</Alerta>;
   const todas = lista.data ?? [];
   const visiveis = todas.filter((a) => !a.avaliacao.escondida);
-  const media = visiveis.length ? Math.round((visiveis.reduce((s, a) => s + a.avaliacao.nota, 0) / visiveis.length) * 10) / 10 : 0;
+  // a mesma média da vitrine: com a nota inicial da loja (4), que não entra na quantidade (13/11/2026)
+  const media = mediaDaLoja(visiveis.map((a) => a.avaliacao.nota));
 
   return (
     <>
@@ -159,5 +163,48 @@ function CartaoNoAdm({ item }: { item: AvaliacaoNoAdm }) {
       )}
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
     </article>
+  );
+}
+
+export const TITULO_DAS_AVALIACOES_NA_LOJA = 'Avaliações';
+
+/**
+ * Configurações › Informações da loja › Avaliações (pedido da dona de 13/11/2026): a chave que liga e desliga as
+ * avaliações na loja, na hora (como a da vitrine aberta). Sem nunca ter sido ligada, desligadas: a vitrine não mostra as
+ * estrelas nem a página "Avaliações" e o cliente não avalia. Desligadas, o administrador continua vendo as que já há.
+ */
+export function SecaoAvaliacoesNaLoja() {
+  const atual = useConfiguracao();
+  const [ligadas, setLigadas] = useState<boolean>();
+  const mostradas = ligadas ?? avaliacoesLigadasDe(atual.data?.avaliacoesLigadas);
+  const consultas = useQueryClient();
+  // grava só a chave sobre o que está guardado (a vitrine relê as avaliações); se não gravar, o botão volta
+  const salvar = useSalvarConfiguracao(() => void consultas.invalidateQueries({ queryKey: ['avaliacoes-da-loja'] }));
+  function alternar() {
+    const novas = !mostradas;
+    setLigadas(novas);
+    salvar.mutate({ avaliacoesLigadas: novas }, { onError: () => setLigadas(!novas) });
+  }
+  return (
+    <SecaoDeConfiguracao titulo={TITULO_DAS_AVALIACOES_NA_LOJA} icone={Star}>
+      {() => (
+        <CorpoDaSecao>
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={mostradas}
+            data-avaliacoes-ligadas={mostradas}
+            disabled={salvar.isPending || !atual.data}
+            onClick={alternar}
+            className={cn('w-fit', mostradas ? 'border-success/40 bg-success-suave text-success hover:bg-success-suave' : 'text-muted-foreground')}
+          >
+            <Star aria-hidden />
+            <span className="sr-only">Avaliações </span>
+            {mostradas ? 'Ligadas' : 'Desligadas'}
+          </Button>
+          {salvar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
+        </CorpoDaSecao>
+      )}
+    </SecaoDeConfiguracao>
   );
 }

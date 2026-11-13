@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -8,6 +8,8 @@ import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 async function preparar() {
   const repos = criarRepositoriosLocais(localStorage);
   localStorage.setItem('encomendas:sessao-adm', '1');
+  // as avaliações ligadas na loja (13/11/2026: sem a chave, desligadas)
+  await repos.configuracao.salvar({ chavePix: '', whatsapp: '', avaliacoesLigadas: true });
   const p = await repos.pedidos.criar({
     contaId: 'c1',
     itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta', modo: 'unidades', quantidade: 1, precoAplicado: 10, valor: 10 }],
@@ -51,5 +53,23 @@ describe('Pedidos › Avaliações (12/11/2026)', () => {
     await u.click(within(cartao).getByRole('button', { name: 'Mostrar' }));
     expect(await within(cartao).findByRole('button', { name: 'Esconder' })).toBeInTheDocument();
     expect((await repos.pedidos.obter(p.id))?.avaliacao?.escondida).toBeUndefined();
+  });
+});
+
+describe('Configurações › Informações da loja › Avaliações (13/11/2026)', () => {
+  it('desligadas sem nunca ligar; o botão liga e desliga na hora e grava na configuração da loja', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    localStorage.setItem('encomendas:sessao-adm', '1');
+    renderizarApp('/adm/configuracoes', { repositorios: repos });
+    const desligadas = await screen.findByRole('button', { name: 'Avaliações Desligadas' }, { timeout: 5000 });
+    expect(desligadas).toHaveAttribute('aria-pressed', 'false');
+    await u.click(desligadas);
+    await waitFor(async () => expect((await repos.configuracao.obter()).avaliacoesLigadas).toBe(true));
+    const ligadas = await screen.findByRole('button', { name: 'Avaliações Ligadas' });
+    expect(ligadas).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(ligadas).toBeEnabled());
+    await u.click(ligadas);
+    await waitFor(async () => expect((await repos.configuracao.obter()).avaliacoesLigadas).toBe(false));
   });
 });

@@ -45,7 +45,7 @@ export interface AvaliacaoPublica {
 }
 
 export interface AvaliacoesDaLoja {
-  /** A média das visíveis, com uma casa (0 sem nenhuma). */
+  /** A média das visíveis com a nota inicial da loja (`mediaDaLoja`), com uma casa; sem nenhuma, 4. */
   media: number;
   total: number;
   /** Da mais nova para a mais antiga. */
@@ -66,6 +66,26 @@ export const MENSAGEM_RESPOSTA_LONGA = `A resposta pode ter até ${MAXIMO_DA_RES
 export const MENSAGEM_PEDIDO_AINDA_NAO_FINALIZADO = 'O pedido só pode ser avaliado depois de entregue ou retirado.';
 export const MENSAGEM_AVALIACAO_JA_FEITA = 'Este pedido já foi avaliado.';
 export const MENSAGEM_PEDIDO_SEM_AVALIACAO = 'Este pedido ainda não foi avaliado.';
+export const MENSAGEM_AVALIACOES_DESLIGADAS = 'Esta loja não está recebendo avaliações.';
+
+/**
+ * As avaliações são opcionais em cada loja (pedido da dona de 13/11/2026): a chave fica na configuração da loja
+ * (`avaliacoesLigadas`). Sem o campo (as lojas de antes e as novas), desligadas: a vitrine não mostra as estrelas nem a
+ * página "Avaliações", o cliente não avalia e o servidor recusa a avaliação nova.
+ */
+export const avaliacoesLigadasDe = (valor: unknown): boolean => valor === true;
+
+/**
+ * Toda loja começa com 4 estrelas (pedido da dona de 13/11/2026): a nota inicial conta como uma avaliação na média,
+ * mas nunca na quantidade mostrada (que é só a das avaliações de verdade).
+ */
+export const NOTA_INICIAL_DA_LOJA = 4;
+
+/** A média mostrada, com uma casa: (4 + a soma das notas visíveis) / (1 + quantas são). */
+export function mediaDaLoja(notas: readonly number[]): number {
+  const soma = notas.reduce((s, n) => s + n, NOTA_INICIAL_DA_LOJA);
+  return Math.round((soma / (notas.length + 1)) * 10) / 10;
+}
 
 /** O pedido conta para as avaliações (fora da lixeira, não cancelado, não é de teste)? */
 const contaNasAvaliacoes = (p: Pick<Pedido, 'excluidoEm' | 'cancelamento' | 'teste'>) => !p.excluidoEm && !p.cancelamento && !p.teste;
@@ -111,8 +131,7 @@ export function avaliacoesDaLoja(pedidos: readonly Pedido[]): AvaliacoesDaLoja {
       return { nota: a.nota, ...(a.comentario && { comentario: a.comentario }), cliente: primeiroNome(p.dados?.nomeCompleto), em: a.em, ...(a.resposta && { resposta: a.resposta }) };
     })
     .sort(maisNovaPrimeiro);
-  const soma = avaliacoes.reduce((s, a) => s + a.nota, 0);
-  return { media: avaliacoes.length ? Math.round((soma / avaliacoes.length) * 10) / 10 : 0, total: avaliacoes.length, avaliacoes };
+  return { media: mediaDaLoja(avaliacoes.map((a) => a.nota)), total: avaliacoes.length, avaliacoes };
 }
 
 /** Todas as avaliações para o administrador (as escondidas também), da mais nova para a mais antiga. */

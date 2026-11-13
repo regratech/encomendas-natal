@@ -11,6 +11,7 @@ import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import type { Endereco } from '@/dominio/contas';
 import {
   MENSAGEM_AVALIACAO_JA_FEITA,
+  MENSAGEM_AVALIACOES_DESLIGADAS,
   MENSAGEM_COMENTARIO_LONGO,
   MENSAGEM_NOTA_INVALIDA,
   MENSAGEM_PEDIDO_AINDA_NAO_FINALIZADO,
@@ -55,7 +56,8 @@ async function cenario() {
   const adm = navegador(app);
   await adm.entrarComoAdm();
   const repos = criarRepositoriosRemotos('/api', adm.buscar);
-  await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });
+  // as avaliações ligadas na loja (13/11/2026: sem a chave, desligadas)
+  await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA, avaliacoesLigadas: true });
   const ana = navegador(app);
   await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   const bia = navegador(app);
@@ -77,7 +79,7 @@ describe('o cliente avalia o pedido (12/11/2026)', () => {
     expect(avaliacao).toMatchObject({ nota: 5, comentario: 'Tudo perfeito!' });
     expect((await resultado<Pedido>(ana.chamar('pedidos', 'obter', p.id))).avaliacao?.nota).toBe(5);
     const loja = await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'));
-    expect(loja.media).toBe(5);
+    expect(loja.media).toBe(4.5);
     expect(loja.total).toBe(1);
     expect(loja.avaliacoes).toEqual([{ nota: 5, comentario: 'Tudo perfeito!', cliente: 'Ana', em: expect.any(String) }]);
     expect(JSON.stringify(loja)).not.toMatch(new RegExp(`${p.id}|ana@ex|98765|Souza|${p.numero}`));
@@ -121,7 +123,7 @@ describe('o administrador cuida das avaliações', () => {
     const p2 = await pedidoDaAna();
     await resultado(ana.chamar('avaliacoes', 'avaliar', p1.id, 'x', 5, 'Ótimo'));
     await resultado(ana.chamar('avaliacoes', 'avaliar', p2.id, 'x', 1, 'Péssimo'));
-    expect((await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'))).media).toBe(3);
+    expect((await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'))).media).toBe(3.3);
     const todas = await repos.avaliacoes.listar();
     expect(todas.map((a: AvaliacaoNoAdm) => [a.numero, a.cliente, a.avaliacao.nota]).sort()).toEqual([
       [p1.numero, 'Ana Maria Souza', 5],
@@ -130,7 +132,7 @@ describe('o administrador cuida das avaliações', () => {
     await repos.avaliacoes.responder(p1.id, '  Obrigada, Ana!  ');
     await repos.avaliacoes.esconder(p2.id, true);
     const loja = await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'));
-    expect(loja).toEqual({ media: 5, total: 1, avaliacoes: [{ nota: 5, comentario: 'Ótimo', cliente: 'Ana', em: expect.any(String), resposta: { texto: 'Obrigada, Ana!', em: expect.any(String) } }] });
+    expect(loja).toEqual({ media: 4.5, total: 1, avaliacoes: [{ nota: 5, comentario: 'Ótimo', cliente: 'Ana', em: expect.any(String), resposta: { texto: 'Obrigada, Ana!', em: expect.any(String) } }] });
     expect((await repos.avaliacoes.listar()).find((a) => a.pedidoId === p2.id)?.avaliacao.escondida).toBe(true);
     await repos.avaliacoes.esconder(p2.id, false);
     await repos.avaliacoes.responder(p1.id, '');
@@ -179,7 +181,28 @@ describe('uma loja não vê as avaliações de outra', () => {
       JSON.stringify([{ ...novoPedido, id: 'r3', numero: 5400, criadoEm: '2026-11-01T00:00:00.000Z', situacaoDaEntrega: 'Entregue', avaliacao: { nota: 1, em: '2026-11-02T00:00:00.000Z' } }]),
     );
     const doB = await resultado<AvaliacoesDaLoja>(em('buffet-b.exemplo.test').chamar('avaliacoes', 'daLoja'));
-    expect(doB).toEqual({ media: 0, total: 0, avaliacoes: [] });
+    expect(doB).toEqual({ media: 4, total: 0, avaliacoes: [] });
     expect(buffet.id).not.toBe(REGRA_3);
+  });
+});
+
+describe('as avaliações desligadas na loja (13/11/2026)', () => {
+  it('sem a chave (o padrão de todas as lojas): o servidor recusa a avaliação nova e a vitrine não mostra nenhuma; o administrador continua vendo as de antes', async () => {
+    const { ana, repos, visitante, pedidoDaAna } = await cenario();
+    const p1 = await pedidoDaAna();
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p1.id, 'x', 5, 'Ótimo'));
+    const { avaliacoesLigadas: _ligadas, ...semAChave } = await repos.configuracao.obter();
+    await repos.configuracao.salvar(semAChave);
+    expect((await resultado<{ avaliacoesLigadas?: boolean }>(visitante.chamar('configuracao', 'obter'))).avaliacoesLigadas).toBeUndefined();
+    const p2 = await pedidoDaAna();
+    expect(await erro(ana.chamar('avaliacoes', 'avaliar', p2.id, 'x', 4))).toEqual({ status: 400, erro: MENSAGEM_AVALIACOES_DESLIGADAS });
+    expect((await repos.pedidos.obter(p2.id))?.avaliacao).toBeUndefined();
+    expect(await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'))).toEqual({ media: 4, total: 0, avaliacoes: [] });
+    expect((await repos.avaliacoes.listar()).map((a) => a.pedidoId)).toEqual([p1.id]);
+    // ligadas de novo: a chave sai pública e a avaliação volta a ser aceita
+    await repos.configuracao.salvar({ ...semAChave, avaliacoesLigadas: true });
+    expect((await resultado<{ avaliacoesLigadas?: boolean }>(visitante.chamar('configuracao', 'obter'))).avaliacoesLigadas).toBe(true);
+    await resultado(ana.chamar('avaliacoes', 'avaliar', p2.id, 'x', 4));
+    expect(await resultado<AvaliacoesDaLoja>(visitante.chamar('avaliacoes', 'daLoja'))).toMatchObject({ media: 4.3, total: 2 });
   });
 });

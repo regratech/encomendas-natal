@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
+import { useConfiguracao } from '@/dados/consultas';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Voltar } from '@/componentes/voltar';
 import { Button } from '@/componentes/ui/button';
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/
 import { Label } from '@/componentes/ui/label';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
-import { MAXIMO_DO_COMENTARIO, mediaEmTexto, NOTA_MAXIMA, podeAvaliar, textoDasAvaliacoes, type AvaliacaoDoPedido, type AvaliacaoPublica, type AvaliacoesDaLoja } from '@/dominio/avaliacoes';
+import { avaliacoesLigadasDe, MAXIMO_DO_COMENTARIO, mediaEmTexto, NOTA_MAXIMA, podeAvaliar, textoDasAvaliacoes, type AvaliacaoDoPedido, type AvaliacaoPublica, type AvaliacoesDaLoja } from '@/dominio/avaliacoes';
 import type { Pedido } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -40,14 +41,24 @@ export function useAvaliacoesDaLoja() {
 }
 
 /**
+ * As avaliações ligadas na loja (13/11/2026): a chave da configuração; `carregando` enquanto ela não chegou (sem
+ * configuração, desligadas).
+ */
+export function useAvaliacoesLigadas() {
+  const configuracao = useConfiguracao();
+  return { carregando: configuracao.isLoading, ligadas: avaliacoesLigadasDe(configuracao.data?.avaliacoesLigadas) };
+}
+
+/**
  * Perto do nome da loja, na capa (12/11/2026): a estrela, a média e "{n} avaliações"; leva à página "Avaliações"
- * (pedido da dona: uma aba só com as avaliações). Sem nenhuma avaliação visível, nada aparece (nenhuma loja nova com
- * "0 avaliações").
+ * (pedido da dona: uma aba só com as avaliações). Só com as avaliações ligadas na loja (13/11/2026) e, ligadas, sempre,
+ * mesmo sem nenhuma avaliação: a média começa em 4 e a quantidade é só a das avaliações de verdade.
  */
 export function NotaDaLoja({ className }: { className?: string }) {
+  const { ligadas } = useAvaliacoesLigadas();
   const consulta = useAvaliacoesDaLoja();
   const loja = consulta.data;
-  if (!loja || loja.total === 0) return null;
+  if (!ligadas || !loja) return null;
   return (
     <Link
       to="/avaliacoes"
@@ -72,9 +83,12 @@ export const AVALIACOES_POR_VEZ = 10;
  */
 export function PaginaDasAvaliacoes() {
   const consulta = useAvaliacoesDaLoja();
+  const chave = useAvaliacoesLigadas();
   const nome = useNomeDoBuffet();
   const [quantas, setQuantas] = useState(AVALIACOES_POR_VEZ);
   const loja = consulta.data;
+  // com as avaliações desligadas na loja (13/11/2026), a página não existe: volta ao começo da loja
+  if (!chave.carregando && !chave.ligadas) return <Navigate to="/" replace />;
   return (
     <div className="mx-auto mt-6 grid max-w-3xl gap-6 sm:mt-8">
       <div className="grid gap-3">
@@ -84,7 +98,7 @@ export function PaginaDasAvaliacoes() {
           <h1 className="mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">Avaliações</h1>
         </div>
       </div>
-      {consulta.isLoading ? (
+      {consulta.isLoading || chave.carregando ? (
         <Carregando />
       ) : consulta.isError ? (
         <Alerta>Não foi possível carregar as avaliações.</Alerta>
@@ -178,6 +192,9 @@ export function RespostaDaLoja({ texto }: { texto: string }) {
 export function AvaliacaoDoPedidoNaTela(props: { pedido: Pedido; aoAvaliar?(a: AvaliacaoDoPedido): void; className?: string; soBotao?: boolean }) {
   const { pedido, aoAvaliar, className, soBotao } = props;
   const [aberta, setAberta] = useState(false);
+  const { ligadas } = useAvaliacoesLigadas();
+  // com as avaliações desligadas na loja (13/11/2026), nada de "Avaliar pedido" nem de estrelas no pedido
+  if (!ligadas) return null;
   if (pedido.avaliacao) return soBotao ? null : <AvaliacaoFeita avaliacao={pedido.avaliacao} className={className} />;
   if (!podeAvaliar(pedido)) return null;
   return (

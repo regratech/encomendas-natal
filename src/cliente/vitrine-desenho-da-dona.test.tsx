@@ -60,6 +60,18 @@ describe('vitrine no desenho da dona', () => {
     expect(titulo).toHaveClass('font-titulo');
     expect(titulo.className).not.toMatch(/font-vitrine/);
     expect(titulo.parentElement!.querySelector('[data-traco-do-titulo]')).toHaveClass('bg-primary');
+    // o traço da largura do nome (13/11/2026): o bloco do tamanho do título e o traço inteiro nele
+    expect(titulo.parentElement).toHaveClass('w-fit');
+    expect(titulo.parentElement!.querySelector('[data-traco-do-titulo]')).toHaveClass('w-full');
+  });
+
+  it('a barra das categorias: a folga dos lados numa faixa de dentro do tamanho das pílulas (a última nunca cortada, 13/11/2026)', async () => {
+    await loja('cartoes');
+    const barra = await screen.findByRole('navigation', { name: 'Categorias' });
+    expect(barra).toHaveClass('overflow-x-auto');
+    const faixa = barra.querySelector('[data-faixa-das-categorias]')!;
+    expect(faixa).toHaveClass('flex', 'w-max', 'px-4');
+    expect(within(barra).getAllByRole('button').every((b) => b.parentElement === faixa)).toBe(true);
   });
 
   it('o cartão: o preço na cor de destaque e o "+ Adicionar" na mesma linha, sem o coração', async () => {
