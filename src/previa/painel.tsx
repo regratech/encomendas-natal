@@ -108,7 +108,17 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
   'geral-avisos': { titulo: 'Administração geral: avisos', quadros: geral('/adm/geral/avisos', 1400, 1900) },
   'geral-novidades': { titulo: 'Administração geral: novidades', quadros: geral('/adm/geral/novidades', 800, 1000) },
-  'geral-modelos': { titulo: 'Administração geral: modelos', quadros: geral('/adm/geral/modelos', 1100, 1500) },
+  'geral-modelos': { titulo: 'Administração geral: a lista das cinco partes dos modelos', quadros: geral('/adm/geral/modelos', 900, 1500) },
+  // a biblioteca dos modelos (12/11/2026): uma página de cada tipo, em modo biblioteca
+  'geral-modelos-produtos': { titulo: 'Modelos festa salva: produtos (publicado ou rascunho)', quadros: geral('/adm/geral/modelos/produtos', 1300, 1900) },
+  'geral-modelos-insumos': { titulo: 'Modelos festa salva: insumos (a quantidade da compra)', quadros: geral('/adm/geral/modelos/insumos', 1100, 1500) },
+  'geral-modelos-insumo-novo': {
+    titulo: 'Modelos festa salva: novo insumo com a quantidade da compra',
+    quadros: geral(`/adm/geral/modelos/insumos?clicar=${encodeURIComponent('Novo insumo')}`, 900, 1100),
+  },
+  'geral-modelos-embalagens': { titulo: 'Modelos festa salva: embalagens (o link do fornecedor)', quadros: geral(`/adm/geral/modelos/embalagens?clicar=${encodeURIComponent('Editar')}`, 1100, 1400) },
+  'geral-modelos-receitas': { titulo: 'Modelos festa salva: receitas (oferecer)', quadros: geral('/adm/geral/modelos/receitas', 1300, 1900) },
+  'geral-modelos-eventos': { titulo: 'Modelos festa salva: eventos', quadros: geral('/adm/geral/modelos/eventos', 1100, 1500) },
 
   'loja-de-testes': { titulo: 'Loja de testes (a administradora da plataforma)', quadros: geral('/adm/pedidos', 800, 900) },
   'loja-de-testes-modelos': { titulo: 'Loja de testes: os modelos como as lojas veem', quadros: geral('/adm/nossos-modelos', 1000, 1300) },

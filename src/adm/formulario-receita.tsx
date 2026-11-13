@@ -6,6 +6,7 @@ import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
+import { useCaminhoDasReceitas } from './na-biblioteca';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Voltar } from '@/componentes/voltar';
 import { invalidarCustos, useCategorias } from '@/dados/consultas';
@@ -43,6 +44,7 @@ const lerQuantidade = (texto: string) => lerNumero(texto) ?? 0;
 /** `/adm/receitas/nova` e `/adm/receitas/:id/editar`: a receita criada pela dona, com insumos e preparos prontos. */
 export function FormularioDaReceita() {
   const { id } = useParams();
+  const caminho = useCaminhoDasReceitas();
   const { cadastro, carregando, erro } = useCadastro();
   // as categorias da lista do buffet (04/11/2026)
   const lista = useCategorias();
@@ -52,11 +54,12 @@ export function FormularioDaReceita() {
   const receita = cadastro.receitas.find((r) => r.id === id);
   if (!receita) return <Alerta className="mt-8">Receita não encontrada.</Alerta>;
   // as receitas da planilha são editadas na própria página delas
-  if (!ehReceitaNova(receita)) return <Navigate to={`/adm/receitas/${receita.id}`} replace />;
+  if (!ehReceitaNova(receita)) return <Navigate to={`${caminho}/${receita.id}`} replace />;
   return <Formulario cadastro={cadastro} listaDeCategorias={lista.data} receita={receita} />;
 }
 
 function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadastro; listaDeCategorias: readonly string[]; receita?: Receita }) {
+  const caminho = useCaminhoDasReceitas();
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const navegar = useNavigate();
@@ -134,7 +137,7 @@ function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadast
       void invalidarEstoque(consultas);
       // abre a receita só com a lista já relida (na internet a resposta demora; antes, aparecia "Receita não encontrada")
       await consultas.refetchQueries({ queryKey: ['receitas'] });
-      navegar(`/adm/receitas/${idSalvo}`, { replace: true, state: { salva: true } });
+      navegar(`${caminho}/${idSalvo}`, { replace: true, state: { salva: true } });
     },
     onError: (e) => setErros([e instanceof ErroDeAcesso ? emFrase(e.message, nomes) : 'Não foi possível salvar.']),
   });
@@ -157,7 +160,7 @@ function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadast
 
   return (
     <form onSubmit={enviar} noValidate className="mx-auto mt-8 grid max-w-3xl gap-6">
-      <Voltar destino={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'} />
+      <Voltar destino={receita ? `${caminho}/${receita.id}` : caminho} />
       <h1 className="-mt-2 text-[26px] font-semibold leading-tight sm:text-[30px]">{receita ? 'Editar receita' : 'Nova receita'}</h1>
 
       <section className="cartao grid gap-4 p-5 sm:p-7">
@@ -403,7 +406,7 @@ function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadast
           Salvar receita
         </Button>
         <Button asChild variant="ghost">
-          <Link to={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'}>Cancelar</Link>
+          <Link to={receita ? `${caminho}/${receita.id}` : caminho}>Cancelar</Link>
         </Button>
       </div>
     </form>

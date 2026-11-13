@@ -14,6 +14,8 @@ import { ProvedorDeSessao } from '@/autenticacao/sessao';
 import { ProvedorDaIdentidade } from '@/componentes/identidade-visual';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { registrarBibliotecaLocal, soDaBiblioteca } from '@/dados/biblioteca';
+import type { Embalagem, Produto } from '@/dominio/produtos';
 import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
 import { aplicarTemaGuardado } from '@/lib/tema';
 import '@/index.css';
@@ -94,6 +96,19 @@ async function montarApp(busca: URLSearchParams) {
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');
   if (previa === 'geral' || previa === 'outra-loja') plataformaDeMentira();
+  // a biblioteca dos modelos (12/11/2026): os dados de exemplo da semente, numa memória à parte (nada vai ao servidor)
+  if (previa === 'geral') {
+    const daBiblioteca = memoria();
+    const repos = criarRepositoriosLocais(daBiblioteca);
+    const lista = <T,>(chave: string, padrao: T[]) => (daBiblioteca.getItem(chave) ? (JSON.parse(daBiblioteca.getItem(chave)!) as T[]) : padrao);
+    registrarBibliotecaLocal(() => ({
+      repositorios: soDaBiblioteca(repos),
+      excluir: async (tipo, id) => {
+        if (tipo === 'produto') daBiblioteca.setItem('encomendas:produtos', JSON.stringify(lista<Produto>('encomendas:produtos', await repos.produtos.listar()).filter((p) => p.id !== id)));
+        else daBiblioteca.setItem('encomendas:embalagens', JSON.stringify(lista<Embalagem>('encomendas:embalagens', await repos.embalagens.listar()).filter((e) => e.id !== id)));
+      },
+    }));
+  }
   // o administrador entrado (a vitrine do Regra 3 só abre para ele), menos na página de entrar
   try {
     if (busca.get('sem-sessao')) localStorage.removeItem('encomendas:sessao-adm');

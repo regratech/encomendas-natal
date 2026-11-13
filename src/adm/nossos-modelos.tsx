@@ -298,7 +298,7 @@ function EventoParaCopiar({
  * Os eventos no Regra 3 (11/11/2026): "Novo evento" (o nome, as datas e a descrição curta), e em cada um "Editar",
  * "Excluir" (com o aviso) e "Escolher itens" (uma caixinha por produto oferecido, que põe ou tira na hora).
  */
-function EventosNoRegra3({ api, dados, aoAbrir }: { api: ReturnType<typeof criarNossosModelos>; dados: Modelos; aoAbrir(id: string): void }) {
+export function EventosNoRegra3({ api, dados, aoAbrir }: { api: ReturnType<typeof criarNossosModelos>; dados: Modelos; aoAbrir(id: string): void }) {
   const consultas = useQueryClient();
   const [criando, setCriando] = useState(false);
   const reler = () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] });

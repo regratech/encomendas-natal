@@ -54,11 +54,13 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
   globalThis.fetch = async (entrada: RequestInfo | URL, opcoes: RequestInit = {}) => {
     const endereco = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.pathname + entrada.search : entrada.url;
     const caminho = endereco.split('?')[0];
-    if (!caminho.startsWith('/api/nossos-modelos') && !caminho.startsWith('/api/produtos-festasalva')) return original(entrada, opcoes);
+    // a lista da gestão (12/11/2026) vem da biblioteca dos modelos: a mesma de exemplo
+    const daGestao = caminho === '/api/plataforma/biblioteca/modelos';
+    if (!daGestao && !caminho.startsWith('/api/nossos-modelos') && !caminho.startsWith('/api/produtos-festasalva')) return original(entrada, opcoes);
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : {};
-    if (caminho === '/api/nossos-modelos')
+    if (caminho === '/api/nossos-modelos' || daGestao)
       return json({
-        regra3,
+        regra3: regra3 || daGestao,
         produtos: produtos.map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: true, noBuffet: !regra3 && naLoja.has(p.id) })),
         receitas: receitas.map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria || 'Sem categoria', noBuffet: !regra3 && naLoja.has(r.id), ...(regra3 && { oferecida: true }) })),
         eventos,

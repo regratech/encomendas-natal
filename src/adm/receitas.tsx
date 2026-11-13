@@ -1,4 +1,5 @@
 import { BookOpen, Check, ChevronRight, Copy, Plus, Search } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
@@ -21,6 +22,10 @@ import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { VerEmNossosModelos } from './produtos-festasalva';
 import { JanelaExcluirReceitas, JanelaTrocarCategoria } from './receitas-em-lote';
 import { BarraDaSelecao, BOTAO_DA_BARRA, PilulasDeCategoria } from './selecao-em-lote';
+import { useCaminhoDasReceitas, useNaBiblioteca } from './na-biblioteca';
+import { AvisarAsLojas } from './nossos-modelos';
+import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
+import { criarNossosModelos } from '@/dados/nossos-modelos';
 
 /** Minúsculas e sem acento, para a busca ignorar os dois. */
 function semAcento(texto: string): string {
@@ -73,9 +78,13 @@ export function Receitas() {
   const { perfil } = useSessaoAdm();
   const abas = ehRegra3 ? ABAS_DAS_RECEITAS.filter((a) => a.id !== 'do-regra3') : ABAS_DAS_RECEITAS;
   const excluida = (useLocation().state as { excluida?: boolean } | null)?.excluida === true;
+  // na biblioteca dos modelos (12/11/2026): uma lista só, com "Oferecer" (às lojas) e "Avisar as lojas" em cada receita
+  const biblioteca = !!useNaBiblioteca();
+  const caminho = useCaminhoDasReceitas();
+  const oferta = useOferta(biblioteca);
 
   // "Receitas Festa salva": as copiadas de lá; no próprio Regra 3, todas são dele
-  const todas = (cadastro?.receitas ?? []).filter((r) => (!ehRegra3 && !!r.origemNoRegra3) === (aba === 'do-regra3'));
+  const todas = (cadastro?.receitas ?? []).filter((r) => biblioteca || (!ehRegra3 && !!r.origemNoRegra3) === (aba === 'do-regra3'));
   const linhasDaAba = todas.map(daReceita);
   // as pílulas: as categorias da aba
   const categorias = linhasDaAba.map((l) => l.categoria).filter((c, i, a) => a.indexOf(c) === i);
@@ -127,6 +136,16 @@ export function Receitas() {
           <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={receitasSelecionadas.length === 0} onClick={() => setJanela('excluir')}>
             Excluir
           </Button>
+          {oferta && (
+            <>
+              <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={oferta.ocupado || receitasSelecionadas.length === 0} onClick={() => oferta.aoOferecer(receitasSelecionadas.map((r) => r.id), true)}>
+                Oferecer
+              </Button>
+              <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={oferta.ocupado || receitasSelecionadas.length === 0} onClick={() => oferta.aoOferecer(receitasSelecionadas.map((r) => r.id), false)}>
+                Tirar a oferta
+              </Button>
+            </>
+          )}
         </BarraDaSelecao>
       )}
       {grupos.length === 0 ? (
@@ -141,9 +160,11 @@ export function Receitas() {
             cadastro={cadastro}
             marcados={marcados}
             aoMarcar={marcar}
+            oferta={oferta}
           />
         ))
       )}
+      {oferta?.erro && <Alerta>{oferta.erro}</Alerta>}
     </>
   );
 
@@ -155,9 +176,9 @@ export function Receitas() {
           <div className="flex flex-wrap gap-2">
             <BotaoImportarPlanilha tipos={['receitas']} />
             {/* "Nova receita" só em "Minhas receitas" (pedido da dona de 11/11/2026) */}
-            {aba === 'minhas-receitas' && (
+            {(aba === 'minhas-receitas' || biblioteca) && (
               <Button asChild>
-                <Link to="/adm/receitas/nova">
+                <Link to={`${caminho}/nova`}>
                   <Plus aria-hidden />
                   Nova receita
                 </Link>
@@ -176,6 +197,7 @@ export function Receitas() {
       {(carregando || precos.isLoading) && <Carregando />}
       {cadastro && precos.data && (
         <>
+          {!biblioteca && (
           <div className="mb-6">
             <AbasDasSecoes
               rotulo="Receitas"
@@ -189,9 +211,10 @@ export function Receitas() {
               partes={abas}
             />
           </div>
-          <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
+          )}
+          <div role={biblioteca ? undefined : 'tabpanel'} id={biblioteca ? undefined : `painel-${aba}`} aria-labelledby={biblioteca ? undefined : `aba-${aba}`}>
             {/* proposta 12: copiar outras receitas do Festa salva é em Nossos modelos */}
-            {aba === 'do-regra3' && podeAcessar(perfil, 'nossos-modelos') && <VerEmNossosModelos aba="receitas" />}
+            {!biblioteca && aba === 'do-regra3' && podeAcessar(perfil, 'nossos-modelos') && <VerEmNossosModelos aba="receitas" />}
             <div className="mb-3">{campoDeBusca}</div>
             {pilulas}
             {lista}
@@ -221,6 +244,7 @@ function Grupo({
   cadastro,
   marcados,
   aoMarcar,
+  oferta,
 }: {
   categoria: string;
   linhas: Linha[];
@@ -228,6 +252,7 @@ function Grupo({
   cadastro: Cadastro;
   marcados: ReadonlySet<string>;
   aoMarcar(chave: string, sim: boolean): void;
+  oferta?: Oferta | null;
 }) {
   return (
     <section aria-label={categoria} className="mb-8">
@@ -242,6 +267,19 @@ function Grupo({
               <CaixaDeSelecao aria-label={`Selecionar ${l.titulo}`} checked={marcados.has(l.chave)} onChange={(e) => aoMarcar(l.chave, e.target.checked)} />
             </div>
             <LinhaDaReceita receita={l.receita} precos={precos} cadastro={cadastro} />
+            {oferta && (
+              <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-border/60 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
+                <CaixaDeSelecao
+                  rotulo="Oferecer"
+                  aria-label={`${emFrase(l.titulo)}: oferecer às lojas`}
+                  classeDoContorno="items-center text-[13px]"
+                  checked={oferta.oferecidas.has(l.receita.id)}
+                  disabled={oferta.ocupado}
+                  onChange={(e) => oferta.aoOferecer([l.receita.id], e.target.checked)}
+                />
+                <AvisarAsLojas caixa={oferta.caixa} item="receita" id={l.receita.id} nome={l.titulo} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -249,11 +287,39 @@ function Grupo({
   );
 }
 
+/** "Oferecer" às lojas, na biblioteca dos modelos: as oferecidas (da lista da gestão) e a marca, uma ou várias de uma vez. */
+interface Oferta {
+  oferecidas: ReadonlySet<string>;
+  ocupado: boolean;
+  erro?: string;
+  caixa: ClienteDaCaixa;
+  aoOferecer(ids: string[], oferecida: boolean): void;
+}
+function useOferta(ligada: boolean): Oferta | null {
+  const [api] = useState(() => criarNossosModelos(undefined, { gestao: true }));
+  const [caixa] = useState(() => criarCaixaDeEntrada());
+  const consultas = useQueryClient();
+  const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => api.listar(), enabled: ligada });
+  const oferecer = useMutation({
+    mutationFn: ({ ids, oferecida }: { ids: string[]; oferecida: boolean }) => api.oferecerReceitas(ids, oferecida),
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] }),
+  });
+  if (!ligada) return null;
+  return {
+    oferecidas: new Set((lista.data?.receitas ?? []).filter((r) => r.oferecida).map((r) => r.id)),
+    ocupado: oferecer.isPending || !lista.data,
+    ...(oferecer.isError && { erro: oferecer.error instanceof Error ? oferecer.error.message : 'Não foi possível salvar.' }),
+    caixa,
+    aoOferecer: (ids, oferecida) => oferecer.mutate({ ids, oferecida }),
+  };
+}
+
 function LinhaDaReceita({ receita: r, precos, cadastro }: { receita: Receita; precos: TabelaDePrecos; cadastro: Cadastro }) {
   const { detalhe, total, porUnidade } = resumoDaReceita(r, precos, cadastro);
+  const caminho = useCaminhoDasReceitas();
   return (
     <Link
-      to={`/adm/receitas/${r.id}`}
+      to={`${caminho}/${r.id}`}
       className="group flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-3 pr-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pr-5"
     >
       <span className="min-w-0 flex-1">

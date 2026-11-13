@@ -13,6 +13,7 @@ import { emFrase } from '@/lib/titulo';
 import { CamposDoCadastro } from './cadastro-do-produto';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
+import { useCaminhoDasReceitas } from './na-biblioteca';
 
 /**
  * O desenho da janela de detalhes dos Adicionais do Gerador de Cardápio (a preferida da dona): fundo creme, seções em
@@ -120,6 +121,7 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
   const idDaEmbalagem = useId();
   const idDoCadastro = useId();
   const daPlanilha = !guardado.criadoNoAdm;
+  const caminhoDasReceitas = useCaminhoDasReceitas();
   const l = linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId));
   const qtdeTotal = PAX_BASE_DA_PLANILHA * p.porPax;
   const fechar = () => pedirParaSair(aoFechar);
@@ -215,7 +217,7 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
         <DialogFooter className={ESTILO.rodape}>
           {p.receitaId ? (
             <Button asChild variant="ghost">
-              <Link to={`/adm/receitas/${p.receitaId}`}>
+              <Link to={`${caminhoDasReceitas}/${p.receitaId}`}>
                 <BookOpen aria-hidden /> Abrir receita
               </Link>
             </Button>

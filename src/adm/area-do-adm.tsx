@@ -36,6 +36,7 @@ export { FichaDoBuffet } from './ficha-do-buffet';
 export { AbrirVitrineDoBuffet, EntrarNaLojaNestaAba } from './abrir-vitrine-do-buffet';
 export { Notificacoes } from './notificacoes';
 export { NossosModelos } from './nossos-modelos';
+export { EmbalagensDosModelos, EventosDosModelos, InsumosDosModelos, LayoutDosModelos, ProdutosDosModelos, ReceitasDosModelos } from './modelos-festa-salva';
 export { PedidoAdm } from './pedido-adm';
 export { Producao } from './producao';
 export { Pedidos } from './pedidos';

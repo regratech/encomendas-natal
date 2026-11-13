@@ -5,6 +5,7 @@ import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
+import { useCaminhoDasReceitas } from './na-biblioteca';
 import { usePrecos, useReceitas } from '@/dados/consultas';
 import { usePreparos } from '@/dados/consultas-estoque';
 import { podeAcessar } from '@/dominio/permissoes';
@@ -52,10 +53,11 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
   const preparos = calcularReceita(receita, precos);
   const principal = preparos[0];
   const nomes = receita.blocos.map((b) => b.nome);
+  const caminho = useCaminhoDasReceitas();
 
   return (
     <div className="mx-auto mt-8 grid max-w-4xl gap-6">
-      <Voltar destino="/adm/receitas" />
+      <Voltar destino={caminho} />
       <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="sobretitulo">{emFrase(receita.categoria)}</p>

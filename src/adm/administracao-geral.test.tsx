@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autenticacao/acesso-local';
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { registrarBibliotecaLocal, soDaBiblioteca } from '@/dados/biblioteca';
+import { memoria } from '../../testes/memoria';
 import { inicioDaTela } from '@/dominio/destinos';
 import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
@@ -51,7 +53,8 @@ function servidor({ semAvisos = false } = {}) {
           { id: 's0', data: '2026-09-01', titulo: 'Antiga', texto: 'Texto' },
         ],
       });
-    if (caminho === '/api/nossos-modelos')
+    // a lista da gestão (12/11/2026): da biblioteca dos modelos
+    if (caminho === '/api/nossos-modelos' || caminho === '/api/plataforma/biblioteca/modelos')
       return json({
         regra3: true,
         produtos: [{ id: 'p1', nome: 'Torta', categoria: 'Tortas', natal: true, noBuffet: false }, { id: 'p2', nome: 'Bolo', categoria: 'Bolos', natal: false, noBuffet: false }],
@@ -106,22 +109,19 @@ describe('Administração geral nas telas', () => {
     expect(await screen.findByText('Nenhum aviso enviado.')).toBeInTheDocument();
   });
 
-  it('Modelos (11/11/2026): "Novo produto", "Nova receita" e "Importar planilha" no catálogo da Loja de Testes', async () => {
+  it('Modelos festa salva (12/11/2026): a lista das cinco partes, cada uma abre a página dela; nada leva para dentro da loja Regra 3', async () => {
+    registrarBibliotecaLocal(() => ({ repositorios: soDaBiblioteca(criarRepositoriosLocais(memoria())), excluir: async () => undefined }));
     const u = userEvent.setup();
     montar('/adm/geral/modelos', { outrosBuffets: true });
     await entrar(u);
-    const titulo = await screen.findByRole('heading', { name: 'Modelos', level: 1 });
-    // a mesma largura das outras abas (12/11/2026): sem a coluna mais estreita
-    expect(titulo.closest('.max-w-3xl')).toBeNull();
-    const cabecalho = within(titulo.closest('header') ?? titulo.parentElement!.parentElement!);
-    expect(cabecalho.getByRole('link', { name: 'Nova receita' })).toHaveAttribute('href', '/adm/receitas/nova');
-    expect(cabecalho.getByRole('link', { name: 'Novo produto' })).toHaveAttribute('href', '/adm/produtos?novo=1');
-    await u.click(cabecalho.getByRole('button', { name: 'Importar planilha' }));
-    expect(await screen.findByRole('dialog', { name: 'Importar planilha' })).toBeInTheDocument();
-    await u.keyboard('{Escape}');
-    // o "Novo produto" abre a janela de sempre na Loja de Testes
-    await u.click(cabecalho.getByRole('link', { name: 'Novo produto' }));
-    expect(await screen.findByRole('dialog', { name: 'Novo produto' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Modelos festa salva', level: 1 });
+    const lista = within(screen.getByRole('list', { name: 'Modelos festa salva' }));
+    const linhas = lista.getAllByRole('link');
+    expect(linhas.map((l) => l.getAttribute('href'))).toEqual(['insumos', 'produtos', 'receitas', 'embalagens', 'eventos'].map((t) => `/adm/geral/modelos/${t}`));
+    expect(linhas.map((l) => l.querySelector('.font-semibold')?.textContent)).toEqual(['Insumos', 'Produtos', 'Receitas', 'Embalagens', 'Eventos']);
+    await waitFor(() => expect(lista.getByText('1 evento')).toBeInTheDocument());
+    expect(screen.queryByRole('link', { name: 'Novo produto' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Nova receita' })).toBeNull();
   });
 
   it('o ADM do Regra 3 que não é da plataforma vai para o ADM da loja', async () => {

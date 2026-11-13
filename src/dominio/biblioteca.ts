@@ -51,7 +51,7 @@ export const CAMINHO_DOS_MODELOS = '/adm/geral/modelos';
 export type TipoDaBiblioteca = 'insumos' | 'produtos' | 'receitas' | 'embalagens' | 'eventos';
 export const caminhoDaBiblioteca = (tipo: TipoDaBiblioteca) => `${CAMINHO_DOS_MODELOS}/${tipo}`;
 
-/** TEXTOS PARA A DONA APROVAR (12/11/2026): a página Modelos festa salva e os cinco cartões. */
+/** TEXTOS PARA A DONA APROVAR (12/11/2026): a página Modelos festa salva e as cinco linhas da lista (13/11/2026: lista, não cartões). */
 export const DESCRICAO_DOS_MODELOS = 'A biblioteca de onde as lojas copiam produtos, receitas e eventos. As cópias das lojas só mudam quando elas atualizam.';
 export const CARTOES_DOS_MODELOS: readonly { tipo: TipoDaBiblioteca; nome: string; descricao: string; um: string; varios: string }[] = [
   { tipo: 'insumos', nome: 'Insumos', descricao: 'Ingredientes com a unidade, o preço e a quantidade da compra.', um: 'insumo', varios: 'insumos' },
@@ -60,6 +60,7 @@ export const CARTOES_DOS_MODELOS: readonly { tipo: TipoDaBiblioteca; nome: strin
   { tipo: 'embalagens', nome: 'Embalagens', descricao: 'Medidas, imagem, preço de referência e o link do fornecedor.', um: 'embalagem', varios: 'embalagens' },
   { tipo: 'eventos', nome: 'Eventos', descricao: 'Datas especiais com os produtos de cada uma.', um: 'evento', varios: 'eventos' },
 ];
+// padrão-dos-textos: manter (o nome da página, como no menu)
 export const VOLTAR_AOS_MODELOS = 'Voltar a Modelos festa salva';
 /** A marca de cada produto da biblioteca (decisão 6.1 da dona): o campo de sempre (`disponibilidade`) com outro nome. */
 export const PUBLICADO = 'Publicado para as lojas';

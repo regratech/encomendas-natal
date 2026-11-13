@@ -17,6 +17,7 @@ import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ExcluirReceita } from './excluir-receita';
+import { useCaminhoDasReceitas } from './na-biblioteca';
 import { PassosEditaveis, useSalvarPassos } from './passo-a-passo';
 import { Numero, SeletorDeEscala, VerPreparoPronto } from './receita';
 
@@ -44,6 +45,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
   const { cadastro, carregando, erro } = useCadastro();
   const lista = useListaDeCompras();
   const salva = (useLocation().state as { salva?: boolean } | null)?.salva === true;
+  const caminho = useCaminhoDasReceitas();
   // ½×, 1×, 2× ou 3× (21/10/2026), como nas receitas da planilha: só a vista, não é salva
   const [escala, setEscala] = useState(1);
   const enviar = useMutation({
@@ -77,7 +79,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
 
   return (
     <div className="mx-auto mt-8 grid max-w-4xl gap-6">
-      <Voltar destino="/adm/receitas" />
+      <Voltar destino={caminho} />
       <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           {receita.categoria && <p className="sobretitulo">{emFrase(receita.categoria)}</p>}
@@ -87,7 +89,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
         <div className="flex flex-wrap gap-2 print:hidden">
           <VerPreparoPronto receitaId={receita.id} />
           <Button asChild variant="outline" size="sm">
-            <Link to={`/adm/receitas/${receita.id}/editar`}>
+            <Link to={`${caminho}/${receita.id}/editar`}>
               <Pencil aria-hidden />
               Editar
             </Link>

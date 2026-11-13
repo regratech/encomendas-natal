@@ -6,6 +6,7 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { invalidarCustos, useProdutos } from '@/dados/consultas';
 import { invalidarEstoque, useCadastro } from '@/dados/consultas-estoque';
+import { useCaminhoDasReceitas } from './na-biblioteca';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { mensagemDaReceitaEmUso, usosDaReceita } from '@/dominio/fichas';
@@ -21,6 +22,7 @@ export function ExcluirReceita({ receita }: { receita: Pick<Receita, 'id' | 'tit
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const navegar = useNavigate();
+  const caminho = useCaminhoDasReceitas();
   const [aberta, setAberta] = useState(false);
   const produtos = useProdutos();
   const { cadastro } = useCadastro();
@@ -33,7 +35,7 @@ export function ExcluirReceita({ receita }: { receita: Pick<Receita, 'id' | 'tit
       void invalidarEstoque(consultas);
       // volta à lista só com ela já relida (na internet a resposta demora)
       await consultas.refetchQueries({ queryKey: ['receitas'] });
-      navegar('/adm/receitas', { replace: true, state: { excluida: true } });
+      navegar(caminho, { replace: true, state: { excluida: true } });
     },
   });
   const recusa = excluir.error instanceof ErroDeAcesso ? excluir.error.message : conferido?.length ? mensagemDaReceitaEmUso(conferido) : '';

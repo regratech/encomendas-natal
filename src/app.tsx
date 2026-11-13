@@ -77,6 +77,13 @@ const InicioDaGeral = doAdm((m) => m.InicioDaGeral);
 const AvisosDaGeral = doAdm((m) => m.AvisosDaGeral);
 const NovidadesDaGeral = doAdm((m) => m.NovidadesDaGeral);
 const ModelosDaGeral = doAdm((m) => m.ModelosDaGeral);
+// a biblioteca dos modelos (12/11/2026): as páginas de Modelos festa salva
+const LayoutDosModelos = doAdm((m) => m.LayoutDosModelos);
+const ProdutosDosModelos = doAdm((m) => m.ProdutosDosModelos);
+const ReceitasDosModelos = doAdm((m) => m.ReceitasDosModelos);
+const InsumosDosModelos = doAdm((m) => m.InsumosDosModelos);
+const EmbalagensDosModelos = doAdm((m) => m.EmbalagensDosModelos);
+const EventosDosModelos = doAdm((m) => m.EventosDosModelos);
 const Usuarios = doAdm((m) => m.Usuarios);
 const Notificacoes = doAdm((m) => m.Notificacoes);
 const AreaDaCozinha = pedacoDaCozinha.componente((m) => m.AreaDaCozinha);
@@ -201,7 +208,21 @@ const ROTA_DA_ADMINISTRACAO_GERAL: RouteObject = {
     { path: 'lojas/:id/entrar', element: <EntrarNaLojaNestaAba /> },
     { path: 'avisos', element: <AvisosDaGeral /> },
     { path: 'novidades', element: <NovidadesDaGeral /> },
-    { path: 'modelos', element: <ModelosDaGeral /> },
+    {
+      path: 'modelos',
+      element: <LayoutDosModelos />,
+      children: [
+        { index: true, element: <ModelosDaGeral /> },
+        { path: 'produtos', element: <ProdutosDosModelos /> },
+        { path: 'receitas', element: <ReceitasDosModelos /> },
+        { path: 'receitas/nova', element: <FormularioDaReceita /> },
+        { path: 'receitas/:id', element: <Receita /> },
+        { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
+        { path: 'insumos', element: <InsumosDosModelos /> },
+        { path: 'embalagens', element: <EmbalagensDosModelos /> },
+        { path: 'eventos', element: <EventosDosModelos /> },
+      ],
+    },
     { path: '*', element: <Navigate to="/adm/geral" replace /> },
   ],
 };

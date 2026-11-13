@@ -79,14 +79,16 @@ function servidor(regra3 = false) {
       else eventos = eventos.map((e) => (e.id === id ? { id, ...corpo, produtos: e.produtos } : e));
       return json({ ok: true });
     }
-    if (endereco === '/api/nossos-modelos') {
-      const produto = (id: string, nome: string, categoria: string) => ({ id, nome, categoria, natal: id !== 'bolo', noBuffet: !regra3 && noBuffet.has(id) });
+    // a lista da gestão (12/11/2026) é lida na biblioteca dos modelos: a mesma de exemplo
+    if (endereco === '/api/nossos-modelos' || endereco === '/api/plataforma/biblioteca/modelos') {
+      const gestao = regra3 || endereco === '/api/plataforma/biblioteca/modelos';
+      const produto = (id: string, nome: string, categoria: string) => ({ id, nome, categoria, natal: id !== 'bolo', noBuffet: !gestao && noBuffet.has(id) });
       return json({
-        regra3,
+        regra3: gestao,
         produtos: [produto('torta', 'Torta de frango', 'Tortas'), produto('salada', 'Salada de grãos', 'Saladas'), produto('bolo', 'Bolo de cenoura', 'Bolos')],
         receitas: [
-          { id: 'r-torta', titulo: 'Massa de torta', categoria: 'Tortas', noBuffet: !regra3 && noBuffet.has('r-torta'), ...(regra3 && { oferecida: oferecidas.has('r-torta') }) },
-          { id: 'r-salada', titulo: 'Molho da salada', categoria: 'Saladas', noBuffet: !regra3 && noBuffet.has('r-salada'), ...(regra3 && { oferecida: oferecidas.has('r-salada') }) },
+          { id: 'r-torta', titulo: 'Massa de torta', categoria: 'Tortas', noBuffet: !gestao && noBuffet.has('r-torta'), ...(gestao && { oferecida: oferecidas.has('r-torta') }) },
+          { id: 'r-salada', titulo: 'Molho da salada', categoria: 'Saladas', noBuffet: !gestao && noBuffet.has('r-salada'), ...(gestao && { oferecida: oferecidas.has('r-salada') }) },
         ],
         eventos,
       });
@@ -96,7 +98,7 @@ function servidor(regra3 = false) {
   return { fetch, pedidos };
 }
 
-const painel = () => within(screen.getByRole('tabpanel'));
+const painel = () => within(screen.queryByRole('tabpanel') ?? document.body);
 const linhaDa = (nome: string) => painel().getByText(new RegExp(nome)).closest('li')!;
 
 describe('Nossos modelos nas telas', () => {
@@ -252,13 +254,14 @@ describe('Nossos modelos nas telas', () => {
     expect(screen.queryByText(/Os modelos são os produtos e receitas da Loja Regra 3/)).toBeNull();
   });
 
-  it('na Administração geral › Modelos: a gestão, sem o texto de como os modelos funcionam por dentro (pedido da dona de 14/11/2026)', async () => {
+  it('na Administração geral › Modelos festa salva › Eventos: a gestão, sem o texto de como os modelos funcionam por dentro (pedido da dona de 14/11/2026)', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos?aba=receitas');
+    comoDaPlataforma('/adm/geral/modelos/eventos');
     await entrar(u);
-    expect(await painel().findByLabelText('Molho da salada: oferecer')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Novo evento' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar a Modelos festa salva' })).toHaveAttribute('href', '/adm/geral/modelos');
     expect(screen.queryByText(/Os modelos são os produtos e receitas/)).toBeNull();
     expect(screen.queryByText(/As lojas veem essa lista na hora/)).toBeNull();
   });
@@ -267,7 +270,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
+    comoDaPlataforma('/adm/geral/modelos/eventos');
     await entrar(u);
     await u.click(await painel().findByRole('button', { name: 'Novo evento' }));
     const form = within(painel().getByRole('form', { name: 'Novo evento' }));
@@ -297,7 +300,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
+    comoDaPlataforma('/adm/geral/modelos/eventos');
     await entrar(u);
     await u.click(await painel().findByRole('button', { name: 'Novo evento' }));
     const form = within(painel().getByRole('form', { name: 'Novo evento' }));
@@ -312,7 +315,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
+    comoDaPlataforma('/adm/geral/modelos/eventos');
     await entrar(u);
     const pascoa = within(await painel().findByRole('region', { name: 'Páscoa' }));
     await u.click(pascoa.getByRole('button', { name: 'Editar' }));
@@ -358,40 +361,7 @@ describe('Nossos modelos nas telas', () => {
     expect(painel().getByText(/Torta de frango/)).toBeInTheDocument();
   });
 
-  it('no Regra 3, Receitas: "Oferecer" em cada receita, que muda na hora (decisão da dona, 09/11/2026)', async () => {
-    s = servidor(true);
-    vi.stubGlobal('fetch', s.fetch);
-    const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos');
-    await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
-    const molho = (await painel().findByLabelText('Molho da salada: oferecer')) as HTMLInputElement;
-    expect(molho.checked).toBe(false);
-    expect((painel().getByLabelText('Massa de torta: oferecer') as HTMLInputElement).checked).toBe(true);
-    expect(within(linhaDa('Molho da salada')).getByText('Oferecer')).toBeInTheDocument();
-    expect(painel().queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
-    await u.click(molho);
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/oferecer')?.corpo).toEqual({ id: 'r-salada', oferecida: true }));
-    await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
-  });
 
-  it('no Regra 3, Receitas: "Oferecer todas" e "Tirar todas" (proposta 10e), nas receitas à vista', async () => {
-    s = servidor(true);
-    vi.stubGlobal('fetch', s.fetch);
-    const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos');
-    await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
-    await painel().findByLabelText('Molho da salada: oferecer');
-    await u.click(painel().getByRole('button', { name: 'Oferecer todas' }));
-    await waitFor(() => expect(s.pedidos.find((p) => p.corpo?.ids)?.corpo).toEqual({ ids: ['r-salada'], oferecida: true }));
-    await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
-    expect(painel().getByRole('button', { name: 'Oferecer todas' })).toBeDisabled();
-    // com a busca, só as que estão à vista
-    await u.type(painel().getByLabelText('Buscar receita'), 'massa');
-    await u.click(painel().getByRole('button', { name: 'Tirar todas' }));
-    await waitFor(() => expect(s.pedidos.filter((p) => p.corpo?.ids).at(-1)?.corpo).toEqual({ ids: ['r-torta'], oferecida: false }));
-  });
 
   it('no Regra 3, o ADM que não é da plataforma: sem "Avisar as lojas"', async () => {
     s = servidor(true);
@@ -403,66 +373,6 @@ describe('Nossos modelos nas telas', () => {
     expect(screen.queryByRole('button', { name: 'Avisar as lojas' })).toBeNull();
   });
 
-  it('no Regra 3 (a administradora da plataforma): "Avisar as lojas" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
-    s = servidor(true);
-    vi.stubGlobal('fetch', s.fetch);
-    const u = userEvent.setup();
-    comoDaPlataforma('/adm/geral/modelos');
-    await entrar(u);
-    await painel().findByText(/Torta de frango/);
-    const torta = within(linhaDa('Torta de frango'));
-    await u.click(torta.getByRole('button', { name: 'Avisar as lojas' }));
-    const janela = within(await screen.findByRole('dialog'));
-    expect(janela.getByRole('radio', { name: 'Escolher lojas' })).toBeChecked();
-    expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
-    expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
-    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Festa salva: Torta de frango');
-    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
-    // a escolha da administradora fica, mesmo quando a lista dos buffets é lida de novo
-    await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
-    const pedidosDaLista = () => s.pedidos.filter((p) => p.endereco.startsWith('/api/plataforma/destinatarios')).length;
-    const antes = pedidosDaLista();
-    act(() => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
-    await waitFor(() => expect(pedidosDaLista()).toBeGreaterThan(antes));
-    expect(await janela.findByRole('checkbox', { name: 'Buffet Três' })).toBeInTheDocument();
-    expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).toBeChecked();
-    await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
-    act(() => focusManager.setFocused(undefined));
-    await u.type(janela.getByLabelText('Texto'), ' Foto nova.');
-    await u.click(janela.getByRole('button', { name: 'Compartilhar' }));
-    await waitFor(() =>
-      expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/compartilhar')?.corpo).toEqual({
-        origem: { tipo: 'modelo', item: 'produto', id: 'torta' },
-        para: ['b1'],
-        titulo: 'Produto atualizado no Festa salva: Torta de frango',
-        texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua. Foto nova.',
-      }),
-    );
-    expect(await torta.findByText('Aviso enviado para 1 loja.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
-
-    // nenhum buffet com a cópia: nada marcado, "Compartilhar" só depois de escolher; cancelar fecha sem enviar
-    const salada = within(linhaDa('Salada de grãos'));
-    await u.click(salada.getByRole('button', { name: 'Avisar as lojas' }));
-    const outra = within(await screen.findByRole('dialog'));
-    expect(await outra.findByRole('checkbox', { name: 'Buffet Um' })).not.toBeChecked();
-    expect(outra.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
-    await u.click(outra.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar')).toHaveLength(1);
-
-    await u.click(screen.getByRole('tab', { name: 'Receitas' }));
-    const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
-    await u.click(massa.getByRole('button', { name: 'Avisar as lojas' }));
-    const daReceita = within(await screen.findByRole('dialog'));
-    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Festa salva: Massa de torta');
-    await u.click(await daReceita.findByRole('radio', { name: 'Todas as lojas' }));
-    await u.click(daReceita.getByRole('button', { name: 'Compartilhar' }));
-    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar').at(-1)?.corpo).toMatchObject({ origem: { tipo: 'modelo', item: 'receita', id: 'r-torta' }, para: 'todos' }));
-  });
 
   it('"?aba=receitas" abre direto na aba Receitas (o "Ver em Nossos modelos" da caixa)', async () => {
     const u = userEvent.setup();

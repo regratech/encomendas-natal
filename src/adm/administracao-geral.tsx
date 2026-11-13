@@ -24,8 +24,6 @@ import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { caixaPadrao, CHAVE_DAS_NOVIDADES, CHAVE_DOS_ENVIADOS, NovidadesDoRegra3, NovoAviso, paraQuem, quando } from './caixa-de-entrada';
 import { NOME_DA_LOJA_DE_TESTES, useAlturaDoAviso } from './indicador-da-entrada';
-import { BotaoImportarPlanilha } from './botao-importar-planilha';
-import { NossosModelos } from './nossos-modelos';
 import { CAMINHO_DA_NOVA_LOJA, CAMINHO_DAS_LOJAS, CHAVE_DOS_BUFFETS, plataformaPadrao } from './outros-buffets';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
 
@@ -281,7 +279,8 @@ function CartaoDasNovidades() {
 }
 
 function CartaoDosModelos() {
-  const consulta = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => criarNossosModelos().listar() });
+  // da biblioteca dos modelos (12/11/2026), não mais da loja Regra 3
+  const consulta = useQuery({ queryKey: ['nossos-modelos-gestao'], queryFn: () => criarNossosModelos(undefined, { gestao: true }).listar() });
   const d = consulta.data;
   return (
     <Cartao titulo="Modelos" icone={LibraryBig} para={CAMINHO_DOS_MODELOS}>
@@ -336,32 +335,7 @@ export function NovidadesDaGeral() {
 }
 
 /**
- * `/adm/geral/modelos`: a gestão dos modelos (antes em Cardápio › Modelos festa salva do Regra 3). É aqui que os
- * produtos e as receitas são criados ou importados (pedido da dona de 11/11/2026), sempre no catálogo da Loja de Testes
- * (os dados do Regra 3): "Novo produto" e "Nova receita" abrem as telas de sempre do ADM do Regra 3 (como a Loja de
- * Testes) e "Importar planilha" abre a mesma janela de Produtos e Receitas.
+ * `/adm/geral/modelos`: desde 12/11/2026 a biblioteca dos modelos (`modelos-festa-salva.tsx`), com páginas próprias; os
+ * botões que levavam para dentro da loja Regra 3 ("Novo produto", "Nova receita") saíram.
  */
-export function ModelosDaGeral() {
-  return (
-    <NossosModelos
-      gestao
-      acoes={
-        <div className="flex flex-wrap gap-2">
-          <BotaoImportarPlanilha tipos={['produtos', 'receitas']} />
-          <Button asChild variant="outline">
-            <Link to="/adm/receitas/nova">
-              <Plus aria-hidden />
-              Nova receita
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link to="/adm/produtos?novo=1">
-              <Plus aria-hidden />
-              Novo produto
-            </Link>
-          </Button>
-        </div>
-      }
-    />
-  );
-}
+export { InicioDosModelos as ModelosDaGeral } from './modelos-festa-salva';
