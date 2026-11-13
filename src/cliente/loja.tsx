@@ -122,20 +122,24 @@ export function Loja() {
 
         {temBarra && (
           <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
-            {/* a faixa que rola tem folga dos lados (a borda, a sombra e o anel do "Todas" não ficam cortados no começo) */}
+            {/* a faixa que rola tem folga dos lados (a borda, a sombra e o anel do "Todas" não ficam cortados no começo). A
+                folga fica numa faixa de dentro, do tamanho das pílulas (13/11/2026): a do fim, no próprio elemento que rola,
+                alguns navegadores (o do iPhone) ignoravam, e a última categoria ficava um pouco cortada */}
             <nav
               ref={barra}
               aria-label="Categorias"
-              className="-mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-1 sm:scroll-px-1 sm:gap-2.5 sm:px-1 [&::-webkit-scrollbar]:hidden"
+              className="-mx-4 scroll-px-4 overflow-x-auto py-1 [scrollbar-width:none] sm:-mx-1 sm:scroll-px-1 [&::-webkit-scrollbar]:hidden"
             >
-              <Filtro ligado={!ativa} icone={<LayoutGrid aria-hidden strokeWidth={1.75} className="h-4 w-4 shrink-0" />} aoClicar={() => escolher(null)}>
-                Todas
-              </Filtro>
-              {secoes.map((s) => (
-                <Filtro key={s.categoria} ligado={ativa === s.categoria} icone={<IconeDaCategoria id={iconeDe(icones, s.categoria)} />} aoClicar={() => escolher(s.categoria)}>
-                  {s.categoria}
+              <div data-faixa-das-categorias className="flex w-max gap-2 px-4 sm:gap-2.5 sm:px-1">
+                <Filtro ligado={!ativa} icone={<LayoutGrid aria-hidden strokeWidth={1.75} className="h-4 w-4 shrink-0" />} aoClicar={() => escolher(null)}>
+                  Todas
                 </Filtro>
-              ))}
+                {secoes.map((s) => (
+                  <Filtro key={s.categoria} ligado={ativa === s.categoria} icone={<IconeDaCategoria id={iconeDe(icones, s.categoria)} />} aoClicar={() => escolher(s.categoria)}>
+                    {s.categoria}
+                  </Filtro>
+                ))}
+              </div>
             </nav>
           </div>
         )}
@@ -160,11 +164,12 @@ export function Loja() {
             <section key={s.categoria} id={id} aria-labelledby={`titulo-${id}`} className="mb-10 scroll-mt-32 last:mb-4">
               <div className="mb-4 flex items-end justify-between gap-3">
                 {/* o título na letra dos títulos do projeto com um traço curto na cor de destaque embaixo (o desenho da dona, 12/11/2026) */}
-                <div className="min-w-0">
+                {/* o traço tem a largura do nome da categoria (13/11/2026): o bloco fica do tamanho do título */}
+                <div className="w-fit min-w-0 max-w-full">
                   <h2 id={`titulo-${id}`} className="break-words font-titulo text-[22px] font-semibold leading-tight text-foreground sm:text-[26px]">
                     {s.categoria}
                   </h2>
-                  <span aria-hidden data-traco-do-titulo className="mt-1.5 block h-[3px] w-10 rounded-full bg-primary" />
+                  <span aria-hidden data-traco-do-titulo className="mt-1.5 block h-[3px] w-full rounded-full bg-primary" />
                 </div>
                 {filtrando ? (
                   <span className="numeros shrink-0 pb-1 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>
