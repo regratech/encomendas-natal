@@ -65,8 +65,14 @@ function MenuDaGeral() {
   return (
     <nav
       aria-label="Administração geral"
-      className="relative order-last flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] sm:order-none sm:flex-1 sm:basis-auto sm:gap-0.5 lg:gap-1 print:hidden"
+      className="relative order-last flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] sm:order-none sm:flex-1 sm:basis-auto sm:gap-0.5 lg:gap-1 xl:static print:hidden"
     >
+      {/*
+       * os itens no meio (13/11/2026): do tablet ao computador pequeno, no meio do espaço entre o logo e a loja Regra 3;
+       * do computador largo em diante, no meio do topo (onde há lugar dos dois lados); no celular, como antes
+       */}
+      <span aria-hidden className="hidden flex-1 sm:block" />
+      <span className="contents xl:absolute xl:left-1/2 xl:top-1/2 xl:flex xl:-translate-x-1/2 xl:-translate-y-1/2 xl:items-center xl:gap-1">
       {MENU.map((i) => {
         const ativo = i.ativo(caminho);
         const Icone = i.icone;
@@ -83,11 +89,14 @@ function MenuDaGeral() {
           </Link>
         );
       })}
-      <Link to={CAMINHO_DA_LOJA_DE_TESTES} title={NOME_DA_LOJA_DE_TESTES} className={cn(ITEM, 'ml-auto border border-dashed border-geral/50 text-foreground hover:bg-geral-suave')}>
-        <FlaskConical className="size-4 shrink-0 text-geral-forte" aria-hidden />
-        {/* a loja Regra 3: o nome só no computador (no celular, o ícone basta para a linha caber) */}
-        <span className="max-lg:sr-only">{NOME_DA_LOJA_DE_TESTES}</span>
-      </Link>
+      </span>
+      <span className="ml-auto flex shrink-0 justify-end sm:ml-0 sm:flex-1">
+        <Link to={CAMINHO_DA_LOJA_DE_TESTES} title={NOME_DA_LOJA_DE_TESTES} className={cn(ITEM, 'border border-dashed border-geral/50 text-foreground hover:bg-geral-suave')}>
+          <FlaskConical className="size-4 shrink-0 text-geral-forte" aria-hidden />
+          {/* a loja Regra 3: o nome só no computador (no celular, o ícone basta para a linha caber) */}
+          <span className="max-lg:sr-only">{NOME_DA_LOJA_DE_TESTES}</span>
+        </Link>
+      </span>
     </nav>
   );
 }

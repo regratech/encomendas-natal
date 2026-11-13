@@ -1,4 +1,4 @@
-import { Upload } from 'lucide-react';
+import { Search, Trash2, Upload } from 'lucide-react';
 import { ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM } from '@/dominio/orientacao-do-envio';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
@@ -7,19 +7,24 @@ import { Alerta } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { useCategorias, useFornecedores } from '@/dados/consultas';
+import { Input } from '@/componentes/ui/input';
+import { useCategorias, useEmbalagens, useFornecedores } from '@/dados/consultas';
 import { linkDoFornecedorConferido, MENSAGEM_LINK_DO_FORNECEDOR } from '@/dominio/biblioteca';
 import { categoriasDaTela } from '@/dominio/categorias';
 import { TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
+import { semAcento } from './produtos-festasalva';
 
-/** Janela do formulário: uma rolagem só (a da janela), com o título sempre à vista. */
+/**
+ * Janela do formulário: uma rolagem só (a da janela), com o título sempre à vista. Larga no computador (13/11/2026: a
+ * dona achou pequena), quase a tela toda no celular.
+ */
 export function JanelaDaEmbalagem({ aberta, titulo, aoFechar, children }: { aberta: boolean; titulo: string; aoFechar(): void; children: ReactNode }) {
   return (
     <Dialog open={aberta} onOpenChange={(o) => !o && aoFechar()}>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0">
+      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl gap-0 overflow-y-auto p-0 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)]">
         <DialogHeader className="sticky top-0 z-10 border-b border-border/60 bg-card px-6 py-4 pr-12">
           <DialogTitle>{titulo}</DialogTitle>
         </DialogHeader>
@@ -62,14 +67,23 @@ interface Props {
    * custo chamado de "Preço de referência". Nas lojas o campo não aparece (o link guardado fica como está).
    */
   comLink?: boolean;
+  /**
+   * O "Excluir" dentro da janela (13/11/2026, só ao editar na biblioteca): `aoExcluir` mostra a confirmação, que vem
+   * pronta em `confirmacao` (a mesma da lista) e aparece no rodapé, junto dos botões.
+   */
+  aoExcluir?(): void;
+  confirmacao?: ReactNode;
 }
 
 /** Formulário de embalagem (nova ou existente): Nome, Custo, Fornecedor, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
-export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar, comLink = false }: Props) {
+export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar, comLink = false, aoExcluir, confirmacao }: Props) {
   const idImagem = useId();
   const idFornecedores = useId();
   const fornecedores = useFornecedores();
   const categorias = useCategorias();
+  // o nome da embalagem que cada produto usa hoje, ao lado dele (marcar um produto o passa para esta)
+  const embalagens = useEmbalagens();
+  const [buscaDoProduto, setBuscaDoProduto] = useState('');
   // `null` = ainda não mexeu: vale o fornecedor já ligado à embalagem (a lista chega depois da janela abrir).
   const [fornecedorDigitado, setFornecedorDigitado] = useState<string | null>(null);
   const fornecedor = fornecedorDigitado ?? fornecedores.data?.find((f) => f.id === inicial?.fornecedorId)?.nome ?? '';
@@ -112,6 +126,9 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
 
   function enviar(ev: FormEvent) {
     ev.preventDefault();
+    // aberto de dentro do cadastro do produto (13/11/2026), o envio não sobe para o formulário do produto (o React leva
+    // o evento pela árvore dos componentes, mesmo com a janela fora dele na página)
+    ev.stopPropagation();
     const valor = lerCusto(custo);
     const linkConferido = comLink ? linkDoFornecedorConferido(link) : inicial?.linkDoFornecedor;
     const novos = {
@@ -141,12 +158,16 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
 
   // os produtos pela categoria, na ordem da lista do buffet (04/11/2026); a de um produto antigo fora da lista, com o nome gravado
   const todos = produtos ?? [];
+  // a busca dos produtos (13/11/2026): pelo nome; os marcados continuam marcados mesmo fora da busca
+  const termo = semAcento(buscaDoProduto.trim());
+  const achados = termo ? todos.filter((p) => semAcento(p.nome).includes(termo)) : todos;
   const grupos = categoriasDaTela(categorias.data ?? [], todos.map((p) => p.categoria))
-    .map((categoria) => ({ categoria, itens: todos.filter((p) => p.categoria === categoria) }))
+    .map((categoria) => ({ categoria, itens: achados.filter((p) => p.categoria === categoria) }))
     .filter((g) => g.itens.length > 0);
+  const embalagemDeHoje = (p: Produto) => (p.embalagemId && p.embalagemId !== inicial?.id ? embalagens.data?.find((e) => e.id === p.embalagemId) : undefined);
 
   return (
-    <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
+    <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4 sm:grid-cols-2 sm:gap-x-5">
       <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
       <Campo rotulo={comLink ? 'Preço de referência (R$)' : 'Custo (R$)'} inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} erro={erros.custo} />
       {/* Busca entre os fornecedores já cadastrados; um nome novo é cadastrado ao salvar. */}
@@ -175,8 +196,10 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         />
       )}
       <Campo rotulo={comLink ? 'Medidas e características (opcional)' : 'Tamanho (opcional)'} placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
-      <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-      <div className="grid gap-2">
+      <div className={comLink ? undefined : 'sm:col-span-2'}>
+        <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      </div>
+      <div className="grid gap-2 sm:col-span-2">
         <p className="sobretitulo">Imagem</p>
         <div className="flex flex-wrap items-center gap-3">
           {imagem ? (
@@ -212,28 +235,50 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         )}
       </div>
       {produtos && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid gap-3 sm:col-span-2">
           <legend className="sobretitulo mb-2">Usar nos produtos</legend>
-          <div className="grid gap-3 rounded-md border border-border/80 p-3">
+          {/* a busca e, ao lado de cada produto, a embalagem que ele usa hoje (13/11/2026): marcar passa para esta */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+            <Input type="search" aria-label="Buscar produto" placeholder="Nome do produto" className="pl-10" value={buscaDoProduto} onChange={(e) => setBuscaDoProduto(e.target.value)} />
+          </div>
+          <div className="grid gap-3 rounded-md border border-border/80 p-3 sm:grid-cols-2 sm:gap-x-5">
             {grupos.map((g) => (
-              <fieldset key={g.categoria} className="grid gap-1">
+              <fieldset key={g.categoria} className="grid content-start gap-1">
                 <legend className="mb-1 text-[12px] font-semibold text-muted-foreground">{g.categoria}</legend>
-                {g.itens.map((p) => (
-                  <CaixaDeSelecao key={p.id} rotulo={emFrase(p.nome)} classeDoContorno="text-[13px]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
-                ))}
+                {g.itens.map((p) => {
+                  const outra = embalagemDeHoje(p);
+                  return (
+                    <div key={p.id} className="grid min-w-0">
+                      <CaixaDeSelecao rotulo={emFrase(p.nome)} classeDoContorno="text-[13px]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
+                      {outra && <span className="pl-[1.875rem] text-[12px] text-muted-foreground">Hoje usa: {emFrase(outra.nome)}</span>}
+                    </div>
+                  );
+                })}
               </fieldset>
             ))}
+            {grupos.length === 0 && <p className="py-4 text-center text-[13px] text-muted-foreground sm:col-span-2">Nenhum produto encontrado</p>}
           </div>
         </fieldset>
       )}
-      {erroAoSalvar && <Alerta className="mb-0">{erroAoSalvar}</Alerta>}
-      <div className="sticky bottom-0 z-10 -mx-6 flex flex-col-reverse gap-2 border-t border-border/60 bg-card px-6 py-3 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={aoCancelar}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={lendoImagem}>
-          Salvar
-        </Button>
+      {erroAoSalvar && <Alerta className="mb-0 sm:col-span-2">{erroAoSalvar}</Alerta>}
+      <div className="sticky bottom-0 z-10 -mx-6 grid gap-3 border-t border-border/60 bg-card px-6 py-3 sm:col-span-2">
+        {confirmacao}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+          {/* o "Excluir" (13/11/2026): à esquerda, longe do Salvar */}
+          {aoExcluir && !confirmacao && (
+            <Button type="button" variant="ghost" className="text-destructive hover:text-destructive sm:mr-auto" onClick={aoExcluir}>
+              <Trash2 aria-hidden />
+              Excluir
+            </Button>
+          )}
+          <Button type="button" variant="ghost" onClick={aoCancelar}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={lendoImagem}>
+            Salvar
+          </Button>
+        </div>
       </div>
     </form>
   );

@@ -47,7 +47,7 @@ import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { ContextoDasMidias, enderecoDaMidia } from '@/lib/midia';
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
-import { SeletorDeEmbalagem } from './campo-de-preco';
+import { EscolhaDaEmbalagem } from './escolha-da-embalagem';
 
 /** O que o ADM digita no cadastro de um produto (textos e escolhas, como estão na tela). */
 export interface RascunhoDoCadastro {
@@ -337,9 +337,9 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         </div>
         {r.disponibilidade !== 'oculto' && <AvisoDoCusto valor={valorCalculado} temReceita={!!receita} daPlanilha={!criadoNoAdm} />}
         {embalagem && (
-          <div className="space-y-1.5">
-            <Label htmlFor={`${id}-embalagem`}>Embalagem</Label>
-            <SeletorDeEmbalagem id={`${id}-embalagem`} embalagens={embalagem.embalagens} valor={embalagem.valor} aoMudar={embalagem.aoMudar} />
+          <div role="group" aria-labelledby={`${id}-embalagem-rotulo`} className="space-y-1.5">
+            <Label id={`${id}-embalagem-rotulo`}>Embalagem</Label>
+            <EscolhaDaEmbalagem embalagens={embalagem.embalagens} valor={embalagem.valor} aoMudar={embalagem.aoMudar} />
           </div>
         )}
         {criadoNoAdm && (

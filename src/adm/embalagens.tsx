@@ -11,6 +11,7 @@ import { ErroDeAcesso } from '@/dados/repositorios';
 import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
+import { cn } from '@/lib/utils';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
 import { useNaBiblioteca } from './na-biblioteca';
 import { semAcento } from './produtos-festasalva';
@@ -68,13 +69,35 @@ export function Embalagens() {
   const [excluindo, setExcluindo] = useState<Embalagem | null>(null);
   const excluir = useMutation({
     mutationFn: (e: Embalagem) => biblioteca!.excluir('embalagem', e.id),
-    onSuccess: async () => {
+    onSuccess: async (_, e) => {
       setExcluindo(null);
+      // excluída de dentro da janela (13/11/2026): a janela fecha junto
+      setAberto((a) => (a && a !== 'nova' && a.id === e.id ? null : a));
       await consultas.invalidateQueries({ queryKey: ['embalagens'] });
     },
   });
   const termo = semAcento(busca.trim());
   const visiveis = (lista.data ?? []).filter((e) => !termo || semAcento(e.nome).includes(termo) || semAcento(e.descricao ?? '').includes(termo));
+  const fechar = () => (setAberto(null), setExcluindo(null));
+  const pedirParaExcluir = (e: Embalagem) => (excluir.reset(), setExcluindo(e));
+  // a mesma confirmação na lista e dentro da janela de editar (13/11/2026)
+  const confirmacao = excluindo && (
+    <div role="alertdialog" aria-label="Excluir embalagem" className={cn('grid gap-3', aberto ? 'rounded-md border border-destructive/40 p-3' : 'cartao mb-4 p-4')}>
+      <p className="text-sm">
+        <b className="font-semibold">{emFrase(excluindo.nome)}</b>: {AVISO_DE_EXCLUIR_DA_BIBLIOTECA}
+      </p>
+      {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={excluir.isPending} onClick={() => setExcluindo(null)}>
+          Cancelar
+        </Button>
+        <Button type="button" variant="destructive" size="sm" disabled={excluir.isPending} onClick={() => excluir.mutate(excluindo)}>
+          Excluir
+        </Button>
+      </div>
+    </div>
+  );
+  const editando = aberto && aberto !== 'nova' ? aberto : null;
 
   return (
     <>
@@ -85,22 +108,7 @@ export function Embalagens() {
           <Input type="search" aria-label="Buscar embalagem" placeholder="Nome da embalagem" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
       )}
-      {excluindo && (
-        <div role="alertdialog" aria-label="Excluir embalagem" className="cartao mb-4 grid gap-3 p-4">
-          <p className="text-sm">
-            <b className="font-semibold">{emFrase(excluindo.nome)}</b>: {AVISO_DE_EXCLUIR_DA_BIBLIOTECA}
-          </p>
-          {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" disabled={excluir.isPending} onClick={() => setExcluindo(null)}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" size="sm" disabled={excluir.isPending} onClick={() => excluir.mutate(excluindo)}>
-              Excluir
-            </Button>
-          </div>
-        </div>
-      )}
+      {!aberto && confirmacao}
       {lista.isLoading ? (
         <Carregando />
       ) : biblioteca && visiveis.length === 0 ? (
@@ -131,11 +139,11 @@ export function Embalagens() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setAberto(e)} aria-label={`Editar ${e.nome}`}>
+                <Button variant="ghost" size="sm" onClick={() => (setExcluindo(null), setAberto(e))} aria-label={`Editar ${e.nome}`}>
                   Editar
                 </Button>
                 {biblioteca && (
-                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => (excluir.reset(), setExcluindo(e))} aria-label={`Excluir ${e.nome}`}>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => pedirParaExcluir(e)} aria-label={`Excluir ${e.nome}`}>
                     <Trash2 aria-hidden />
                     Excluir
                   </Button>
@@ -145,15 +153,18 @@ export function Embalagens() {
           ))}
         </ul>
       )}
-      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'} aoFechar={() => setAberto(null)}>
+      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'} aoFechar={fechar}>
         {aberto && (
           <FormularioEmbalagem
-            inicial={aberto === 'nova' ? undefined : aberto}
+            inicial={editando ?? undefined}
             produtos={produtos.data}
-            aoCancelar={() => setAberto(null)}
+            aoCancelar={fechar}
             erroAoSalvar={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
             comLink={!!biblioteca}
-            aoSalvar={(embalagem, usarEm, fornecedor) => salvar.mutate({ embalagem, usarEm, fornecedor }, { onSuccess: () => setAberto(null) })}
+            // o "Excluir" dentro da janela de editar, só na biblioteca (nas lojas as embalagens não se apagam)
+            aoExcluir={biblioteca && editando ? () => pedirParaExcluir(editando) : undefined}
+            confirmacao={editando && excluindo?.id === editando.id ? confirmacao : undefined}
+            aoSalvar={(embalagem, usarEm, fornecedor) => salvar.mutate({ embalagem, usarEm, fornecedor }, { onSuccess: fechar })}
           />
         )}
       </JanelaDaEmbalagem>

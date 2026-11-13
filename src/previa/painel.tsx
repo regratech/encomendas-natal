@@ -98,7 +98,47 @@ const CATEGORIA_ESCOLHIDA = (categoria: string) => `/?previa=vitrine-modelo&clic
 const SEM_AVALIACOES = (rota: string) => `${rota}?previa=avaliacoes-vazias`;
 const CHAVE_DAS_AVALIACOES = (previa: string) => `/adm/configuracoes?previa=${previa}`;
 
+/** As embalagens (13/11/2026): a janela maior com "Excluir", os produtos dela e a escolha no produto, na loja e na biblioteca. */
+const NA_LOJA = (rota: string, cliques: string) => `${rota}?previa=embalagens&embalagens=1&clicar=${encodeURIComponent(cliques)}`;
+const NA_BIBLIOTECA = (rota: string, cliques: string) => `${rota}?previa=geral&embalagens=1&clicar=${encodeURIComponent(cliques)}`;
+const quadrosDe = (rota: string, altura: number, alturaNoCelular: number, antes = ''): Quadro[] => [
+  { titulo: `${antes}computador`, rota, largura: COMPUTADOR, altura },
+  { titulo: `${antes}celular`, rota, largura: CELULAR, altura: alturaNoCelular },
+];
+const PRODUTO_COM_CAIXA = PRODUTO_DE_EXEMPLO;
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'embalagem-janela-loja': { titulo: 'Embalagem: a janela maior (loja)', quadros: quadrosDe(NA_LOJA('/adm/embalagens', 'Editar'), 1000, 900) },
+  'embalagem-janela-biblioteca': { titulo: 'Embalagem: a janela maior com "Excluir" (em "Modelos festa salva")', quadros: quadrosDe(NA_BIBLIOTECA('/adm/geral/modelos/embalagens', 'Editar'), 1000, 900) },
+  'embalagem-excluir': { titulo: 'Embalagem: "Excluir" dentro da janela (a confirmação)', quadros: quadrosDe(NA_BIBLIOTECA('/adm/geral/modelos/embalagens', 'Editar|Excluir'), 1000, 900) },
+  'embalagem-produtos': {
+    titulo: 'Embalagem: os produtos que usam esta embalagem (a busca e a embalagem de hoje)',
+    quadros: [
+      ...quadrosDe(NA_LOJA('/adm/embalagens', 'Editar'), 1700, 2600, 'Loja no '),
+      ...quadrosDe(NA_BIBLIOTECA('/adm/geral/modelos/embalagens', 'Editar'), 1700, 2600, 'Biblioteca no '),
+    ],
+  },
+  'produto-escolher-embalagem': {
+    titulo: 'Produto: escolher a embalagem (a lista aberta)',
+    quadros: [
+      // padrão-dos-textos: manter (os textos dos botões, como estão na tela)
+      ...quadrosDe(NA_LOJA('/adm/produtos', 'Novo produto|Escolher embalagem'), 900, 900, 'Novo produto no '),
+      ...quadrosDe(NA_LOJA('/adm/produtos', `${PRODUTO_COM_CAIXA}|Trocar`), 900, 900, 'Produto da planilha no '),
+      ...quadrosDe(NA_BIBLIOTECA('/adm/geral/modelos/produtos', `${PRODUTO_COM_CAIXA}|Trocar`), 900, 900, 'Biblioteca no '),
+    ],
+  },
+  'produto-embalagem-escolhida': {
+    titulo: 'Produto: a embalagem escolhida (imagem, "Trocar" e "Remover")',
+    quadros: [
+      // padrão-dos-textos: manter (os textos dos botões, como estão na tela)
+      ...quadrosDe(NA_LOJA('/adm/produtos', 'Novo produto|Escolher embalagem|Caixa kraft com visor'), 1500, 1900, 'Novo produto no '),
+      ...quadrosDe(NA_LOJA('/adm/produtos', PRODUTO_COM_CAIXA), 1500, 1900, 'Produto da planilha no '),
+    ],
+  },
+  'geral-topo-no-meio': {
+    titulo: 'Administração geral: o menu no meio do topo',
+    quadros: [1440, COMPUTADOR, 1024, 768, CELULAR, 320].map((largura) => ({ titulo: `${largura} px`, rota: '/adm/geral?previa=geral', largura, altura: 260 })),
+  },
   'categorias-traco': {
     titulo: 'Vitrine: o traço da categoria escolhida do tamanho do nome',
     quadros: [

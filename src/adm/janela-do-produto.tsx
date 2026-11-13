@@ -11,7 +11,8 @@ import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { CamposDoCadastro } from './cadastro-do-produto';
-import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
+import { CAMPOS_DE_PRECO, CampoDePreco, type CampoEditavel } from './campo-de-preco';
+import { EscolhaDaEmbalagem } from './escolha-da-embalagem';
 import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
 import { useCaminhoDasReceitas } from './na-biblioteca';
 
@@ -194,14 +195,7 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
                 <RotuloEditavel para={idDaEmbalagem}>Embalagem</RotuloEditavel>
               </th>
               <td className="py-1.5 text-right align-middle">
-                <SeletorDeEmbalagem
-                  id={idDaEmbalagem}
-                  compacto
-                  classeDoContorno="max-w-[15rem]"
-                  embalagens={embalagens}
-                  valor={r.embalagemId}
-                  aoMudar={r.mudarEmbalagem}
-                />
+                <EscolhaDaEmbalagem id={idDaEmbalagem} compacto embalagens={embalagens} valor={r.embalagemId} aoMudar={r.mudarEmbalagem} />
               </td>
             </tr>
             <Linha rotulo="Valor total unitário" total>

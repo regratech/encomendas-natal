@@ -360,4 +360,35 @@ describe('ADM: embalagens', () => {
     const usar = within(janela).getByRole('group', { name: 'Usar nos produtos' });
     expect(usar.querySelector('.overflow-y-auto, .overflow-auto, [class*="max-h-"]')).toBeNull();
   });
+
+  it('a janela é larga no computador (13/11/2026) e, na loja, não tem "Excluir"', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/embalagens');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
+    const janela = await screen.findByRole('dialog', { name: 'Editar embalagem' });
+    expect(janela.className).toMatch(/max-w-3xl/);
+    expect(within(janela).queryByRole('button', { name: 'Excluir' })).toBeNull();
+  });
+
+  it('"Usar nos produtos": a busca pelo nome e "Hoje usa" ao lado do produto de outra embalagem; marcar o passa para esta', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.embalagens.salvar({ id: 'pote', nome: 'Pote redondo', custo: 2 });
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Pote redondo' }));
+    const janela = await screen.findByRole('dialog', { name: 'Editar embalagem' });
+    const usar = within(janela).getByRole('group', { name: 'Usar nos produtos' });
+    expect(within(usar).getAllByText('Hoje usa: Embalagem da planilha')).toHaveLength(14);
+    await u.type(within(usar).getByRole('searchbox', { name: 'Buscar produto' }), 'alho poro');
+    expect(within(usar).getAllByRole('checkbox')).toHaveLength(1);
+    await u.click(within(usar).getByRole('checkbox', { name: 'Torta Mousse de Alho Poró' }));
+    await u.clear(within(usar).getByRole('searchbox', { name: 'Buscar produto' }));
+    await u.type(within(usar).getByRole('searchbox', { name: 'Buscar produto' }), 'nada assim');
+    expect(within(usar).getByText('Nenhum produto encontrado')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === 'torta-mousse-de-alho-poro')?.embalagemId).toBe('pote'));
+    expect((await repos.produtos.listar()).filter((p) => p.embalagemId === 'embalagem-da-planilha')).toHaveLength(13);
+  });
 });

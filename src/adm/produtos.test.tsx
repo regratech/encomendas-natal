@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
+import { escolherEmbalagem } from '../../testes/embalagem';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -109,13 +110,39 @@ describe('ADM: produtos', () => {
       expect(await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
     });
 
-    it('a janela tem só 3 campos de número (os da planilha) e 3 selects (categoria, disponibilidade e embalagem)', async () => {
-      const { janela } = await abrirJanela();
+    it('a janela tem só 3 campos de número (os da planilha), 2 selects (categoria e disponibilidade) e a escolha da embalagem', async () => {
+      const { u, janela } = await abrirJanela();
       expect(within(janela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por PAX', 'Peso unitário', '% de venda']);
-      expect(within(janela).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels![0].textContent)).toEqual(['Categoria', 'Disponibilidade', 'Embalagem']);
-      const select = within(janela).getByLabelText('Embalagem');
-      expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();
-      expect(within(select).getByRole('option', { name: 'Sem embalagem' })).toBeInTheDocument();
+      expect(within(janela).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels![0].textContent)).toEqual(['Categoria', 'Disponibilidade']);
+      // a escolhida à vista (13/11/2026), com o botão que abre a lista pelo rótulo da linha
+      expect(within(janela).getByText('Embalagem da planilha')).toBeInTheDocument();
+      expect(within(janela).getByLabelText('Embalagem')).toBe(within(janela).getByRole('button', { name: 'Trocar' }));
+      await u.click(within(janela).getByRole('button', { name: 'Trocar' }));
+      const lista = await screen.findByRole('dialog', { name: 'Escolher embalagem' });
+      expect(within(lista).getByRole('button', { name: /^Embalagem da planilha\s*R\$\s10,00$/, pressed: true })).toBeInTheDocument();
+      expect(within(lista).getByRole('button', { name: 'Sem embalagem' })).toBeInTheDocument();
+      expect(within(lista).getByRole('button', { name: '+ Cadastrar nova embalagem' })).toBeInTheDocument();
+    });
+
+    it('a lista das embalagens busca pelo nome e cadastra uma nova, que já fica escolhida', async () => {
+      const { u, janela } = await abrirJanela();
+      await u.click(within(janela).getByRole('button', { name: 'Trocar' }));
+      const lista = await screen.findByRole('dialog', { name: 'Escolher embalagem' });
+      await u.type(within(lista).getByRole('searchbox', { name: 'Buscar embalagem' }), 'pote');
+      expect(within(lista).queryByRole('button', { name: /^Embalagem da planilha/ })).toBeNull();
+      expect(within(lista).getByText('Nenhuma embalagem encontrada.')).toBeInTheDocument();
+      await u.clear(within(lista).getByRole('searchbox', { name: 'Buscar embalagem' }));
+      await u.click(within(lista).getByRole('button', { name: '+ Cadastrar nova embalagem' }));
+      const nova = await screen.findByRole('dialog', { name: 'Nova embalagem' });
+      await u.type(within(nova).getByLabelText('Nome'), 'Saco de presente');
+      await u.type(within(nova).getByLabelText('Custo (R$)'), '3');
+      await u.click(within(nova).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nova embalagem' })).toBeNull());
+      expect(await within(janela).findByText('Saco de presente')).toBeInTheDocument();
+      // 154,40 sem embalagem + 3,00 do saco
+      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 157,40'));
+      await u.click(within(janela).getByRole('button', { name: 'Remover embalagem' }));
+      expect(within(janela).getByRole('button', { name: 'Escolher embalagem' })).toBeInTheDocument();
     });
 
     it('editar % de venda na janela e Salvar grava, muda o valor total unitário na janela e na lista, e não troca o custo', async () => {
@@ -137,7 +164,7 @@ describe('ADM: produtos', () => {
 
     it('trocar a embalagem na janela e Salvar grava só a embalagem', async () => {
       const { u, repos, janela } = await abrirJanela();
-      await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem embalagem');
+      await escolherEmbalagem(u, janela, 'Sem embalagem');
       await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
       await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 154,40'));
@@ -154,7 +181,7 @@ describe('ADM: produtos', () => {
       await u.click(await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ }));
       const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
       expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 164,40');
-      await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'caixa-kraft');
+      await escolherEmbalagem(u, janela, 'Caixa kraft');
       // 154,40 sem embalagem + 25,00 da caixa
       await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 179,40'));
       await u.click(within(janela).getByRole('button', { name: 'Salvar' }));

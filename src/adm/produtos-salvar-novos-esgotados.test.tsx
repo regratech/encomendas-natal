@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
+import { escolherEmbalagem } from '../../testes/embalagem';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -107,7 +108,7 @@ describe('ADM: salvar manual na janela do produto', () => {
   it('"Sair sem salvar" fecha e descarta o rascunho', async () => {
     const { u, repos, janela } = await abrirJanela();
     await digitar(u, within(janela).getByLabelText('% de venda'), '75');
-    await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem embalagem');
+    await escolherEmbalagem(u, janela, 'Sem embalagem');
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
     const aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Sair sem salvar' }));

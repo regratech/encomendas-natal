@@ -13,8 +13,10 @@ import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { MENSAGEM_LINK_DO_FORNECEDOR } from '@/dominio/biblioteca';
 import type { Embalagem, Produto } from '@/dominio/produtos';
 import type { Insumo } from '@/dominio/insumos';
+import { emFrase } from '@/lib/titulo';
 import { memoria } from '../../testes/memoria';
 import { renderizarApp } from '../../testes/renderizar';
+const MENSAGEM_EMBALAGEM_EM_USO = 'Esta embalagem é usada por um produto da biblioteca. Troque a embalagem do produto antes de excluir.'; // a do servidor (server/biblioteca.ts)
 
 const [P1] = PRODUTOS_DA_PLANILHA;
 
@@ -166,5 +168,58 @@ describe('Modelos festa salva: as páginas da biblioteca', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     await u.type(screen.getByLabelText('Buscar embalagem'), 'kraft');
     expect(screen.getAllByRole('button', { name: /^Editar / })).toHaveLength(1);
+  });
+
+  it('Embalagens: "Excluir" dentro da janela de editar, com o mesmo aviso; excluída, a janela fecha', async () => {
+    const u = userEvent.setup();
+    const { excluidos } = montar('/adm/geral/modelos/embalagens');
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar embalagem' }));
+    await u.click(janela.getByRole('button', { name: 'Excluir' }));
+    const aviso = within(janela.getByRole('alertdialog', { name: 'Excluir embalagem' }));
+    expect(aviso.getByText(/Excluir da biblioteca\?/)).toBeInTheDocument();
+    await u.click(aviso.getByRole('button', { name: 'Cancelar' }));
+    expect(janela.queryByRole('alertdialog')).toBeNull();
+    await u.click(janela.getByRole('button', { name: 'Excluir' }));
+    await u.click(within(janela.getByRole('alertdialog', { name: 'Excluir embalagem' })).getByRole('button', { name: 'Excluir' }));
+    await waitFor(() => expect(excluidos).toEqual(['embalagem:embalagem-da-planilha']));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('Embalagens: a embalagem em uso recusa o "Excluir" da janela com a mensagem do servidor, e a janela fica', async () => {
+    const u = userEvent.setup();
+    const daBiblioteca = memoria();
+    montar('/adm/geral/modelos/embalagens');
+    // registrada depois de montar (a tela pede os dados da biblioteca ao abrir a página, depois de entrar)
+    registrarBibliotecaLocal(() => ({
+      repositorios: soDaBiblioteca(criarRepositoriosLocais(daBiblioteca)),
+      excluir: async () => {
+        throw new Error(MENSAGEM_EMBALAGEM_EM_USO);
+      },
+    }));
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar embalagem' }));
+    await u.click(janela.getByRole('button', { name: 'Excluir' }));
+    await u.click(within(janela.getByRole('alertdialog', { name: 'Excluir embalagem' })).getByRole('button', { name: 'Excluir' }));
+    expect(await janela.findByText(MENSAGEM_EMBALAGEM_EM_USO)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Editar embalagem' })).toBeInTheDocument();
+  });
+
+  it('Embalagens: marcar na janela um produto de outra embalagem (com "Hoje usa") o passa para esta, só na biblioteca', async () => {
+    const u = userEvent.setup();
+    const { daBiblioteca } = montar('/adm/geral/modelos/embalagens');
+    await criarRepositoriosLocais(daBiblioteca).embalagens.salvar({ id: 'pote', nome: 'Pote redondo', custo: 2 });
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Pote redondo' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar embalagem' }));
+    const usar = within(janela.getByRole('group', { name: 'Usar nos produtos' }));
+    expect(usar.getAllByText('Hoje usa: Embalagem da planilha').length).toBeGreaterThan(0);
+    await u.type(usar.getByRole('searchbox', { name: 'Buscar produto' }), emFrase(P1.nome));
+    expect(usar.getAllByRole('checkbox')).toHaveLength(1);
+    await u.click(usar.getByRole('checkbox', { name: emFrase(P1.nome) }));
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(lista<Produto>(daBiblioteca, 'encomendas:produtos').find((p) => p.id === P1.id)?.embalagemId).toBe('pote'));
   });
 });

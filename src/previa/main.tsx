@@ -22,6 +22,7 @@ import '@/index.css';
 import { avaliacoesDeMentira, CLIENTE_DA_PREVIA, ligarAvaliacoes } from './avaliacoes-de-mentira';
 import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
+import { embalagensDeMentira } from './embalagens-de-mentira';
 import { Painel } from './painel';
 import { plataformaDeMentira } from './plataforma-de-mentira';
 import { vitrineVivaDeMentira } from './vitrine-viva-de-mentira';
@@ -100,10 +101,14 @@ async function montarApp(busca: URLSearchParams) {
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');
   if (previa === 'geral' || previa === 'outra-loja') plataformaDeMentira();
+  // as embalagens de exemplo (13/11/2026), na loja e na biblioteca
+  const comEmbalagens = !!busca.get('embalagens');
+  if (comEmbalagens) await embalagensDeMentira(repositorios);
   // a biblioteca dos modelos (12/11/2026): os dados de exemplo da semente, numa memória à parte (nada vai ao servidor)
   if (previa === 'geral') {
     const daBiblioteca = memoria();
     const repos = criarRepositoriosLocais(daBiblioteca);
+    if (comEmbalagens) await embalagensDeMentira(repos);
     const lista = <T,>(chave: string, padrao: T[]) => (daBiblioteca.getItem(chave) ? (JSON.parse(daBiblioteca.getItem(chave)!) as T[]) : padrao);
     registrarBibliotecaLocal(() => ({
       repositorios: soDaBiblioteca(repos),
@@ -147,9 +152,14 @@ async function montarApp(busca: URLSearchParams) {
 function clicarQuandoAparecer(pedido: string | null) {
   if (!pedido) return;
   const [texto, ...depois] = pedido.split('|');
+  // 13/11/2026: só na página em que a prévia abriu (se a página mudar, o vigia para e nunca clica em outra) e, com uma
+  // janela aberta, só dentro dela (o "Excluir" da janela, não o da lista por trás)
+  const pagina = window.location.pathname;
   const vigia = setInterval(() => {
+    if (window.location.pathname !== pagina) return clearInterval(vigia);
     // o texto exato ou, sem ele, o botão que tem o texto (o aviso da caixa: o título junto da data)
-    const botoes = [...document.querySelectorAll('button')];
+    const janelas = document.querySelectorAll('[role="dialog"]');
+    const botoes = [...(janelas.length ? janelas[janelas.length - 1] : document).querySelectorAll('button')];
     const botao =
       botoes.find((b) => b.textContent?.trim() === texto) ?? botoes.find((b) => b.getAttribute('aria-label') === texto) ?? botoes.find((b) => b.textContent?.includes(texto));
     if (botao) {
