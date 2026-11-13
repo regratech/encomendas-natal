@@ -234,7 +234,7 @@ const produtosDo = (e: Evento, produtos: ProdutoDosModelos[]) => {
 function CabecalhoDoEvento({ evento, quantos, idDoTitulo, children }: { evento: Evento; quantos: number; idDoTitulo: string; children?: ReactNode }) {
   const periodo = periodoDoEvento(evento);
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
       <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
         <IconeDoEvento evento={evento} className="size-5" />
       </span>

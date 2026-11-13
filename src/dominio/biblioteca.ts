@@ -51,8 +51,7 @@ export const CAMINHO_DOS_MODELOS = '/adm/geral/modelos';
 export type TipoDaBiblioteca = 'insumos' | 'produtos' | 'receitas' | 'embalagens' | 'eventos';
 export const caminhoDaBiblioteca = (tipo: TipoDaBiblioteca) => `${CAMINHO_DOS_MODELOS}/${tipo}`;
 
-/** TEXTOS PARA A DONA APROVAR (12/11/2026): a página Modelos festa salva e as cinco linhas da lista (13/11/2026: lista, não cartões). */
-export const DESCRICAO_DOS_MODELOS = 'A biblioteca de onde as lojas copiam produtos, receitas e eventos. As cópias das lojas só mudam quando elas atualizam.';
+/** TEXTOS PARA A DONA APROVAR (12/11/2026): as cinco linhas da lista de Modelos festa salva (13/11/2026: lista, não cartões; a frase do alto saiu a pedido da dona). */
 export const CARTOES_DOS_MODELOS: readonly { tipo: TipoDaBiblioteca; nome: string; descricao: string; um: string; varios: string }[] = [
   { tipo: 'insumos', nome: 'Insumos', descricao: 'Ingredientes com a unidade, o preço e a quantidade da compra.', um: 'insumo', varios: 'insumos' },
   { tipo: 'produtos', nome: 'Produtos', descricao: 'O que as lojas podem copiar, publicado ou em rascunho.', um: 'produto', varios: 'produtos' },

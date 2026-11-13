@@ -1,6 +1,6 @@
 /**
  * Administração geral › Modelos festa salva (pedido da dona de 12/11/2026, desenho `biblioteca-modelos-analise.md`): a
- * biblioteca dos modelos, independente da loja Regra 3. O início tem o título, uma frase curta e a lista das cinco partes
+ * biblioteca dos modelos, independente da loja Regra 3. O início tem o título e a lista das cinco partes
  * (Insumos, Produtos, Receitas, Embalagens, Eventos; pedido da dona de 13/11/2026: uma por linha, não cartões); cada linha
  * abre a página dela, com "Voltar a Modelos festa salva",
  * o botão de adicionar, a lista com busca e, em cada item, ver, editar e excluir. As páginas são as telas de sempre do ADM
@@ -14,7 +14,7 @@ import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { useEmbalagens, useProdutos, useReceitas } from '@/dados/consultas';
 import { useInsumos } from '@/dados/consultas-estoque';
 import { criarNossosModelos } from '@/dados/nossos-modelos';
-import { CAMINHO_DOS_MODELOS, CARTOES_DOS_MODELOS, caminhoDaBiblioteca, DESCRICAO_DOS_MODELOS, VOLTAR_AOS_MODELOS, type TipoDaBiblioteca } from '@/dominio/biblioteca';
+import { CAMINHO_DOS_MODELOS, CARTOES_DOS_MODELOS, caminhoDaBiblioteca, VOLTAR_AOS_MODELOS, type TipoDaBiblioteca } from '@/dominio/biblioteca';
 import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { numeroBR } from '@/dominio/dinheiro';
 import { Embalagens } from './embalagens';
@@ -58,12 +58,12 @@ function useContagens(): Partial<Record<TipoDaBiblioteca, number>> {
   };
 }
 
-/** `/adm/geral/modelos`: o título, a frase e a lista das cinco partes, uma por linha (a contagem à direita). */
+/** `/adm/geral/modelos`: o título e a lista das cinco partes, uma por linha (a contagem à direita); na mesma largura das páginas dela (13/11/2026). */
 export function InicioDosModelos() {
   const contagens = useContagens();
   return (
-    <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo={NOME_DOS_MODELOS} icone={LibraryBig} texto={DESCRICAO_DOS_MODELOS} />
+    <div>
+      <Cabecalho titulo={NOME_DOS_MODELOS} icone={LibraryBig} />
       <ul aria-label={NOME_DOS_MODELOS} className="cartao overflow-hidden">
         {CARTOES_DOS_MODELOS.map((c) => {
           const Icone = ICONES[c.tipo];
@@ -126,7 +126,8 @@ export const EventosDosModelos = pagina(function Eventos() {
   const [aberto, setAberto] = useState<ItemParaAbrir | null>(null);
   return (
     <>
-      <Cabecalho titulo="Eventos" icone={CalendarHeart} />
+      {/* o título como o das outras quatro páginas (sem ícone; 13/11/2026) */}
+      <Cabecalho titulo="Eventos" />
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError || !lista.data ? (

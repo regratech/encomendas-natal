@@ -17,7 +17,7 @@ import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ExcluirReceita } from './excluir-receita';
-import { useCaminhoDasReceitas } from './na-biblioteca';
+import { useCaminhoDasReceitas, useNaBiblioteca } from './na-biblioteca';
 import { PassosEditaveis, useSalvarPassos } from './passo-a-passo';
 import { Numero, SeletorDeEscala, VerPreparoPronto } from './receita';
 
@@ -34,6 +34,8 @@ const CELULA =
   'min-w-0 align-middle before:mb-1 before:block before:text-[10.5px] before:font-semibold before:uppercase before:tracking-[0.08em] before:text-fraca before:content-[attr(data-rotulo)] md:px-2 md:py-2.5 md:before:content-none print:before:content-none';
 const NUMERO = 'numeros md:text-right';
 const COLUNAS = ['Ingrediente', 'Quantidade', 'Custo por unidade', 'Custo', 'Em estoque', 'Falta'];
+/** Na biblioteca dos modelos (13/11/2026) não há estoque: sem "Em estoque" e "Falta". */
+const COLUNAS_DA_BIBLIOTECA = COLUNAS.slice(0, 4);
 
 /**
  * A ficha técnica de uma receita nova (criada pela dona): todos os ingredientes e quantidades numa tela só, com o
@@ -46,6 +48,8 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
   const lista = useListaDeCompras();
   const salva = (useLocation().state as { salva?: boolean } | null)?.salva === true;
   const caminho = useCaminhoDasReceitas();
+  // na biblioteca dos modelos (13/11/2026): sem estoque, faltas nem lista de compras
+  const biblioteca = !!useNaBiblioteca();
   // ½×, 1×, 2× ou 3× (21/10/2026), como nas receitas da planilha: só a vista, não é salva
   const [escala, setEscala] = useState(1);
   const enviar = useMutation({
@@ -147,7 +151,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           <table aria-label="Ingredientes" className="block w-full text-[13.5px] md:table md:min-w-[40rem] print:table">
             <thead className="sr-only md:not-sr-only print:not-sr-only">
               <tr className="border-b border-border text-left">
-                {COLUNAS.map((c, i) => (
+                {(biblioteca ? COLUNAS_DA_BIBLIOTECA : COLUNAS).map((c, i) => (
                   <th key={c} scope="col" className={cn('sobretitulo whitespace-nowrap px-2 pb-2.5 font-semibold first:pl-0 last:pr-0', i > 0 && 'text-right')}>
                     {c}
                   </th>
@@ -179,9 +183,12 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                     <td data-rotulo="Custo" className={cn(CELULA, NUMERO, 'whitespace-nowrap font-semibold md:font-normal')}>
                       {c.custo === null ? '' : formatarReais(c.custo)}
                     </td>
+                    {!biblioteca && (
                     <td data-rotulo="Em Estoque" className={cn(CELULA, NUMERO, 'whitespace-nowrap text-muted-foreground')}>
                       {falta && falta.saldo !== null ? quantidadeComUnidade(falta.saldo, falta.unidade) : ''}
                     </td>
+                    )}
+                    {!biblioteca && (
                     <td data-rotulo="Falta" className={cn(CELULA, NUMERO, 'col-span-2 md:pr-0', falta && falta.falta > 0 && 'font-semibold text-destructive')}>
                       {falta && falta.falta > 0 && (
                         <>
@@ -195,6 +202,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                         </>
                       )}
                     </td>
+                    )}
                   </tr>
                 );
               })}
@@ -202,6 +210,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           </table>
         </div>
 
+        {!biblioteca && (
         <div className="grid gap-3 rounded-md bg-muted/50 px-4 py-3.5 print:hidden">
           <p role="status" className="text-[14px] font-medium">
             {emFalta.length === 0 ? 'Nenhum item em falta no estoque' : `${emFalta.length} ${emFalta.length === 1 ? 'item em falta no estoque' : 'itens em falta no estoque'}`}
@@ -227,6 +236,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
             </div>
           )}
         </div>
+        )}
       </section>
 
       {(receita.passos?.length ?? 0) > 0 && (

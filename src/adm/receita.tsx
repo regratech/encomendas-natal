@@ -5,7 +5,7 @@ import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
-import { useCaminhoDasReceitas } from './na-biblioteca';
+import { useCaminhoDasReceitas, useNaBiblioteca } from './na-biblioteca';
 import { usePrecos, useReceitas } from '@/dados/consultas';
 import { usePreparos } from '@/dados/consultas-estoque';
 import { podeAcessar } from '@/dominio/permissoes';
@@ -102,11 +102,13 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
 
 /**
  * "Ver preparo pronto" (proposta 13c, 10/11/2026): a receita que guarda um preparo pronto no Estoque leva a ele (com
- * vários, um por preparo, com o nome). Só para quem abre Preparos prontos.
+ * vários, um por preparo, com o nome). Só para quem abre Preparos prontos. Na biblioteca dos modelos (13/11/2026), nunca:
+ * os Preparos prontos são os de uma loja (o link levaria aos da loja Regra 3).
  */
 export function VerPreparoPronto({ receitaId }: { receitaId: string }) {
   const { perfil } = useSessaoAdm();
-  const pode = podeAcessar(perfil, 'preparos');
+  const biblioteca = !!useNaBiblioteca();
+  const pode = podeAcessar(perfil, 'preparos') && !biblioteca;
   const preparos = usePreparos();
   if (!pode) return null;
   const daReceita = (preparos.data ?? []).filter((p) => p.receitaId === receitaId);

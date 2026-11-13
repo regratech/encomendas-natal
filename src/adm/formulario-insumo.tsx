@@ -104,7 +104,9 @@ export function JanelaDoNovoInsumo({
       alertaQuando: 'atingir',
       ...(naoUso ? { naoUso: true as const } : {}),
     };
-    const recusas = validarInsumo(dados, insumos).map((m) => emFrase(m));
+    // na biblioteca (13/11/2026), o campo se chama "Quantidade da compra": a mensagem usa o mesmo nome
+    const doCampo = (m: string) => (comQuantidade ? m.replace('quantidade na embalagem', 'quantidade da compra') : m);
+    const recusas = validarInsumo(dados, insumos).map((m) => emFrase(doCampo(m)));
     setErros(recusas);
     if (!recusas.length) salvar.mutate(dados);
   }

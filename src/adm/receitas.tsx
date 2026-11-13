@@ -169,7 +169,8 @@ export function Receitas() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    // na biblioteca (13/11/2026), na mesma largura das outras páginas de Modelos festa salva
+    <div className={biblioteca ? undefined : 'mx-auto max-w-3xl'}>
       <Cabecalho
         titulo="Receitas"
         acao={

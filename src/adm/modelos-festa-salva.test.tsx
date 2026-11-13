@@ -104,9 +104,15 @@ describe('Modelos festa salva: as páginas da biblioteca', () => {
     await u.click(await screen.findByRole('button', { name: 'Novo insumo' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(janela.queryByLabelText('Não uso')).toBeNull();
+    // na biblioteca, sem o aviso dos preços das lojas (13/11/2026)
+    expect(screen.queryByRole('note', { name: 'Aviso dos preços' })).toBeNull();
     await u.type(janela.getByLabelText('Descrição'), 'Farinha de teste');
     await u.selectOptions(janela.getByLabelText('Unidade'), 'kg');
     await u.clear(janela.getByLabelText('Quantidade da compra (kg)'));
+    // vazia, a mensagem fala da quantidade da compra, o nome do campo (13/11/2026)
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    expect(await janela.findByText('Informe a quantidade da compra.')).toBeInTheDocument();
+    expect(janela.queryByText(/quantidade na embalagem/i)).toBeNull();
     await u.type(janela.getByLabelText('Quantidade da compra (kg)'), '5');
     await u.type(janela.getByLabelText('Preço da compra (R$) (opcional)'), '25');
     expect(janela.getByRole('status')).toHaveTextContent('R$ 25,00 por 5 kg = R$ 5,00 o kg');
@@ -114,6 +120,29 @@ describe('Modelos festa salva: as páginas da biblioteca', () => {
     await waitFor(() =>
       expect(lista<Insumo>(daBiblioteca, 'encomendas:insumos').find((i) => i.nome === 'Farinha de teste')).toMatchObject({ unidade: 'kg', quantidadeNaEmbalagem: 5, precoPorEmbalagem: 25 }),
     );
+  });
+
+  it('Receita nova na biblioteca (13/11/2026): sem "Em estoque", "Falta", lista de compras nem "Ver preparo pronto"', async () => {
+    const u = userEvent.setup();
+    const { daBiblioteca } = montar('/adm/geral/modelos/receitas');
+    const repos = soDaBiblioteca(criarRepositoriosLocais(daBiblioteca));
+    const [insumo] = await repos.insumos.listar();
+    const receita = await repos.receitas.criar({
+      titulo: 'Creme de teste',
+      categoria: 'Bases',
+      componentes: [{ tipo: 'insumo', id: insumo.id, quantidade: 100, unidade: insumo.unidade }],
+      rendimento: { quantidade: 1, unidade: 'kg' },
+    });
+    // um preparo pronto ligado à receita: na loja, ele traria "Ver preparo pronto" (que levaria aos da loja Regra 3)
+    await repos.preparos.salvar({ nome: 'Creme pronto', unidade: 'kg', receitaId: receita.id, custoUnitario: 10 });
+    await entrar(u);
+    await u.click(await screen.findByRole('link', { name: /Creme de teste/ }));
+    const tabela = await screen.findByRole('table', { name: 'Ingredientes' });
+    const colunas = within(tabela).getAllByRole('columnheader').map((c) => c.textContent);
+    expect(colunas).toEqual(['Ingrediente', 'Quantidade', 'Custo por unidade', 'Custo']);
+    expect(screen.queryByText(/em falta no estoque/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enviar para a lista de compras' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Ver preparo pronto/ })).toBeNull();
   });
 
   it('Embalagens: o link do fornecedor (só http e https), aberto numa aba nova; a busca', async () => {

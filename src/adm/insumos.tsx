@@ -157,7 +157,8 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           </div>
         }
       />
-      <AvisoDosPrecos referencia={referencia} antiga={antiga} />
+      {/* na biblioteca (pedido da dona de 13/11/2026), sem o aviso dos preços: ele é para as lojas, que continuam vendo */}
+      {!biblioteca && <AvisoDosPrecos referencia={referencia} antiga={antiga} />}
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
       {lista.isError && <Alerta>Não foi possível carregar os insumos.</Alerta>}
       {lista.isLoading && <Carregando />}
