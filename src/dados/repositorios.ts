@@ -37,6 +37,7 @@ import {
 import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPessoais, type Endereco } from '@/dominio/contas';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { linkDoFornecedorConferido, MENSAGEM_LINK_DO_FORNECEDOR } from '@/dominio/biblioteca';
+import { avaliacoesLigadasDe } from '@/dominio/avaliacoes';
 import { criarRepositoriosDeAvaliacoes, type RepositoriosDeAvaliacoes } from './repositorios-avaliacoes';
 import {
   aplicarMovimentacao,
@@ -236,6 +237,8 @@ export interface Configuracao {
   comoMostrarTodas?: ComoMostrarTodas;
   /** Os destaques de cada categoria em "Todas" (12/11/2026): os ids, na ordem marcada, até 4 por categoria. */
   destaquesNaCategoria?: string[];
+  /** As avaliações ligadas na loja (13/11/2026, `dominio/avaliacoes.ts`). Sem o campo: desligadas (as lojas de antes e as novas). */
+  avaliacoesLigadas?: boolean;
   /**
    * Rodapé dos buffets (05/11/2026): só a leitura pública do servidor põe `true`, quando a loja é de um buffet que não é
    * o Regra 3 (ele mostra só WhatsApp, telefone, e-mail, endereço e Instagram). Não é guardado; sem o campo, vale o Regra 3.
@@ -996,7 +999,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const repositorios: Repositorios = {
     ...gruposDeEntregas,
     // as avaliações dos pedidos (12/11/2026): guardadas no próprio pedido
-    avaliacoes: criarRepositoriosDeAvaliacoes({ pedidos: pedidosSemArquivo, gravarPedidos: (todos) => gravar(CHAVES.pedidos, todos) }),
+    // ligadas ou não na loja (13/11/2026): a chave da configuração; desligadas, a avaliação nova é recusada
+    avaliacoes: criarRepositoriosDeAvaliacoes({
+      pedidos: pedidosSemArquivo,
+      gravarPedidos: (todos) => gravar(CHAVES.pedidos, todos),
+      ligadas: () => avaliacoesLigadasDe(ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).avaliacoesLigadas),
+    }),
     ...criarRepositoriosDaCozinha({
       ler,
       gravar,

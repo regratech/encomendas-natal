@@ -8,11 +8,12 @@ import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 
-async function preparar() {
+async function preparar(ligadas = true) {
   const repos = criarRepositoriosLocais(localStorage);
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   localStorage.setItem('encomendas:sessao-cliente', conta.id);
-  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678' });
+  // as avaliações ligadas na loja (13/11/2026: sem a chave, desligadas)
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', ...(ligadas && { avaliacoesLigadas: true }) });
   return { repos, conta };
 }
 
@@ -69,7 +70,7 @@ describe('avaliar o pedido (12/11/2026)', () => {
     await repos.avaliacoes.avaliar(p.id, conta.id, 5, 'Perfeito');
     await repos.avaliacoes.responder(p.id, 'Obrigada!');
     renderizarApp('/', { repositorios: repos });
-    await u.click(await screen.findByRole('link', { name: /5,0.*1 avaliação/ }, { timeout: 3000 }));
+    await u.click(await screen.findByRole('link', { name: /4,5.*1 avaliação/ }, { timeout: 3000 }));
     const janela = await screen.findByRole('main');
     expect(await within(janela).findByRole('heading', { name: 'Avaliações' })).toBeInTheDocument();
     expect(within(janela).getByRole('region', { name: 'Resumo das avaliações' })).toBeInTheDocument();
@@ -79,5 +80,30 @@ describe('avaliar o pedido (12/11/2026)', () => {
     expect(within(janela).getByText('Perfeito')).toBeInTheDocument();
     expect(within(janela).getByText('Resposta da loja')).toBeInTheDocument();
     expect(within(janela).getByText('Obrigada!')).toBeInTheDocument();
+  });
+});
+
+describe('as avaliações ligadas ou não na loja (13/11/2026)', () => {
+  it('desligadas (o padrão): nada de estrelas perto do nome, a página "Avaliações" volta à loja e nada de "Avaliar pedido"', async () => {
+    const { repos, conta } = await preparar(false);
+    const p = await pedidoEntregue(repos, conta);
+    const { unmount } = renderizarApp(`/meus-pedidos/${p.id}`, { repositorios: repos });
+    expect((await screen.findAllByText(/5400/, undefined, { timeout: 3000 })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Avaliar pedido' })).not.toBeInTheDocument();
+    unmount();
+    const vitrine = renderizarApp('/avaliacoes', { repositorios: repos });
+    expect(await screen.findByText('Torta Mousse de Alho Poró', undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Avaliações' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /avaliaç/ })).not.toBeInTheDocument();
+    vitrine.unmount();
+  });
+
+  it('ligadas e sem nenhuma avaliação: a nota inicial 4,0 com "0 avaliações" perto do nome, e a página diz que ainda não há', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/', { repositorios: repos });
+    await u.click(await screen.findByRole('link', { name: /4,0.*0 avaliações/ }, { timeout: 3000 }));
+    expect(await screen.findByRole('heading', { name: 'Avaliações' })).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma avaliação ainda.')).toBeInTheDocument();
   });
 });

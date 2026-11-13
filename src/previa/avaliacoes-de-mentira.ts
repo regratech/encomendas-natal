@@ -63,3 +63,9 @@ export function avaliacoesDeMentira(guardado: Storage) {
     JSON.stringify([{ id: CLIENTE_DA_PREVIA, nome: 'Ana', sobrenome: 'Souza', email: 'ana@exemplo.com', resumoDaSenha: '', dados: { nomeCompleto: 'Ana Souza', email: 'ana@exemplo.com', whatsapp: '(11) 90000-0000' } }]),
   );
 }
+
+/** As avaliações ligadas na configuração da loja da prévia (13/11/2026: sem ligar, desligadas). */
+export function ligarAvaliacoes(guardado: Storage) {
+  const configuracao = JSON.parse(guardado.getItem('encomendas:configuracao') ?? '{}') as Record<string, unknown>;
+  guardado.setItem('encomendas:configuracao', JSON.stringify({ ...configuracao, avaliacoesLigadas: true }));
+}

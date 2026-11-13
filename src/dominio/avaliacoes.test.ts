@@ -7,6 +7,9 @@ import {
   MENSAGEM_PEDIDO_AINDA_NAO_FINALIZADO,
   avaliacaoNova,
   avaliacoesDaLoja,
+  avaliacoesLigadasDe,
+  mediaDaLoja,
+  NOTA_INICIAL_DA_LOJA,
   mediaEmTexto,
   podeAvaliar,
   primeiroNome,
@@ -66,7 +69,7 @@ describe('as avaliações da loja (públicas)', () => {
   const avaliado = (id: string, nota: number, extra: Partial<Pedido> = {}, avaliacao: Partial<NonNullable<Pedido['avaliacao']>> = {}) =>
     pedido({ id, avaliacao: { nota, em: `2026-11-0${nota}T10:00:00.000Z`, ...avaliacao }, ...extra });
 
-  it('a média (uma casa) e a quantidade só das visíveis; a lista da mais nova para a mais antiga, só com o primeiro nome', () => {
+  it('a média (uma casa, com a nota inicial 4) e a quantidade só das visíveis; a lista da mais nova para a mais antiga, só com o primeiro nome', () => {
     const lista = [
       avaliado('a', 5, {}, { comentario: 'Perfeito.', resposta: { texto: 'Obrigada!', em: '2026-11-06T10:00:00.000Z' } }),
       avaliado('b', 4, { dados: { nomeCompleto: '  joão  pedro', email: 'j@ex.com', whatsapp: '' } }),
@@ -74,7 +77,7 @@ describe('as avaliações da loja (públicas)', () => {
       pedido({ id: 'd' }),
     ];
     const loja = avaliacoesDaLoja(lista);
-    expect(loja.media).toBe(4.5);
+    expect(loja.media).toBe(4.3);
     expect(loja.total).toBe(2);
     expect(loja.avaliacoes).toEqual([
       { nota: 5, comentario: 'Perfeito.', cliente: 'Ana', em: '2026-11-05T10:00:00.000Z', resposta: { texto: 'Obrigada!', em: '2026-11-06T10:00:00.000Z' } },
@@ -90,12 +93,12 @@ describe('as avaliações da loja (públicas)', () => {
       avaliado('d', 1, { teste: true }),
     ];
     const loja = avaliacoesDaLoja(lista);
-    expect(loja).toEqual({ media: 5, total: 1, avaliacoes: [{ nota: 5, cliente: 'Ana', em: '2026-11-05T10:00:00.000Z' }] });
+    expect(loja).toEqual({ media: 4.5, total: 1, avaliacoes: [{ nota: 5, cliente: 'Ana', em: '2026-11-05T10:00:00.000Z' }] });
     expect(JSON.stringify(loja)).not.toMatch(/p1|5400|ana@ex|98765|c1/);
   });
 
-  it('sem avaliação visível: média zero e lista vazia', () => {
-    expect(avaliacoesDaLoja([pedido()])).toEqual({ media: 0, total: 0, avaliacoes: [] });
+  it('sem avaliação visível: a nota inicial (4) e a lista vazia', () => {
+    expect(avaliacoesDaLoja([pedido()])).toEqual({ media: 4, total: 0, avaliacoes: [] });
   });
 });
 
@@ -107,5 +110,25 @@ describe('os textos', () => {
     expect(mediaEmTexto(5)).toBe('5,0');
     expect(textoDasAvaliacoes(1)).toBe('1 avaliação');
     expect(textoDasAvaliacoes(12)).toBe('12 avaliações');
+  });
+});
+
+describe('a nota inicial e a chave das avaliações (13/11/2026)', () => {
+  it('toda loja começa com 4 estrelas: a inicial conta como uma avaliação na média, nunca na quantidade', () => {
+    expect(NOTA_INICIAL_DA_LOJA).toBe(4);
+    expect(mediaDaLoja([])).toBe(4);
+    expect(mediaDaLoja([5])).toBe(4.5);
+    expect(mediaDaLoja([1])).toBe(2.5);
+    expect(mediaDaLoja([5, 5, 5])).toBe(4.8);
+    expect(mediaDaLoja([5, 4])).toBe(4.3);
+    const loja = avaliacoesDaLoja([pedido({ avaliacao: { nota: 1, em: '2026-11-02T10:00:00.000Z' } })]);
+    expect(loja).toMatchObject({ media: 2.5, total: 1 });
+  });
+
+  it('desligadas sem o campo (as lojas de antes e as novas); ligadas só com true', () => {
+    expect(avaliacoesLigadasDe(undefined)).toBe(false);
+    expect(avaliacoesLigadasDe(false)).toBe(false);
+    expect(avaliacoesLigadasDe('true')).toBe(false);
+    expect(avaliacoesLigadasDe(true)).toBe(true);
   });
 });

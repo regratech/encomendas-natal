@@ -19,7 +19,7 @@ import type { Embalagem, Produto } from '@/dominio/produtos';
 import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
 import { aplicarTemaGuardado } from '@/lib/tema';
 import '@/index.css';
-import { avaliacoesDeMentira, CLIENTE_DA_PREVIA } from './avaliacoes-de-mentira';
+import { avaliacoesDeMentira, CLIENTE_DA_PREVIA, ligarAvaliacoes } from './avaliacoes-de-mentira';
 import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
@@ -92,6 +92,10 @@ async function montarApp(busca: URLSearchParams) {
     vitrineVivaDeMentira(guardado, 'cartoes');
     avaliacoesDeMentira(guardado);
   }
+  // as avaliações opcionais (13/11/2026): `avaliacoes` e `avaliacoes-vazias` (nenhuma ainda) com elas ligadas;
+  // `avaliacoes-desligadas` sem ligar (o padrão das lojas)
+  if (previa === 'avaliacoes-vazias' || previa === 'avaliacoes-desligadas') vitrineVivaDeMentira(guardado, 'cartoes');
+  if (avaliacoes || previa === 'avaliacoes-vazias') ligarAvaliacoes(guardado);
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
   if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');

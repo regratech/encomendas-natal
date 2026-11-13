@@ -12,6 +12,7 @@ import {
   avaliacoesDaLoja,
   avaliacoesNoAdm,
   MAXIMO_DA_RESPOSTA,
+  MENSAGEM_AVALIACOES_DESLIGADAS,
   MENSAGEM_PEDIDO_SEM_AVALIACAO,
   MENSAGEM_RESPOSTA_LONGA,
   textoLimpo,
@@ -35,7 +36,11 @@ export interface RepositoriosDeAvaliacoes {
   esconder(pedidoId: string, escondida: boolean): Promise<AvaliacaoDoPedido>;
 }
 
-export function criarRepositoriosDeAvaliacoes(d: { pedidos(): Pedido[]; gravarPedidos(todos: Pedido[]): void; agora?: () => Date }): RepositoriosDeAvaliacoes {
+/**
+ * `ligadas` (13/11/2026): a chave das avaliações na configuração da loja. Desligadas, `avaliar` recusa (no servidor,
+ * não só na tela) e `daLoja` não mostra nenhuma; o administrador continua vendo, respondendo e escondendo as que já há.
+ */
+export function criarRepositoriosDeAvaliacoes(d: { pedidos(): Pedido[]; gravarPedidos(todos: Pedido[]): void; ligadas(): boolean; agora?: () => Date }): RepositoriosDeAvaliacoes {
   const agora = d.agora ?? (() => new Date());
   /** Muda a avaliação de um pedido e grava; devolve a avaliação como ficou. */
   const mudar = (pedidoId: unknown, mudanca: (p: Pedido) => AvaliacaoDoPedido): AvaliacaoDoPedido => {
@@ -60,9 +65,10 @@ export function criarRepositoriosDeAvaliacoes(d: { pedidos(): Pedido[]; gravarPe
       // o pedido de outra conta responde como um pedido que não existe (nada sobre ele vaza)
       const dono = d.pedidos().find((p) => p.id === pedidoId);
       if (!dono || !contaId || dono.contaId !== contaId) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
+      if (!d.ligadas()) throw new ErroDeAcesso(MENSAGEM_AVALIACOES_DESLIGADAS);
       return mudar(pedidoId, (p) => avaliacaoNova(p, nota, comentario, agora()));
     },
-    daLoja: async () => avaliacoesDaLoja(d.pedidos()),
+    daLoja: async () => avaliacoesDaLoja(d.ligadas() ? d.pedidos() : []),
     listar: async () => avaliacoesNoAdm(d.pedidos()),
     responder: async (pedidoId, texto) =>
       mudar(pedidoId, (p) => {

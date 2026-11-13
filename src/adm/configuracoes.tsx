@@ -2,6 +2,7 @@ import { MapPin, Palette, Store, TicketPercent, Truck, Users, Wallet, type Lucid
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { SecaoAvaliacoesNaLoja } from '@/adm/avaliacoes';
 import { CartaoDaVitrine } from '@/adm/cartao-da-vitrine';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoCuponsDeDesconto } from '@/adm/cupons';
@@ -322,6 +323,8 @@ export function Configuracoes() {
                   <CartaoDaVitrine />
                   {/* a vitrine aberta ou fechada (06/11/2026): a chave e o horário automático */}
                   <SecaoVitrineAberta />
+                  {/* as avaliações ligadas ou não na loja (13/11/2026): sem ligar, desligadas */}
+                  <SecaoAvaliacoesNaLoja />
                   <SecaoMudarNomeDoBuffet />
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />

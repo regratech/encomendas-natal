@@ -92,7 +92,51 @@ const avaliacoes = (rota: string, altura: number, alturaNoCelular: number, extra
   { titulo: 'Celular', rota: AVALIACOES(rota, extra), largura: CELULAR, altura: alturaNoCelular },
 ];
 
+/** Os ajustes da vitrine de 13/11/2026: o traço do tamanho do nome da categoria e o fim da barra das categorias. */
+const CATEGORIA_ESCOLHIDA = (categoria: string) => `/?previa=vitrine-modelo&clicar=${encodeURIComponent(categoria)}`;
+/** As avaliações opcionais (13/11/2026): ligadas sem nenhuma ainda, e a chave em Configurações › Informações da loja. */
+const SEM_AVALIACOES = (rota: string) => `${rota}?previa=avaliacoes-vazias`;
+const CHAVE_DAS_AVALIACOES = (previa: string) => `/adm/configuracoes?previa=${previa}`;
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'categorias-traco': {
+    titulo: 'Vitrine: o traço da categoria escolhida do tamanho do nome',
+    quadros: [
+      { titulo: 'Computador: uma categoria de nome longo', rota: CATEGORIA_ESCOLHIDA('Pratos Principais'), largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Celular: uma categoria de nome longo', rota: CATEGORIA_ESCOLHIDA('Acompanhamentos'), largura: CELULAR, altura: 1100 },
+    ],
+  },
+  'categorias-fim-da-barra': {
+    titulo: 'Vitrine: a última categoria inteira no fim da barra',
+    quadros: [
+      { titulo: 'Celular: a última escolhida (a barra no fim)', rota: CATEGORIA_ESCOLHIDA('Sobremesas'), largura: CELULAR, altura: 600 },
+      { titulo: 'Celular estreito (320 px)', rota: CATEGORIA_ESCOLHIDA('Sobremesas'), largura: 320, altura: 600 },
+      { titulo: 'Computador pequeno (768 px)', rota: CATEGORIA_ESCOLHIDA('Sobremesas'), largura: 768, altura: 600 },
+    ],
+  },
+  'avaliacoes-sem-nenhuma': {
+    titulo: 'Avaliações ligadas e sem nenhuma: as estrelas perto do nome',
+    quadros: [
+      { titulo: 'Computador', rota: SEM_AVALIACOES('/'), largura: COMPUTADOR, altura: 800 },
+      { titulo: 'Celular', rota: SEM_AVALIACOES('/'), largura: CELULAR, altura: 900 },
+    ],
+  },
+  'avaliacoes-pagina-vazia': {
+    titulo: 'Avaliações ligadas e sem nenhuma: a página',
+    quadros: [
+      { titulo: 'Computador', rota: SEM_AVALIACOES('/avaliacoes'), largura: COMPUTADOR, altura: 700 },
+      { titulo: 'Celular', rota: SEM_AVALIACOES('/avaliacoes'), largura: CELULAR, altura: 800 },
+    ],
+  },
+  'avaliacoes-chave-adm': {
+    titulo: 'Avaliações: a chave nas configurações (desligadas e ligadas)',
+    quadros: [
+      { titulo: 'Computador: desligadas (o padrão)', rota: CHAVE_DAS_AVALIACOES('avaliacoes-desligadas'), largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Computador: ligadas', rota: CHAVE_DAS_AVALIACOES('avaliacoes'), largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Celular: desligadas', rota: CHAVE_DAS_AVALIACOES('avaliacoes-desligadas'), largura: CELULAR, altura: 1400 },
+      { titulo: 'Vitrine com elas desligadas (sem estrelas)', rota: '/?previa=avaliacoes-desligadas', largura: CELULAR, altura: 800 },
+    ],
+  },
   'avaliacoes-vitrine': { titulo: 'Avaliações: a nota perto do nome da loja', quadros: avaliacoes('/', 800, 900) },
   'avaliacoes-pagina': { titulo: 'Avaliações: a página da vitrine (a aba só com as avaliações)', quadros: avaliacoes('/avaliacoes', 1500, 2200) },
   // padrão-dos-textos: manter (o nome da página)

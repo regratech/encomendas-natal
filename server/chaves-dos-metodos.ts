@@ -77,8 +77,9 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   // as avaliações dos pedidos (12/11/2026): guardadas no próprio pedido
   avaliacoes: {
-    avaliar: k('pedidos'),
-    daLoja: k('pedidos'),
+    // a chave das avaliações (13/11/2026) fica na configuração da loja
+    avaliar: k('pedidos', 'configuracao'),
+    daLoja: k('pedidos', 'configuracao'),
     esconder: k('pedidos'),
     listar: k('pedidos'),
     responder: k('pedidos'),
