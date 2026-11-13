@@ -252,14 +252,15 @@ describe('Nossos modelos nas telas', () => {
     expect(screen.queryByText(/Os modelos são os produtos e receitas da Loja Regra 3/)).toBeNull();
   });
 
-  it('na Administração geral › Modelos: o aviso de onde vêm os modelos e a gestão', async () => {
+  it('na Administração geral › Modelos: a gestão, sem o texto de como os modelos funcionam por dentro (pedido da dona de 14/11/2026)', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     comoDaPlataforma('/adm/geral/modelos?aba=receitas');
     await entrar(u);
-    expect(await screen.findByText(/Os modelos são os produtos e receitas da Loja Regra 3 que estão na vitrine e têm receita/)).toBeInTheDocument();
     expect(await painel().findByLabelText('Molho da salada: oferecer')).toBeInTheDocument();
+    expect(screen.queryByText(/Os modelos são os produtos e receitas/)).toBeNull();
+    expect(screen.queryByText(/As lojas veem essa lista na hora/)).toBeNull();
   });
 
   it('no Regra 3, Eventos: criar um evento (o nome é obrigatório; datas e descrição opcionais)', async () => {

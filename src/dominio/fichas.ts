@@ -1,7 +1,7 @@
 import { calcularReceita, pesoDoPreparo } from './custos';
 import type { Preparo } from './estoque';
 import { chaveDoInsumo, converter, custoProporcional, ehUnidade, grandezaDe, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
-import { passosLimpos, validarPassos } from './passos';
+import { passosLimpos, separarPassos, temPassosJuntos, validarPassos } from './passos';
 import { numeroDoPedido } from './pedidos';
 import type { ComponenteDaReceita, Produto, Receita, Rendimento } from './produtos';
 import type { TarefaDeProducao } from './tarefas';
@@ -160,6 +160,21 @@ export function comPassosLimpos<T extends Pick<Receita, 'passos'>>(r: T): T {
   const { passos, ...resto } = r;
   const limpos = Array.isArray(passos) ? passosLimpos(passos) : [];
   return (limpos.length ? { ...resto, passos: limpos } : resto) as T;
+}
+
+/**
+ * A receita com os passos juntos num só já separados, um por passo (14/11/2026): os de cada preparo da planilha e os da
+ * receita nova. Os passos sem passos juntos (e a receita sem nenhum) ficam exatamente como estavam.
+ */
+export function comPassosSeparados<T extends Pick<Receita, 'blocos' | 'passos'>>(r: T): T {
+  const juntosNosPreparos = (r.blocos ?? []).some((b) => temPassosJuntos(b.passos ?? []));
+  const juntosNaReceita = !!r.passos && temPassosJuntos(r.passos);
+  if (!juntosNosPreparos && !juntosNaReceita) return r;
+  return {
+    ...r,
+    ...(juntosNosPreparos && { blocos: r.blocos.map((b) => (temPassosJuntos(b.passos ?? []) ? { ...b, passos: separarPassos(b.passos) } : b)) }),
+    ...(juntosNaReceita && { passos: separarPassos(r.passos!) }),
+  };
 }
 
 /** A receita nova nasce com a categoria (pedido da dona de 21/10/2026); as salvas antes sem ela seguem abrindo e salvando. */

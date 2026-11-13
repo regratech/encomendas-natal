@@ -53,7 +53,7 @@ import {
   type Preparo,
   type PreparoComCusto,
 } from '@/dominio/estoque';
-import { comPassosLimpos, custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
+import { comPassosSeparados, comPassosLimpos, custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
 import { listaComOEvento, type PlanoDeEvento } from '@/dominio/evento';
 import { chaveDaLinhaDoInventario, movimentacaoDoInventario, type LinhaDoInventario } from '@/dominio/inventario';
 import {
@@ -1087,7 +1087,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       salvar: async (r) => {
         if (ehReceitaNova(r)) exigir(validarReceita(r, cadastro()));
         const todas = receitas();
-        const guardada = ehReceitaNova(r) ? comPassosLimpos(r) : r;
+        // os passos juntos num só (14/11/2026) são guardados um por passo
+        const guardada = ehReceitaNova(r) ? comPassosLimpos(r) : comPassosSeparados(r);
         gravar(CHAVES.receitas, guardar(todas, guardada));
         novidadeSeMudou('receita', todas.find((x) => x.id === r.id), guardada, guardada.titulo);
       },
