@@ -105,9 +105,20 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'vitrine-modelo-lista': { titulo: 'Vitrine no desenho da dona: modo lista', quadros: modeloDaDona('vitrine-modelo-lista') },
   'cores-da-geral': { titulo: 'Cores da administração geral (o ocre do sistema) e o indicador dentro das lojas', quadros: coresDaGeral() },
   'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
+  // o menu na mesma linha do logo (13/11/2026): em cada largura, do computador ao celular
+  'geral-topo': {
+    titulo: 'Administração geral: o menu na linha do logo, em cada largura',
+    quadros: [
+      { titulo: 'Computador (1280 px)', rota: '/adm/geral?previa=geral', largura: COMPUTADOR, altura: 500 },
+      { titulo: 'Computador pequeno (1024 px)', rota: '/adm/geral?previa=geral', largura: 1024, altura: 500 },
+      { titulo: 'Tablet (768 px)', rota: '/adm/geral?previa=geral', largura: 768, altura: 500 },
+      { titulo: 'Celular', rota: '/adm/geral?previa=geral', largura: CELULAR, altura: 500 },
+    ],
+  },
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
-  'geral-avisos': { titulo: 'Administração geral: avisos', quadros: geral('/adm/geral/avisos', 1400, 1900) },
-  'geral-novidades': { titulo: 'Administração geral: novidades', quadros: geral('/adm/geral/novidades', 800, 1000) },
+  // Avisos e Novidades numa aba só (13/11/2026): as duas partes; o endereço antigo das Novidades leva à parte dela
+  'geral-avisos': { titulo: 'Administração geral: avisos (o novo aviso e os enviados)', quadros: geral('/adm/geral/avisos', 1400, 1900) },
+  'geral-novidades': { titulo: 'Administração geral: avisos (as novidades, pelo endereço antigo)', quadros: geral('/adm/geral/novidades', 800, 1000) },
   'geral-modelos': { titulo: 'Administração geral: a lista das cinco partes dos modelos', quadros: geral('/adm/geral/modelos', 900, 1500) },
   // a biblioteca dos modelos (12/11/2026): uma página de cada tipo, em modo biblioteca
   'geral-modelos-produtos': { titulo: 'Modelos festa salva: produtos (publicado ou rascunho)', quadros: geral('/adm/geral/modelos/produtos', 1300, 1900) },
@@ -118,12 +129,28 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   },
   'geral-modelos-embalagens': { titulo: 'Modelos festa salva: embalagens (o link do fornecedor)', quadros: geral(`/adm/geral/modelos/embalagens?clicar=${encodeURIComponent('Editar')}`, 1100, 1400) },
   'geral-modelos-receitas': { titulo: 'Modelos festa salva: receitas (oferecer)', quadros: geral('/adm/geral/modelos/receitas', 1300, 1900) },
-  'geral-modelos-eventos': { titulo: 'Modelos festa salva: eventos', quadros: geral('/adm/geral/modelos/eventos', 1100, 1500) },
+  'geral-modelos-eventos': {
+    titulo: 'Modelos festa salva: eventos (novo e editar, o título no meio do ícone)',
+    quadros: [
+      ...geral('/adm/geral/modelos/eventos', 1100, 1500),
+      ...geral(`/adm/geral/modelos/eventos?clicar=${encodeURIComponent('Novo evento')}`, 1100, 1500).map((q) => ({ ...q, titulo: `${q.titulo}: novo evento` })),
+      ...geral('/adm/geral/modelos/eventos?clicar=Editar', 1100, 1500).map((q) => ({ ...q, titulo: `${q.titulo}: editar` })),
+    ],
+  },
 
   'loja-de-testes': { titulo: 'Loja de testes (a administradora da plataforma)', quadros: geral('/adm/pedidos', 800, 900) },
   'loja-de-testes-modelos': { titulo: 'Loja de testes: os modelos como as lojas veem', quadros: geral('/adm/nossos-modelos', 1000, 1300) },
   'loja-de-testes-caixa': { titulo: 'Loja de testes: caixa de entrada', quadros: geral('/adm/caixa-de-entrada', 600, 800) },
   'outra-loja': { titulo: 'Dentro de outra loja', quadros: geral('/adm/pedidos', 800, 900, 'outra-loja') },
+  // "Voltar à administração geral" por último no topo da loja (13/11/2026)
+  'topo-da-loja': {
+    titulo: 'Topo da loja: "Voltar à administração geral" depois de todos os ícones',
+    quadros: [
+      { titulo: 'Loja Regra 3 (1280 px)', rota: '/adm/pedidos?previa=geral', largura: COMPUTADOR, altura: 300 },
+      { titulo: 'Outra loja (1280 px)', rota: '/adm/pedidos?previa=outra-loja', largura: COMPUTADOR, altura: 300 },
+      { titulo: 'Outra loja (1024 px)', rota: '/adm/pedidos?previa=outra-loja', largura: 1024, altura: 300 },
+    ],
+  },
   'outra-loja-produtos': { titulo: 'Dentro de outra loja: produtos (a barra que acompanha a rolagem)', quadros: geral('/adm/produtos', 900, 1100, 'outra-loja') },
   // a vitrine viva (11/11/2026): os cartões novos, os ícones na barra e as animações
   'vitrine-viva': {
