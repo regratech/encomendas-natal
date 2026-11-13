@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useCategorias, useFornecedores } from '@/dados/consultas';
+import { linkDoFornecedorConferido, MENSAGEM_LINK_DO_FORNECEDOR } from '@/dominio/biblioteca';
 import { categoriasDaTela } from '@/dominio/categorias';
 import { TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
@@ -56,10 +57,15 @@ interface Props {
   aoCancelar(): void;
   /** Mensagem de quando o salvamento falhou (por exemplo, sem espaço no navegador). */
   erroAoSalvar?: string;
+  /**
+   * Na biblioteca dos modelos (12/11/2026, decisão 6.8 da dona): o link do fornecedor (opcional, só http e https) e o
+   * custo chamado de "Preço de referência". Nas lojas o campo não aparece (o link guardado fica como está).
+   */
+  comLink?: boolean;
 }
 
 /** Formulário de embalagem (nova ou existente): Nome, Custo, Fornecedor, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
-export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar }: Props) {
+export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar, comLink = false }: Props) {
   const idImagem = useId();
   const idFornecedores = useId();
   const fornecedores = useFornecedores();
@@ -74,7 +80,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
   const [imagem, setImagem] = useState(inicial?.imagem);
   const [erroImagem, setErroImagem] = useState('');
   const [lendoImagem, setLendoImagem] = useState(false);
-  const [erros, setErros] = useState<{ nome?: string; custo?: string }>({});
+  const [link, setLink] = useState(inicial?.linkDoFornecedor ?? '');
+  const [erros, setErros] = useState<{ nome?: string; custo?: string; link?: string }>({});
   // `null` = ainda não mexeu: valem os que já usam esta embalagem.
   const [escolhidos, setEscolhidos] = useState<Set<string> | null>(null);
   const marcados = escolhidos ?? new Set((produtos ?? []).filter((p) => inicial && p.embalagemId === inicial.id).map((p) => p.id));
@@ -106,12 +113,14 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
   function enviar(ev: FormEvent) {
     ev.preventDefault();
     const valor = lerCusto(custo);
+    const linkConferido = comLink ? linkDoFornecedorConferido(link) : inicial?.linkDoFornecedor;
     const novos = {
       nome: nome.trim() ? undefined : 'Informe o nome.',
       custo: valor === null ? 'Informe o custo, por exemplo 12,50.' : undefined,
+      link: linkConferido === undefined && comLink ? MENSAGEM_LINK_DO_FORNECEDOR : undefined,
     };
     setErros(novos);
-    if (novos.nome || valor === null) return;
+    if (novos.nome || valor === null || novos.link) return;
     aoSalvar(
       {
         id: inicial?.id ?? `${slug(nome) || 'embalagem'}-${crypto.randomUUID().slice(0, 6)}`,
@@ -122,6 +131,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         ...(imagem ? { imagem } : {}),
         // Sem mexer no campo, a ligação guardada continua (mesmo que a lista de fornecedores ainda não tenha chegado).
         ...(fornecedorDigitado === null && inicial?.fornecedorId ? { fornecedorId: inicial.fornecedorId } : {}),
+        // o link do fornecedor (12/11/2026): o digitado na biblioteca; nas lojas, o guardado continua
+        ...(linkConferido ? { linkDoFornecedor: linkConferido } : {}),
       },
       produtos ? [...marcados] : undefined,
       fornecedor.trim(),
@@ -137,7 +148,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
       <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
-      <Campo rotulo="Custo (R$)" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} erro={erros.custo} />
+      <Campo rotulo={comLink ? 'Preço de referência (R$)' : 'Custo (R$)'} inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} erro={erros.custo} />
       {/* Busca entre os fornecedores já cadastrados; um nome novo é cadastrado ao salvar. */}
       <Campo
         rotulo="Fornecedor (opcional)"
@@ -151,7 +162,19 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
           <option key={f.id} value={f.nome} />
         ))}
       </datalist>
-      <Campo rotulo="Tamanho (opcional)" placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
+      {comLink && (
+        <Campo
+          rotulo="Link do fornecedor (opcional)"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          placeholder="https://"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          erro={erros.link}
+        />
+      )}
+      <Campo rotulo={comLink ? 'Medidas e características (opcional)' : 'Tamanho (opcional)'} placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
       <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       <div className="grid gap-2">
         <p className="sobretitulo">Imagem</p>

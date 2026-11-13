@@ -396,6 +396,11 @@ export const faltaParaOMinimo = (i: Pick<Insumo, 'saldo' | 'estoqueMinimo'>): nu
  * (deixa de ser "Sem Preço" ou "Preço De Base" e vale nas contas das receitas).
  */
 export const dadosComPrecoDeCompra = (i: Insumo, precoDeCompra: number): DadosDoInsumo => ({ ...i, precoPorEmbalagem: precoDeCompra, quantidadeNaEmbalagem: 1, precoDefinido: true });
+/**
+ * A compra inteira (12/11/2026, só na biblioteca dos modelos, decisão 6.5 da dona): a quantidade da compra (na unidade
+ * do insumo) e o preço dela (5 kg por R$ 25). A conta por unidade continua a de sempre (`precoPorUnidade`: R$ 5 o kg).
+ */
+export const dadosComACompra = (i: Insumo, quantidade: number, preco: number): DadosDoInsumo => ({ ...i, quantidadeNaEmbalagem: quantidade, precoPorEmbalagem: preco, precoDefinido: true });
 
 /**
  * O que a tela manda ao trocar a "Unidade". Dentro da mesma medida (kg e g, L e ml) o preço e o mínimo do estoque

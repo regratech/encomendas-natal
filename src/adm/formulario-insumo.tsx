@@ -58,12 +58,24 @@ const opcional = (texto: string) => (texto.trim() === '' ? undefined : (lerNumer
  * escolhida entre as que já existem (só organiza a lista) e o Fator De Correção, que só é perguntado aqui, na criação
  * (depois ele não é editado na tela). As regras são as do domínio (`validarInsumo`) e valem de novo no servidor.
  */
-export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: readonly Insumo[]; aoFechar(): void; aoSalvar(salvo: Insumo): void }) {
+export function JanelaDoNovoInsumo({
+  insumos,
+  aoFechar,
+  aoSalvar,
+  comQuantidade = false,
+}: {
+  insumos: readonly Insumo[];
+  aoFechar(): void;
+  aoSalvar(salvo: Insumo): void;
+  /** Na biblioteca dos modelos (12/11/2026, decisão 6.5 da dona): a quantidade da compra e o preço dela; sem "Não uso". */
+  comQuantidade?: boolean;
+}) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const [nome, setNome] = useState('');
   const [unidade, setUnidade] = useState<Unidade | ''>('');
   const [preco, setPreco] = useState('');
+  const [quantidade, setQuantidade] = useState('1');
   const [categoria, setCategoria] = useState('');
   const [fc, setFc] = useState('');
   const [naoUso, setNaoUso] = useState(false);
@@ -79,13 +91,14 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (salvar.isPending) return;
-    const precoDeCompra = opcional(preco);
+    const precoDeCompra = comQuantidade ? (preco.trim() === '' ? undefined : (lerPreco(preco) ?? Number.NaN)) : opcional(preco);
     const fator = opcional(fc);
     const dados: DadosDoInsumo = {
       nome,
       categoria,
       unidade: unidade as Unidade,
-      quantidadeNaEmbalagem: 1,
+      // a quantidade da compra (só na biblioteca); nas lojas, o preço é sempre o de 1 unidade
+      quantidadeNaEmbalagem: comQuantidade ? (lerNumero(quantidade) ?? Number.NaN) : 1,
       ...(precoDeCompra === undefined ? { precoPorEmbalagem: 0, semPreco: true } : { precoPorEmbalagem: precoDeCompra }),
       ...(fator !== undefined ? { fc: fator } : {}),
       alertaQuando: 'atingir',
@@ -109,7 +122,15 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
             </option>
           ))}
         </CampoSeletor>
-        <Campo rotulo="Preço de compra por unidade (R$) (opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
+        {comQuantidade ? (
+          <>
+            <Campo rotulo={`Quantidade da compra${unidade ? ` (${unidade})` : ''}`} inputMode="decimal" autoComplete="off" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+            <Campo rotulo="Preço da compra (R$) (opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
+            <PorUnidade quantidade={quantidade} preco={preco} unidade={unidade} />
+          </>
+        ) : (
+          <Campo rotulo="Preço de compra por unidade (R$) (opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
+        )}
         <CampoSeletor rotulo="Categoria (opcional)" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
           <option value="">Sem categoria</option>
           {gruposDeInsumos(insumos)
@@ -121,8 +142,8 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
             ))}
         </CampoSeletor>
         <Campo rotulo="Fator de correção (opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
-        {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras */}
-        <CaixaDeSelecao rotulo="Não uso" checked={naoUso} onChange={(e) => setNaoUso(e.target.checked)} />
+        {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras (na biblioteca não há compras) */}
+        {!comQuantidade && <CaixaDeSelecao rotulo="Não uso" checked={naoUso} onChange={(e) => setNaoUso(e.target.checked)} />}
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />
       </form>
@@ -131,6 +152,18 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
 }
 
 /** A frase que confirma o aviso: "Você Será Avisada quando Restarem 2 kg." */
+/** A conta da compra, enquanto a dona digita: "R$ 25,00 por 5 kg = R$ 5,00 o kg". */
+export function PorUnidade({ quantidade, preco, unidade }: { quantidade: string; preco: string; unidade: string }) {
+  const q = lerNumero(quantidade);
+  const p = lerPreco(preco);
+  if (!unidade || q === null || !(q > 0) || p === null || p < 0) return null;
+  return (
+    <p role="status" className="numeros -mt-2 text-[13px] text-muted-foreground">
+      {`${reais(p)} por ${numeroBR(q, 3)} ${unidade} = ${reais(p / q)} o ${unidade}`}
+    </p>
+  );
+}
+
 export const fraseDoAviso = (quantidade: number, unidade: string) => `Você será avisada quando restarem ${quantidadeComUnidade(quantidade, unidade)}.`;
 
 /**

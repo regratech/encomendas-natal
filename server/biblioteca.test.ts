@@ -236,7 +236,7 @@ describe('as lojas leem da biblioteca; a loja Regra 3 é uma loja comum', () => 
 
   it('a loja nova nasce com os insumos da biblioteca (saldo zero)', async () => {
     const { bib, buffet } = await montar();
-    const insumo: Insumo = { id: 'so-da-biblioteca', nome: 'Insumo só da biblioteca', unidade: 'KG', ativo: true, saldo: 9 } as Insumo;
+    const insumo: Insumo = { id: 'so-da-biblioteca', nome: 'Insumo só da biblioteca', categoria: '', unidade: 'kg', precoPorEmbalagem: 10, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', ativo: true, saldo: 9 };
     bib.setItem('encomendas:insumos', JSON.stringify([insumo]));
     const b = await buffet('b');
     const insumos = lista<Insumo>(b.dados, 'encomendas:insumos');

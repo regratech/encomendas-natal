@@ -133,6 +133,8 @@ export interface Embalagem {
   tamanho?: string; // texto livre, ex.: '25 cm', '20 x 20 x 8 cm'
   imagem?: string; // dataURL; no armazenamento local fica em chave própria
   fornecedorId?: string; // id em `fornecedores`; embalagens antigas não têm
+  /** O link do fornecedor (12/11/2026, decisão 6.8 da dona): opcional, só http:// ou https:// (`@/dominio/biblioteca`). */
+  linkDoFornecedor?: string;
 }
 /** De quem a dona compra (hoje, só as embalagens): guardado uma vez e referenciado pelo id. */
 export interface Fornecedor {

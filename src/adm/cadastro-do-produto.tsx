@@ -1,5 +1,5 @@
 import { CheckCircle2, Film, ImagePlus, Trash2 } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useContext, useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
 import { QuadroEnviarFoto } from '@/componentes/logo';
 import { Alerta } from '@/componentes/pagina';
@@ -44,7 +44,7 @@ import {
   type Produto,
 } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
-import { enderecoDaMidia } from '@/lib/midia';
+import { ContextoDasMidias, enderecoDaMidia } from '@/lib/midia';
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { SeletorDeEmbalagem } from './campo-de-preco';
@@ -510,6 +510,8 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
     }
   }
 
+  // as fotos guardadas da biblioteca dos modelos saem da rota dela (12/11/2026)
+  const enderecoDasMidias = useContext(ContextoDasMidias);
   return (
     <div className="grid gap-2">
       <p className="text-sm font-medium">Fotos</p>
@@ -529,7 +531,7 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
                 className={cn('relative aspect-square overflow-hidden rounded-md border bg-muted', fora ? 'border-dashed border-fraca' : 'border-border')}
               >
                 <img
-                  src={enderecoDaMidia(f)}
+                  src={enderecoDaMidia(f, enderecoDasMidias)}
                   alt={`Foto ${i + 1}${nome.trim() ? ` de ${nome.trim()}` : ''}`}
                   width={160}
                   height={160}

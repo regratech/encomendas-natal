@@ -9,9 +9,10 @@ import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarEstoque, useMovimentacoes } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
-import { numeroBR } from '@/dominio/dinheiro';
+import { lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
   custoLiquido,
+  dadosComACompra,
   dadosComPrecoDeCompra,
   dadosComUnidade,
   grupoPrincipal,
@@ -31,8 +32,9 @@ import {
   type Unidade,
 } from '@/dominio/insumos';
 import { emFrase } from '@/lib/titulo';
+import { useNaBiblioteca } from './na-biblioteca';
 import { cn } from '@/lib/utils';
-import { BotoesDeLancamento, ListaDeMovimentacoes, mensagemDoErro, PainelDeMovimentacao, quantidadeComUnidade, SeloDoEstoque, SeloNaoUso, type LancamentoManual } from './estoque-comum';
+import { BotoesDeLancamento, ListaDeMovimentacoes, mensagemDoErro, PainelDeMovimentacao, quantidadeComUnidade, SeloDoEstoque, SeloNaoUso, textoDoNumero, type LancamentoManual } from './estoque-comum';
 import { AvisoDoEstoque, dataBR, lerPreco, reais, ROTULO_DO_PRECO, rotuloDaCategoria, textoDoPreco } from './formulario-insumo';
 
 /** Uma casa da ficha: o rótulo pequeno em cima e o valor; as contas do sistema vêm sombreadas. */
@@ -64,7 +66,7 @@ export function SeloDoPreco({ situacao }: { situacao: SituacaoDoPreco }) {
  */
 const LANCAMENTOS_DO_INSUMO = ['compra', 'perda'] as const satisfies readonly LancamentoManual[];
 
-type Campo = 'nome'| 'categoria' | 'unidade' | 'preco' | 'confirmar' | 'naoUso';
+type Campo = 'nome'| 'categoria' | 'unidade' | 'preco' | 'confirmar' | 'naoUso' | 'compra';
 type Gravacao = { campo: Campo; estado: 'salvando' | 'salvo' } | { campo: Campo; estado: 'erro'; mensagem: string } | null;
 type Exclusao = { etapa: 'conferindo' } | { etapa: 'pode' } | { etapa: 'preso'; usos: string[] } | { etapa: 'erro'; mensagem: string } | null;
 
@@ -100,9 +102,17 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
   const [aviso, setAviso] = useState('');
   const [lancamento, setLancamento] = useState<{ tipo: LancamentoManual; vez: number } | null>(null);
   const [exclusao, setExclusao] = useState<Exclusao>(null);
+  // na biblioteca dos modelos (12/11/2026): a compra inteira (quantidade e preço), sem estoque nem "Não uso"
+  const biblioteca = !!useNaBiblioteca();
+  const quantidadeGuardada = textoDoNumero(i.quantidadeNaEmbalagem);
+  const precoDaCompraGuardado = situacao === 'sem' ? '' : textoDoPreco(i.precoPorEmbalagem);
+  const [quantidade, setQuantidade] = useState(quantidadeGuardada);
+  const [precoDaCompra, setPrecoDaCompra] = useState(precoDaCompraGuardado);
   // mudou por fora (a troca da unidade, outra tela): os campos acompanham
   useEffect(() => setPreco(precoGuardado), [precoGuardado]);
   useEffect(() => setNome(i.nome), [i.nome]);
+  useEffect(() => setQuantidade(quantidadeGuardada), [quantidadeGuardada]);
+  useEffect(() => setPrecoDaCompra(precoDaCompraGuardado), [precoDaCompraGuardado]);
 
   const salvar = useMutation({
     mutationFn: ({ dados }: { dados: DadosDoInsumo; campo: Campo }) => repos.insumos.salvar(dados),
@@ -152,6 +162,19 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
     if (numero === null || numero < 0) return setGravacao({ campo: 'preco', estado: 'erro', mensagem: 'Informe um preço válido, como 6,98.' });
     gravar('preco', dadosComPrecoDeCompra(i, numero));
   }
+  /** A compra (só na biblioteca): a quantidade e o preço dela; o vazio volta ao guardado. */
+  function gravarCompra() {
+    if (quantidade.trim() === quantidadeGuardada && precoDaCompra.trim() === precoDaCompraGuardado) return;
+    const q = quantidade.trim() === '' ? i.quantidadeNaEmbalagem : lerNumero(quantidade);
+    const p = precoDaCompra.trim() === '' ? (situacao === 'sem' ? null : i.precoPorEmbalagem) : lerPreco(precoDaCompra);
+    if (q === null || !(q > 0)) return setGravacao({ campo: 'compra', estado: 'erro', mensagem: 'Informe a quantidade da compra, maior que zero.' });
+    if (p === null) {
+      if (precoDaCompra.trim() === '') return setQuantidade(quantidadeGuardada);
+      return setGravacao({ campo: 'compra', estado: 'erro', mensagem: 'Informe um preço válido, como 25,00.' });
+    }
+    if (p < 0) return setGravacao({ campo: 'compra', estado: 'erro', mensagem: 'Informe um preço válido, como 25,00.' });
+    gravar('compra', dadosComACompra(i, q, p));
+  }
   /** Enter grava (sai do campo); Esc desfaz o que foi digitado. */
   const teclas = (desfazer: () => void) => (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') e.currentTarget.blur();
@@ -175,7 +198,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
   // com movimentações no estoque, a unidade só troca dentro da mesma medida (g e kg, ml e L)
   const unidades = UNIDADES.filter((u) => i.ultimaMovimentacaoEm === undefined || mesmaGrandeza(u, i.unidade));
   const categorias = gruposDeInsumos(insumos).filter((g) => g.chave);
-  const historico = useMovimentacoes({ alvo: 'insumo', alvoId: i.id });
+  const historico = useMovimentacoes({ alvo: 'insumo', alvoId: i.id }, !biblioteca);
   const desativado = !insumoAtivo(i);
   const estado = (campo: Campo) => (gravacao?.campo === campo ? gravacao : null);
   const erroDe = (campo: Campo) => {
@@ -205,7 +228,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
           <DialogDescription className="sr-only">Ficha e estoque do insumo.</DialogDescription>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <SeloDoPreco situacao={situacao} />
-            {i.naoUso ? <SeloNaoUso /> : <SeloDoEstoque situacao={situacaoDoEstoque(i)} />}
+            {biblioteca ? null : i.naoUso ? <SeloNaoUso /> : <SeloDoEstoque situacao={situacaoDoEstoque(i)} />}
             {desativado && <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
           </div>
         </header>
@@ -273,6 +296,49 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {estado('unidade')?.estado === 'salvo' && <Salvo />}
                 {erroDe('unidade') && <ErroDoCampo>{erroDe('unidade')}</ErroDoCampo>}
               </Casa>
+              {biblioteca && (
+                <>
+                  <Casa rotulo="Quantidade da compra" titulo={`Quantidade da compra (${i.unidade})`}>
+                    <Input
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-label={`Quantidade da compra: ${i.nome}`}
+                      aria-invalid={erroDe('compra') ? true : undefined}
+                      className="numeros h-8 px-2 text-right text-[13px]"
+                      value={quantidade}
+                      onChange={(e) => {
+                        setQuantidade(e.target.value);
+                        if (gravacao?.campo === 'compra') setGravacao(null);
+                      }}
+                      onBlur={gravarCompra}
+                      onKeyDown={teclas(() => setQuantidade(quantidadeGuardada))}
+                    />
+                  </Casa>
+                  <Casa rotulo="Preço da compra" titulo="Preço da compra (R$)">
+                    <Input
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-label={`Preço da compra: ${i.nome}`}
+                      aria-invalid={erroDe('compra') ? true : undefined}
+                      placeholder="Sem preço"
+                      className="numeros h-8 px-2 text-right text-[13px]"
+                      value={precoDaCompra}
+                      onChange={(e) => {
+                        setPrecoDaCompra(e.target.value);
+                        if (gravacao?.campo === 'compra') setGravacao(null);
+                      }}
+                      onBlur={gravarCompra}
+                      onKeyDown={teclas(() => setPrecoDaCompra(precoDaCompraGuardado))}
+                    />
+                    {estado('compra')?.estado === 'salvo' && <Salvo />}
+                    {erroDe('compra') && <ErroDoCampo>{erroDe('compra')}</ErroDoCampo>}
+                  </Casa>
+                  <Casa rotulo="Preço por unidade" titulo={`Preço de 1 ${i.unidade} (R$)`} calculada>
+                    {situacao === 'sem' ? <span className="text-fraca">Sem preço</span> : `${reais(porUnidade)} / ${i.unidade}`}
+                  </Casa>
+                </>
+              )}
+              {!biblioteca && (
               <Casa rotulo="Preço de compra" titulo="Preço de compra por unidade (R$)">
                 <div className="relative">
                   {/* o Preço de Referência é só um ponto discreto dentro do campo (o nome inteiro fica para o leitor de tela e no mouse) */}
@@ -301,6 +367,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {estado('preco')?.estado === 'salvo' && <Salvo />}
                 {erroDe('preco') && <ErroDoCampo>{erroDe('preco')}</ErroDoCampo>}
               </Casa>
+              )}
               <Casa rotulo="Fator de correção" calculada>
                 {numeroBR(fc, 2, 2)}
               </Casa>
@@ -311,7 +378,9 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {situacao === 'sem' ? <span className="text-fraca">Sem preço</span> : <span className="font-semibold">{reais(custoLiquido(porUnidade, fc))}</span>}
               </Casa>
             </dl>
-            {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras; grava ao marcar */}
+            {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras; grava ao marcar (na
+                biblioteca não há compras nem estoque) */}
+            {!biblioteca && (
             <div className="flex items-center gap-2">
               <CaixaDeSelecao
                 rotulo="Não uso"
@@ -324,6 +393,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               />
               {estado('naoUso')?.estado === 'salvo' && <Salvo />}
             </div>
+            )}
             {erroDe('naoUso') && <ErroDoCampo>{erroDe('naoUso')}</ErroDoCampo>}
             {(i.subcategoria || i.tipoDeEmbalagem) && (
               <p className="break-words text-[13px] text-muted-foreground">
@@ -347,6 +417,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
             {situacao === 'ajustado' && i.precoDefinido !== true && <p className="text-[13px] text-muted-foreground">Preço das receitas da planilha.</p>}
           </section>
 
+          {!biblioteca && (
           <section aria-label="Estoque" className="grid gap-4 border-t border-border/60 pt-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -398,6 +469,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 ))}
             </section>
           </section>
+          )}
 
           {exclusao && exclusao.etapa !== 'conferindo' && (
             <section aria-label="Excluir insumo" className="grid gap-3 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3.5">

@@ -36,6 +36,10 @@ import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { semAcento, VerEmNossosModelos } from './produtos-festasalva';
 import { BarraDaSelecao, BOTAO_DA_BARRA, PilulasDeCategoria } from './selecao-em-lote';
+import { useNaBiblioteca } from './na-biblioteca';
+import { AvisarAsLojas } from './nossos-modelos';
+import { AVISO_DE_EXCLUIR_DA_BIBLIOTECA, PUBLICADO, RASCUNHO, SEM_RECEITA_NAO_APARECE } from '@/dominio/biblioteca';
+import { criarCaixaDeEntrada } from '@/dados/caixa-de-entrada';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
 function useMudarDisponibilidade() {
@@ -76,7 +80,9 @@ const ABAS_DOS_PRODUTOS: { id: AbaDosProdutos; titulo: string; icone: typeof Pac
 ];
 
 /** O produto está na aba? "Produtos Festa salva" (antes "Do Regra 3") são os copiados de lá (`origemNoRegra3`); no próprio Regra 3, todos são dele. */
-function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean): boolean {
+function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean, biblioteca = false): boolean {
+  // na biblioteca dos modelos (12/11/2026): uma lista só, com todos
+  if (biblioteca) return true;
   if (aba === 'na-vitrine') return apareceNaLoja(p);
   const doRegra3 = !ehRegra3 && !!p.origemNoRegra3;
   return aba === 'do-regra3' ? doRegra3 : !doRegra3;
@@ -111,6 +117,21 @@ export function Produtos() {
   const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
   const ehRegra3 = useEhORegra3();
   const { perfil } = useSessaoAdm();
+  // na biblioteca dos modelos (12/11/2026): sem abas, vitrine nem estrelas; "Publicado para as lojas" ou "Rascunho",
+  // "Avisar as lojas" e "Excluir"
+  const biblioteca = useNaBiblioteca();
+  const consultas = useQueryClient();
+  const [excluindo, setExcluindo] = useState(false);
+  const excluir = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) await biblioteca!.excluir('produto', id);
+    },
+    onSuccess: async () => {
+      setExcluindo(false);
+      setMarcados(new Set());
+      await consultas.invalidateQueries({ queryKey: ['produtos'] });
+    },
+  });
   const abas = ehRegra3 ? ABAS_DOS_PRODUTOS.filter((a) => a.id !== 'do-regra3') : ABAS_DOS_PRODUTOS;
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
@@ -118,7 +139,7 @@ export function Produtos() {
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const termo = semAcento(busca.trim());
-  const daAba = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3)) : [];
+  const daAba = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3, !!biblioteca)) : [];
   // as pílulas: as categorias que a aba tem, na ordem da lista do buffet
   const guardadas = daAba.map((p) => p.categoria);
   const categoriasDaAba = categoriasDaTela(categorias.data ?? [], guardadas).filter((c) => guardadas.includes(c));
@@ -129,7 +150,7 @@ export function Produtos() {
   const emLote = useMudarDisponibilidadeEmLote();
   // os destaques de "Todas" (12/11/2026): a estrela só em "Na vitrine" e só quando a loja mostra com "Ver todas"
   const configuracao = useConfiguracao();
-  const comEstrelas = aba === 'na-vitrine' && !!configuracao.data && comoMostrarTodasDe(configuracao.data.comoMostrarTodas) === 'com-ver-todas';
+  const comEstrelas = !biblioteca && aba === 'na-vitrine' && !!configuracao.data && comoMostrarTodasDe(configuracao.data.comoMostrarTodas) === 'com-ver-todas';
   const destaques = destaquesDe(configuracao.data?.destaquesNaCategoria);
   const salvarDestaques = useSalvarConfiguracao(() => undefined);
   function alternar(id: string) {
@@ -171,13 +192,13 @@ export function Produtos() {
           pronto && (
             <div className="flex flex-wrap gap-2">
               <BotaoImportarPlanilha tipos={['produtos']} />
-              {aba === 'na-vitrine' && (
+              {(aba === 'na-vitrine' || biblioteca) && (
                 <Button variant="outline" onClick={() => setCategoriasAbertas(true)}>
                   Categorias
                 </Button>
               )}
               {/* "Novo produto" só em "Meus produtos" (pedido da dona de 11/11/2026) */}
-              {aba === 'meus-produtos' && (
+              {(aba === 'meus-produtos' || biblioteca) && (
                 <Button onClick={() => setNovo(true)}>
                   <Plus aria-hidden /> Novo produto
                 </Button>
@@ -189,6 +210,7 @@ export function Produtos() {
       {pronto ? null : erro ? <Alerta>Não foi possível carregar os produtos.</Alerta> : <Carregando />}
       {pronto && (
         <>
+          {!biblioteca && (
           <div className="mb-6">
             <AbasDasSecoes
               rotulo="Produtos"
@@ -202,9 +224,10 @@ export function Produtos() {
               partes={abas}
             />
           </div>
-          <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
+          )}
+          <div role={biblioteca ? undefined : 'tabpanel'} id={biblioteca ? undefined : `painel-${aba}`} aria-labelledby={biblioteca ? undefined : `aba-${aba}`}>
             {/* proposta 12: copiar outros produtos do Festa salva é em Nossos modelos */}
-            {aba === 'do-regra3' && podeAcessar(perfil, 'nossos-modelos') && <VerEmNossosModelos aba="produtos" />}
+            {!biblioteca && aba === 'do-regra3' && podeAcessar(perfil, 'nossos-modelos') && <VerEmNossosModelos aba="produtos" />}
             <div className="mb-4">{campoDeBusca}</div>
             {pilulas}
             {lista.length > 0 && (
@@ -217,14 +240,33 @@ export function Produtos() {
                 aoLimpar={() => setMarcados(new Set())}
               >
                 <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={emLote.isPending} onClick={() => mudarEmLote('a-venda')}>
-                  Pôr na vitrine
+                  {biblioteca ? 'Publicar' : 'Pôr na vitrine'}
                 </Button>
                 <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={emLote.isPending} onClick={() => mudarEmLote('oculto')}>
-                  Tirar da vitrine
+                  {biblioteca ? 'Voltar a rascunho' : 'Tirar da vitrine'}
                 </Button>
+                {biblioteca && (
+                  <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={excluir.isPending || selecionados.length === 0} onClick={() => (excluir.reset(), setExcluindo(true))}>
+                    Excluir
+                  </Button>
+                )}
               </BarraDaSelecao>
             )}
             {emLote.isError && <Alerta>{emLote.error instanceof Error ? emLote.error.message : String(emLote.error)}</Alerta>}
+            {biblioteca && excluindo && selecionados.length > 0 && (
+              <div role="alertdialog" aria-label="Excluir produtos" className="cartao mb-4 grid gap-3 p-4">
+                <p className="text-sm">{`${selecionados.length === 1 ? '1 produto' : `${selecionados.length} produtos`}: ${AVISO_DE_EXCLUIR_DA_BIBLIOTECA}`}</p>
+                {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button variant="outline" size="sm" disabled={excluir.isPending} onClick={() => setExcluindo(false)}>
+                    Cancelar
+                  </Button>
+                  <Button variant="destructive" size="sm" disabled={excluir.isPending} onClick={() => excluir.mutate(selecionados)}>
+                    Excluir
+                  </Button>
+                </div>
+              </div>
+            )}
             {comEstrelas && salvarDestaques.isError && (
               <Alerta>{salvarDestaques.error instanceof Error ? salvarDestaques.error.message : 'Não foi possível salvar.'}</Alerta>
             )}
@@ -237,6 +279,7 @@ export function Produtos() {
                 aoAbrir={setAberto}
                 marcados={marcados}
                 aoMarcar={marcar}
+                biblioteca={!!biblioteca}
                 estrelas={
                   comEstrelas
                     ? {
@@ -268,6 +311,7 @@ function ListaDaCategoria({
   marcados,
   aoMarcar,
   estrelas,
+  biblioteca = false,
 }: {
   categoria: string;
   produtos: Produto[];
@@ -275,10 +319,13 @@ function ListaDaCategoria({
   aoAbrir(id: string): void;
   marcados: ReadonlySet<string>;
   aoMarcar(id: string, sim: boolean): void;
+  /** Na biblioteca dos modelos: "Publicado para as lojas" ou "Rascunho" e "Avisar as lojas", no lugar da vitrine. */
+  biblioteca?: boolean;
   /** A estrela "Destaque na categoria" (12/11/2026): os marcados, quantos a categoria já tem e o que fazer ao clicar. */
   estrelas?: { marcados: readonly string[]; naCategoria: number; ocupado: boolean; aoAlternar(id: string): void };
 }) {
   const mudar = useMudarDisponibilidade();
+  const [caixa] = useState(() => (biblioteca ? criarCaixaDeEntrada() : null));
   const cheia = !!estrelas && estrelas.naCategoria >= MAXIMO_DE_DESTAQUES_POR_CATEGORIA;
   return (
     <section aria-label={categoria} className="mb-8">
@@ -321,6 +368,26 @@ function ListaDaCategoria({
                   <ChevronRight className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
                 </button>
               </div>
+              {biblioteca ? (
+                <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 sm:w-auto sm:flex-nowrap sm:border-l sm:border-t-0">
+                  {!p.receitaId && <span className="text-[12px] text-muted-foreground">{SEM_RECEITA_NAO_APARECE}</span>}
+                  <Seletor
+                    compacto
+                    classeDoContorno="flex-1 sm:w-[13.5rem] sm:flex-none"
+                    aria-label={`${p.nome}: publicado para as lojas`}
+                    value={disponibilidadeDe(p) === 'oculto' ? 'oculto' : 'a-venda'}
+                    onChange={(e) => mudar.mutate({ id: p.id, disponibilidade: e.target.value as Disponibilidade })}
+                    className={cn('font-semibold', disponibilidadeDe(p) !== 'oculto' ? 'text-primary-forte' : 'text-muted-foreground')}
+                  >
+                    {/* publicar pede o preço de venda, como pôr na vitrine (as lojas recebem o preço) */}
+                    <option value="a-venda" disabled={!temPrecoDeVenda(p)}>
+                      {PUBLICADO}
+                    </option>
+                    <option value="oculto">{RASCUNHO}</option>
+                  </Seletor>
+                  {caixa && <AvisarAsLojas caixa={caixa} item="produto" id={p.id} nome={p.nome} />}
+                </div>
+              ) : (
               <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 sm:w-auto sm:flex-nowrap sm:border-l sm:border-t-0">
                 {estrelas &&
                   (() => {
@@ -370,6 +437,7 @@ function ListaDaCategoria({
                   </Button>
                 )}
               </div>
+              )}
             </li>
           );
         })}

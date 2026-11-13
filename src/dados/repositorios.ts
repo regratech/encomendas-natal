@@ -36,6 +36,7 @@ import {
 } from '@/dominio/compras';
 import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPessoais, type Endereco } from '@/dominio/contas';
 import { ErroDeAcesso } from '@/dominio/erros';
+import { linkDoFornecedorConferido, MENSAGEM_LINK_DO_FORNECEDOR } from '@/dominio/biblioteca';
 import { criarRepositoriosDeAvaliacoes, type RepositoriosDeAvaliacoes } from './repositorios-avaliacoes';
 import {
   aplicarMovimentacao,
@@ -688,6 +689,13 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       if (imagem === null) return e;
       return { ...e, imagem: opcoes.arquivosPorEndereco ? enderecoDaImagemDaEmbalagem(e.id) : (JSON.parse(imagem) as string) };
     });
+  /** O link do fornecedor (12/11/2026): só http(s); vazio sai da embalagem; outro tipo de endereço recusa tudo. */
+  function comLinkConferido(e: Embalagem): Embalagem {
+    const { linkDoFornecedor: _antes, ...resto } = e;
+    const link = linkDoFornecedorConferido(e.linkDoFornecedor);
+    if (link === undefined) throw new ErroDeAcesso(MENSAGEM_LINK_DO_FORNECEDOR);
+    return link ? { ...resto, linkDoFornecedor: link } : resto;
+  }
   /** Guarda (ou apaga) a imagem à parte, antes da lista, e devolve a embalagem sem ela. */
   function embalagemSemImagem(e: Embalagem): Embalagem {
     const { imagem, ...resto } = e;
@@ -1059,7 +1067,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     embalagens: {
       listar: async () => embalagens(),
-      salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagensSemImagem(), embalagemSemImagem(e))),
+      salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagensSemImagem(), embalagemSemImagem(comLinkConferido(e)))),
     },
     fornecedores: {
       listar: async () => fornecedores(),

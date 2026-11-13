@@ -790,7 +790,7 @@ function NoRegra3({
                 onChange={(e) => aoOferecer(i.id, e.target.checked)}
               />
             )}
-            {outrosBuffets && <AvisarOsBuffets caixa={caixa} item={ehReceitas ? 'receita' : 'produto'} id={i.id} nome={i.original} />}
+            {outrosBuffets && <AvisarAsLojas caixa={caixa} item={ehReceitas ? 'receita' : 'produto'} id={i.id} nome={i.original} />}
           </li>
         )}
       />
@@ -840,7 +840,7 @@ function ComoAsLojasVeem({ aba, dados, aoAbrir }: { aba: Aba; dados: Modelos; ao
  * que têm a cópia do item já marcados e o título e o texto do aviso "modelo atualizado" já escritos. Depois mostra a
  * quantos foi, numa linha embaixo.
  */
-function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
+export function AvisarAsLojas({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState<number | null>(null);
   const titulo = item === 'produto' ? `Produto atualizado no Festa salva: ${emFrase(nome)}` : `Receita atualizada no Festa salva: ${emFrase(nome)}`;

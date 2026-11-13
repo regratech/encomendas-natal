@@ -31,6 +31,7 @@ import { INVENTARIO_NA_TELA } from './inventario-na-tela';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
+import { useNaBiblioteca } from './na-biblioteca';
 import { emFrase, rotuloDoValor } from '@/lib/titulo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
@@ -69,6 +70,8 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
   const [aberto, setAberto] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
   const [inventario, setInventario] = useState(false);
+  // na biblioteca dos modelos (12/11/2026): sem estoque, inventário nem "Não uso"; a lista mostra a compra inteira
+  const biblioteca = !!useNaBiblioteca();
 
   const todos = useMemo(() => lista.data ?? [], [lista.data]);
   const quantosInativos = useMemo(() => todos.filter((i) => !insumoAtivo(i)).length, [todos]);
@@ -133,10 +136,10 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
         acao={
           <div className="flex flex-wrap gap-2">
             {/* a planilha de insumos e a contagem do estoque (o saldo dos insumos vive nesta página) */}
-            <BotaoImportarPlanilha tipos={['insumos', 'estoque']} />
+            <BotaoImportarPlanilha tipos={biblioteca ? ['insumos'] : ['insumos', 'estoque']} />
             {/* a contagem do estoque na tela (pedido da dona de 03/11/2026); a página só abre para o administrador. Botão
                 escondido em 04/11/2026 a pedido da dona (ela tem ajustes para depois): nada do inventário foi apagado. */}
-            {INVENTARIO_NA_TELA && (
+            {INVENTARIO_NA_TELA && !biblioteca && (
               <Button variant="outline" onClick={() => setInventario(true)}>
                 <ClipboardList aria-hidden />
                 Inventário
@@ -239,6 +242,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
                 ))}
               </Seletor>
             </div>
+            {!biblioteca && (
             <div className="md:w-[9.5rem] md:shrink-0">
               <Seletor compacto aria-label="Situação do estoque" value={situacao} onChange={(e) => filtrar(() => setSituacao(e.target.value as SituacaoDoEstoque | ''))}>
                 <option value="">Todo o estoque</option>
@@ -249,6 +253,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
                 ))}
               </Seletor>
             </div>
+            )}
           </div>
           {categoriaInvalida && <p className="mb-2 text-[12.5px] text-muted-foreground">Escolha uma categoria da lista.</p>}
 
@@ -275,7 +280,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
               <div className="cartao overflow-hidden">
                 <div aria-hidden className="sobretitulo flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 sm:px-5">
                   <span>Descrição</span>
-                  <span>Preço de compra</span>
+                  <span>{biblioteca ? 'Compra' : 'Preço de compra'}</span>
                 </div>
                 <ul aria-label="Insumos">
                   {daPagina.map((i) => (
@@ -283,6 +288,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
                       key={i.id}
                       insumo={i}
                       aberto={aberto === i.id}
+                      comACompra={biblioteca}
                       aoAbrir={() => {
                         setAviso('');
                         setAberto(i.id);
@@ -320,6 +326,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
       {novo && (
         <JanelaDoNovoInsumo
           insumos={todos}
+          comQuantidade={biblioteca}
           aoFechar={() => setNovo(false)}
           aoSalvar={() => {
             setNovo(false);
@@ -412,7 +419,7 @@ function BotaoDoGrupo({ nome, quantidade, ativo, aoEscolher }: { nome: string; q
  * Uma linha da lista: só a Descrição e o Preço De Compra (por unidade do insumo), sem ponto colorido, e o selo
  * "Inativo" do desativado. A linha inteira é o botão que abre a janela do item.
  */
-function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: boolean; aoAbrir(): void }) {
+function ItemDaLista({ insumo: i, aberto, aoAbrir, comACompra = false }: { insumo: Insumo; aberto: boolean; aoAbrir(): void; comACompra?: boolean }) {
   const situacao = situacaoDoPreco(i);
   const inativo = !insumoAtivo(i);
   return (
@@ -431,11 +438,17 @@ function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: b
           {emFrase(i.nome)}
         </span>
         {inativo && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">Inativo</span>}
-        {i.naoUso && <SeloNaoUso />}
+        {i.naoUso && !comACompra && <SeloNaoUso />}
         {/* sem ponto colorido antes do preço (pedido da dona de 16/10/2026): o Preço de Referência fica dito na janela */}
         <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
           {situacao === 'sem' ? (
             <span className="text-fraca">Sem preço</span>
+          ) : comACompra ? (
+            // na biblioteca (12/11/2026): a compra inteira, "R$ 25,00 / 5 KG"
+            <span>
+              <span className="font-semibold">{reais(i.precoPorEmbalagem)}</span>
+              <span className="text-[12px] text-fraca">{` / ${numeroBR(i.quantidadeNaEmbalagem, 3)} ${i.unidade}`}</span>
+            </span>
           ) : (
             <span>
               <span className="font-semibold">{reais(precoPorUnidade(i))}</span>

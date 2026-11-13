@@ -23,6 +23,14 @@ export function ProvedorDeDados({ repositorios, acesso, children }: { repositori
   return <DadosDoServidor>{children}</DadosDoServidor>;
 }
 
+/**
+ * Só os repositórios trocados, dentro de uma parte da tela (12/11/2026: a Administração geral › Modelos festa salva usa
+ * os da biblioteca dos modelos); o acesso e as sessões continuam os de fora.
+ */
+export function ProvedorDeRepositorios({ repositorios, children }: { repositorios: Repositorios; children: ReactNode }) {
+  return <ContextoDeDados.Provider value={repositorios}>{children}</ContextoDeDados.Provider>;
+}
+
 function DadosLocais({ repositorios, acesso, children }: { repositorios: Repositorios; acesso?: Acesso; children: ReactNode }) {
   const [local] = useState(() => acesso ?? acessoLocal(repositorios));
   return (

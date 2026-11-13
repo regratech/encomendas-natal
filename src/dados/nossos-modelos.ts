@@ -52,12 +52,17 @@ export type DadosDoEventoNaTela = Pick<EventoDosModelosNaTela, 'nome' | 'inicio'
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 
-export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
+/**
+ * `gestao` (12/11/2026): a lista da Administração geral › Modelos festa salva, lida na biblioteca dos modelos (só a
+ * administradora da plataforma); sem ele, a lista da loja (a loja Regra 3 também). As marcas (Oferecer, Eventos, Avisar)
+ * vão pelas rotas de sempre, que gravam na biblioteca.
+ */
+export function criarNossosModelos(buscar: Buscar = buscarPadrao, { gestao = false }: { gestao?: boolean } = {}) {
   const base = () => enderecoDaApi('/nossos-modelos');
   const produtos = criarProdutosFestasalva(buscar);
   return {
     async listar(): Promise<NossosModelos> {
-      const r = await pedir(buscar, base());
+      const r = await pedir(buscar, gestao ? enderecoDaApi('/plataforma/biblioteca/modelos') : base());
       return {
         regra3: r.regra3 === true,
         produtos: (r.produtos as ProdutoDosModelos[]) ?? [],

@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Box } from 'lucide-react';
+import { Box, ExternalLink, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Cabecalho, Carregando } from '@/componentes/pagina';
+import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { AVISO_DE_EXCLUIR_DA_BIBLIOTECA } from '@/dominio/biblioteca';
 import { useEmbalagens, useFornecedores, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
@@ -10,6 +12,8 @@ import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
+import { useNaBiblioteca } from './na-biblioteca';
+import { semAcento } from './produtos-festasalva';
 
 /** Mensagem em português para quando o salvamento da embalagem falha. */
 export function mensagemDoErro(erro: unknown): string {
@@ -57,15 +61,53 @@ export function Embalagens() {
   // Ao abrir ou fechar a janela, o aviso de erro do salvamento anterior não fica para trás.
   const { reset } = salvar;
   useEffect(() => reset(), [aberto, reset]);
+  // na biblioteca dos modelos (12/11/2026): a busca, o link do fornecedor e "Excluir" (a embalagem em uso recusa)
+  const biblioteca = useNaBiblioteca();
+  const consultas = useQueryClient();
+  const [busca, setBusca] = useState('');
+  const [excluindo, setExcluindo] = useState<Embalagem | null>(null);
+  const excluir = useMutation({
+    mutationFn: (e: Embalagem) => biblioteca!.excluir('embalagem', e.id),
+    onSuccess: async () => {
+      setExcluindo(null);
+      await consultas.invalidateQueries({ queryKey: ['embalagens'] });
+    },
+  });
+  const termo = semAcento(busca.trim());
+  const visiveis = (lista.data ?? []).filter((e) => !termo || semAcento(e.nome).includes(termo) || semAcento(e.descricao ?? '').includes(termo));
 
   return (
     <>
       <Cabecalho titulo="Embalagens" acao={<Button onClick={() => setAberto('nova')}>+ Cadastrar nova embalagem</Button>} />
+      {biblioteca && (
+        <div className="relative mb-4">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+          <Input type="search" aria-label="Buscar embalagem" placeholder="Nome da embalagem" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+      )}
+      {excluindo && (
+        <div role="alertdialog" aria-label="Excluir embalagem" className="cartao mb-4 grid gap-3 p-4">
+          <p className="text-sm">
+            <b className="font-semibold">{emFrase(excluindo.nome)}</b>: {AVISO_DE_EXCLUIR_DA_BIBLIOTECA}
+          </p>
+          {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={excluir.isPending} onClick={() => setExcluindo(null)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" size="sm" disabled={excluir.isPending} onClick={() => excluir.mutate(excluindo)}>
+              Excluir
+            </Button>
+          </div>
+        </div>
+      )}
       {lista.isLoading ? (
         <Carregando />
+      ) : biblioteca && visiveis.length === 0 ? (
+        <p className="py-10 text-center text-muted-foreground">Nenhuma embalagem encontrada.</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
-          {lista.data?.map((e) => (
+          {visiveis.map((e) => (
             <li key={e.id} className="cartao flex items-start gap-4 p-5">
               {e.imagem ? (
                 <img src={e.imagem} alt={e.nome} className="h-16 w-16 shrink-0 rounded-md border border-border/80 object-cover" />
@@ -80,10 +122,25 @@ export function Embalagens() {
                 {e.tamanho && <p className="text-muted-foreground">{e.tamanho}</p>}
                 <p className="numeros mt-1 font-semibold">{formatarReais(e.custo)}</p>
                 {e.descricao && <p className="mt-1 text-muted-foreground">{e.descricao}</p>}
+                {/* o link do fornecedor (12/11/2026): só http(s), numa aba nova, sem passar quem abriu */}
+                {e.linkDoFornecedor && (
+                  <a href={e.linkDoFornecedor} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 font-medium text-primary-forte underline-offset-4 hover:underline">
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                    Abrir o site do fornecedor
+                  </a>
+                )}
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setAberto(e)} aria-label={`Editar ${e.nome}`}>
-                Editar
-              </Button>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <Button variant="ghost" size="sm" onClick={() => setAberto(e)} aria-label={`Editar ${e.nome}`}>
+                  Editar
+                </Button>
+                {biblioteca && (
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => (excluir.reset(), setExcluindo(e))} aria-label={`Excluir ${e.nome}`}>
+                    <Trash2 aria-hidden />
+                    Excluir
+                  </Button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -95,6 +152,7 @@ export function Embalagens() {
             produtos={produtos.data}
             aoCancelar={() => setAberto(null)}
             erroAoSalvar={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
+            comLink={!!biblioteca}
             aoSalvar={(embalagem, usarEm, fornecedor) => salvar.mutate({ embalagem, usarEm, fornecedor }, { onSuccess: () => setAberto(null) })}
           />
         )}

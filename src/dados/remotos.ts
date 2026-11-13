@@ -120,7 +120,8 @@ export const subirArquivos = (valor: unknown, buscar: Buscar = buscarPadrao): Pr
  * disso, nada muda. Na loja aberta pela barra (03/11/2026), esses endereços passam a ser os da API dela.
  */
 function comAbaNasMidias(valor: unknown): unknown {
-  if (typeof valor === 'string') return valor.startsWith('/api/midia/') ? comAbaNoEndereco(naApiDestaLoja(valor)) : valor;
+  // e os da biblioteca dos modelos (12/11/2026: a Administração geral › Modelos festa salva)
+  if (typeof valor === 'string') return valor.startsWith('/api/midia/') || valor.startsWith('/api/plataforma/biblioteca/midia/') ? comAbaNoEndereco(naApiDestaLoja(valor)) : valor;
   if (Array.isArray(valor)) return valor.map(comAbaNasMidias);
   if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, comAbaNasMidias(v)]));
   return valor;
