@@ -112,8 +112,9 @@ export function LayoutAdm() {
         direita={
           logado ? (
             <>
-              <VoltarNoTopo />
               <BotaoSairDoAdm sair={() => void sairDoAdm()} />
+              {/* "Voltar à administração geral" por último, depois de todos os ícones do topo (pedido da dona de 13/11/2026) */}
+              <VoltarNoTopo />
             </>
           ) : undefined
         }

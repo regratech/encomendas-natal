@@ -1,15 +1,16 @@
 /**
  * A Administração geral (pedido da dona de 11/11/2026, proposta `home-regra3-analise.md`): a área da administradora da
- * plataforma, em `/regra3/adm/geral`, com topo e menu próprios (Início, Lojas, Avisos, Novidades, Modelos e, no fim, a
- * loja Regra 3, que até 12/11/2026 se chamava "Loja de Testes — Regra 3" e tinha também um cartão no Início). Ela usa a mesma sessão do ADM do Regra 3; só a administradora da plataforma entra (o
- * servidor diz, `outrosBuffets`); qualquer outro administrador vai para o ADM da loja. As telas de Lojas, Avisos,
- * Novidades e Modelos são as de antes, só mudadas de lugar; o Início junta o que já existe nas rotas da plataforma.
+ * plataforma, em `/regra3/adm/geral`, com topo e menu próprios (Início, Lojas, Avisos, Modelos e, no fim, a loja Regra 3,
+ * que até 12/11/2026 se chamava "Loja de Testes — Regra 3" e tinha também um cartão no Início). Ela usa a mesma sessão do
+ * ADM do Regra 3; só a administradora da plataforma entra (o servidor diz, `outrosBuffets`); qualquer outro administrador
+ * vai para o ADM da loja. As telas de Lojas, Avisos e Modelos são as de antes, só mudadas de lugar (desde 13/11/2026 as
+ * Novidades ficam dentro de Avisos); o Início junta o que já existe nas rotas da plataforma.
  * Os textos são os da seção 6 da proposta, aprovados pela dona em 11/11/2026.
  */
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, FlaskConical, House, LibraryBig, LogOut, Megaphone, Plus, Sparkles, type LucideIcon } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
 import { irParaEntrarGeral, IrParaEntrarGeral } from '@/cliente/entrar-geral';
@@ -23,16 +24,18 @@ import { novidadesRecentes } from '@/dominio/novidades-do-regra3';
 import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { caixaPadrao, CHAVE_DAS_NOVIDADES, CHAVE_DOS_ENVIADOS, NovidadesDoRegra3, NovoAviso, paraQuem, quando } from './caixa-de-entrada';
-import { NOME_DA_LOJA_DE_TESTES, useAlturaDoAviso } from './indicador-da-entrada';
+import { NOME_DA_LOJA_DE_TESTES } from './indicador-da-entrada';
 import { CAMINHO_DA_NOVA_LOJA, CAMINHO_DAS_LOJAS, CHAVE_DOS_BUFFETS, plataformaPadrao } from './outros-buffets';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
+import { AbasDasSecoes } from './secao-de-configuracao';
 
 /** Os textos (aprovados pela dona em 11/11/2026). */
 export const TITULO_DA_ADMINISTRACAO_GERAL = 'Administração geral';
 
 const G = INICIO_DA_ADMINISTRACAO_GERAL;
 const CAMINHO_DOS_AVISOS = `${G}/avisos`;
-const CAMINHO_DAS_NOVIDADES = `${G}/novidades`;
+/** As Novidades (13/11/2026): uma parte da página Avisos; o endereço antigo `/adm/geral/novidades` leva para cá. */
+export const CAMINHO_DAS_NOVIDADES = `${CAMINHO_DOS_AVISOS}?aba=novidades`;
 const CAMINHO_DOS_MODELOS = `${G}/modelos`;
 /** A Loja de Testes — Regra 3: o ADM de sempre do Regra 3 (mesma aba, mesma sessão). */
 const CAMINHO_DA_LOJA_DE_TESTES = '/adm/pedidos';
@@ -41,47 +44,59 @@ const comeca = (raiz: string) => (caminho: string) => caminho === raiz || caminh
 const MENU: { nome: string; para: string; icone: LucideIcon; ativo(caminho: string): boolean }[] = [
   { nome: 'Início', para: G, icone: House, ativo: (c) => c === G },
   { nome: 'Lojas', para: CAMINHO_DAS_LOJAS, icone: Building2, ativo: comeca(CAMINHO_DAS_LOJAS) },
+  // as Novidades (13/11/2026) ficam dentro de Avisos: sem item próprio no menu
   { nome: 'Avisos', para: CAMINHO_DOS_AVISOS, icone: Megaphone, ativo: comeca(CAMINHO_DOS_AVISOS) },
-  { nome: 'Novidades', para: CAMINHO_DAS_NOVIDADES, icone: Sparkles, ativo: comeca(CAMINHO_DAS_NOVIDADES) },
   { nome: 'Modelos', para: CAMINHO_DOS_MODELOS, icone: LibraryBig, ativo: comeca(CAMINHO_DOS_MODELOS) },
 ];
 
 const ITEM =
-  'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-2.5 sm:text-sm lg:gap-2 lg:px-3.5';
+/** O nome do item: do tablet ao computador pequeno, só o ícone (o nome fica para o leitor de tela e na dica). */
+const NOME_DO_ITEM = 'sm:max-lg:sr-only';
 
 /**
- * O menu da Administração geral (pedido da dona de 11/11/2026): no alto, numa barra embaixo do topo (nunca à esquerda,
- * como o da loja), na cor dela; a Loja de Testes no fim. No celular, a barra rola para o lado. A altura dela fica em
- * `--altura-do-aviso`, para as barras que acompanham a rolagem ficarem logo abaixo.
+ * O menu da Administração geral (pedido da dona de 11/11/2026; desde 13/11/2026 na mesma linha do logo, dentro do topo):
+ * nunca à esquerda, como o da loja; na cor dela; a loja Regra 3 no fim, junto das ações. Do tablet ao computador
+ * pequeno, só os ícones; no celular, ele desce para uma segunda linha do topo, com os nomes, e rola para o lado quando não
+ * cabe (a página nunca rola para o lado).
  */
 function MenuDaGeral() {
   const caminho = useLocation().pathname.replace(/\/+$/, '');
-  const ref = useAlturaDoAviso();
   return (
-    <div ref={ref} className="sticky top-16 z-20 border-b border-border/80 bg-geral-suave/95 backdrop-blur print:hidden">
-      <nav aria-label="Administração geral" className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
-        {MENU.map((i) => {
-          const ativo = i.ativo(caminho);
-          const Icone = i.icone;
-          return (
-            <Link key={i.nome} to={i.para} aria-current={ativo ? 'page' : undefined} className={cn(ITEM, ativo ? 'bg-geral text-geral-foreground shadow-botao' : 'text-muted-foreground hover:bg-card hover:text-foreground')}>
-              <Icone className="size-4 shrink-0" aria-hidden />
-              {i.nome}
-            </Link>
-          );
-        })}
-        <Link to={CAMINHO_DA_LOJA_DE_TESTES} className={cn(ITEM, 'ml-auto border border-dashed border-geral/50 pl-3 text-foreground hover:bg-card')}>
-          <FlaskConical className="size-4 shrink-0 text-geral-forte" aria-hidden />
-          {NOME_DA_LOJA_DE_TESTES}
-        </Link>
-      </nav>
-    </div>
+    <nav
+      aria-label="Administração geral"
+      className="relative order-last flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] sm:order-none sm:flex-1 sm:basis-auto sm:gap-0.5 lg:gap-1 print:hidden"
+    >
+      {MENU.map((i) => {
+        const ativo = i.ativo(caminho);
+        const Icone = i.icone;
+        return (
+          <Link
+            key={i.nome}
+            to={i.para}
+            title={i.nome}
+            aria-current={ativo ? 'page' : undefined}
+            className={cn(ITEM, ativo ? 'bg-geral text-geral-foreground shadow-botao' : 'text-muted-foreground hover:bg-geral-suave hover:text-foreground')}
+          >
+            <Icone className="size-4 shrink-0" aria-hidden />
+            <span className={NOME_DO_ITEM}>{i.nome}</span>
+          </Link>
+        );
+      })}
+      <Link to={CAMINHO_DA_LOJA_DE_TESTES} title={NOME_DA_LOJA_DE_TESTES} className={cn(ITEM, 'ml-auto border border-dashed border-geral/50 text-foreground hover:bg-geral-suave')}>
+        <FlaskConical className="size-4 shrink-0 text-geral-forte" aria-hidden />
+        {/* a loja Regra 3: o nome só no computador (no celular, o ícone basta para a linha caber) */}
+        <span className="max-lg:sr-only">{NOME_DA_LOJA_DE_TESTES}</span>
+      </Link>
+    </nav>
   );
 }
 
-/** O rótulo do topo da Administração geral. */
+/** O rótulo do topo da Administração geral (com o menu na mesma linha, só no computador, onde há lugar). */
 export function SeloDaGeral() {
-  return <span className="shrink-0 truncate rounded-full bg-geral px-2.5 py-0.5 text-[12px] font-semibold text-geral-foreground">{TITULO_DA_ADMINISTRACAO_GERAL}</span>;
+  return (
+    <span className="hidden shrink-0 truncate rounded-full bg-geral px-2.5 py-0.5 text-[12px] font-semibold text-geral-foreground lg:inline-block">{TITULO_DA_ADMINISTRACAO_GERAL}</span>
+  );
 }
 
 function BotaoSair({ sair }: { sair(): void }) {
@@ -134,9 +149,10 @@ export function LayoutGeral() {
         area="adm"
         destaque
         selo={dentro ? <SeloDaGeral /> : undefined}
+        // o menu na mesma linha do logo (pedido da dona de 13/11/2026), não mais numa faixa embaixo do topo
+        menu={dentro ? <MenuDaGeral /> : undefined}
         direita={dentro ? <BotaoSair sair={() => void sairDaGeral()} /> : undefined}
       />
-      {dentro && <MenuDaGeral />}
       <div>
         <div className="min-w-0">
           <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">
@@ -302,7 +318,8 @@ export function InicioDaGeral() {
   return (
     <>
       <Cabecalho titulo={TITULO_DA_ADMINISTRACAO_GERAL} />
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* o mesmo espaço entre os cartões que entre as partes das outras páginas (pedido da dona de 13/11/2026) */}
+      <div className="grid gap-6 md:grid-cols-2">
         <CartaoDasLojas />
         <CartaoDosModelos />
         <CartaoDosAvisos />
@@ -312,26 +329,39 @@ export function InicioDaGeral() {
   );
 }
 
-/** `/adm/geral/avisos`: o Novo aviso e os enviados (antes na caixa de entrada do Regra 3). */
+type ParteDosAvisos = 'avisos' | 'novidades';
+const PARTES_DOS_AVISOS: { id: ParteDosAvisos; titulo: string; icone: LucideIcon }[] = [
+  { id: 'avisos', titulo: 'Avisos', icone: Megaphone },
+  { id: 'novidades', titulo: 'Novidades', icone: Sparkles },
+];
+
+/**
+ * `/adm/geral/avisos` (pedido da dona de 13/11/2026: Avisos e Novidades numa aba só): duas partes, "Avisos" (o Novo aviso
+ * e os enviados) e "Novidades" (Novidades Festa salva e Compartilhar); a escolhida fica no endereço (`?aba=novidades`).
+ */
 export function AvisosDaGeral() {
+  const [busca, setBusca] = useSearchParams();
+  const parte: ParteDosAvisos = busca.get('aba') === 'novidades' ? 'novidades' : 'avisos';
   return (
     <>
       <Cabecalho titulo="Avisos" />
-      <div className="grid gap-6">
-        <NovoAviso caixa={caixaPadrao} />
+      <AbasDasSecoes
+        rotulo="Avisos"
+        deitadas
+        ativa={parte}
+        aoEscolher={(id) => setBusca(id === 'novidades' ? { aba: 'novidades' } : {}, { replace: true })}
+        partes={PARTES_DOS_AVISOS}
+      />
+      <div role="tabpanel" id={`painel-${parte}`} aria-labelledby={`aba-${parte}`} className="mt-5 grid gap-6">
+        {parte === 'avisos' ? <NovoAviso caixa={caixaPadrao} /> : <NovidadesDoRegra3 caixa={caixaPadrao} />}
       </div>
     </>
   );
 }
 
-/** `/adm/geral/novidades`: Novidades Festa salva e Compartilhar (antes na caixa de entrada do Regra 3). */
+/** `/adm/geral/novidades` (o endereço de antes de 13/11/2026): leva à parte Novidades de Avisos. */
 export function NovidadesDaGeral() {
-  return (
-    <>
-      <Cabecalho titulo="Novidades" />
-      <NovidadesDoRegra3 caixa={caixaPadrao} />
-    </>
-  );
+  return <Navigate to={CAMINHO_DAS_NOVIDADES} replace />;
 }
 
 /**

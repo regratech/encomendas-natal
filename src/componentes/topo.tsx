@@ -46,16 +46,25 @@ export function LogoDoInicio(props: { altura?: number; className?: string; class
  * (Modo Claro e Modo Escuro) vem antes das ações; na loja, ele fica nas ações, ao lado da sacola. No ADM, o sino da
  * caixa de entrada (`sino`, 09/11/2026) vem logo antes do sol/lua.
  */
-export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode; sino?: ReactNode; selo?: ReactNode; destaque?: boolean }) {
-  const { area, direita, esquerda, sino, selo, destaque } = props;
+export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode; sino?: ReactNode; selo?: ReactNode; menu?: ReactNode; destaque?: boolean }) {
+  const { area, direita, esquerda, sino, selo, menu, destaque } = props;
   return (
-    // `destaque`: a linha de baixo na cor da Administração geral; `selo`: o rótulo ao lado do logo (11/11/2026)
-    <header className={cn('print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur', destaque && 'border-b-2 border-b-geral/50')}>
-      <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'justify-between lg:px-8')}>
+    // `destaque`: a linha de baixo na cor da Administração geral; `selo`: o rótulo ao lado do logo (11/11/2026); `menu`: o
+    // menu da Administração geral na mesma linha do logo (13/11/2026); no celular, onde não cabe, ele desce para uma
+    // segunda linha dentro do próprio topo
+    <header className={cn('print:hidden sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur', menu ? 'sm:h-16' : 'h-16', destaque && 'border-b-2 border-b-geral/50')}>
+      <div
+        className={cn(
+          'flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6',
+          area === 'cliente' && 'justify-between lg:px-8',
+          menu && 'flex-wrap gap-y-1 py-2.5 sm:flex-nowrap sm:py-0',
+        )}
+      >
         {esquerda}
         {/* um pouco menor no celular, para ☰ + logo + Sair caberem em 360 px */}
         <LogoDoInicio className="sm:!h-6 sm:[--altura-do-logo:24px]" />
         {selo}
+        {menu}
         {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
         {/* na loja, a lupa da busca fica junto das ações, com espaço entre elas (12/11/2026) */}
         <div data-acoes-do-topo className={cn('ml-auto flex shrink-0 items-center justify-end', area === 'cliente' ? 'min-w-0 gap-1.5 sm:gap-2.5' : 'gap-1')}>
