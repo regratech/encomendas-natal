@@ -55,8 +55,21 @@ export async function avisosDaPlataforma(fonte: FonteDeDados): Promise<AvisoDaPl
   return exec.executar(async (_repos, arm) => avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)));
 }
 
-/** Os avisos que este buffet recebe (desde 12/11/2026 a loja Regra 3 também, como as outras: decisão 6.4 da dona). */
-export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId);
+/**
+ * Desde quando a loja Regra 3 recebe os avisos "para todas" (pedido da dona de 13/11/2026): o dia em que a biblioteca dos
+ * modelos entrou no ar (13/11/2026, meia-noite de Brasília). Antes, ela era quem escrevia e não recebia nada; os avisos
+ * para todas daquela época (sem a lista `para`) não aparecem na caixa dela. Os que têm a lista só valem para quem está
+ * nela (as listas de antes nunca tinham o Regra 3).
+ */
+export const REGRA_3_RECEBE_AVISOS_DESDE = '2026-11-13T03:00:00.000Z';
+
+/** Os avisos que este buffet recebe (desde 13/11/2026 a loja Regra 3 também, como as outras: decisão 6.4 da dona). */
+export async function avisosDoBuffet(fonte: FonteDeDados, buffetId: string) {
+  const avisos = avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId);
+  if (buffetId !== REGRA_3) return avisos;
+  const desde = Date.parse(REGRA_3_RECEBE_AVISOS_DESDE);
+  return avisos.filter((a) => !!a.para || Date.parse(a.em) >= desde);
+}
 
 /**
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os

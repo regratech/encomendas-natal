@@ -96,6 +96,21 @@ describe('caixa de entrada: Festa salva', () => {
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
   });
 
+  it('a loja Regra 3 não recebe os avisos para todas de antes de 13/11/2026 (quando ela era quem escrevia); as outras lojas, sim', async () => {
+    const { dona, buffet, bancos } = await montar();
+    const b = await buffet('b');
+    bancos.armazenamentoDe(REGRA_3).setItem(
+      CHAVE_DOS_AVISOS_DA_PLATAFORMA,
+      JSON.stringify([
+        { id: 'novo', tipo: 'aviso', titulo: 'Depois', texto: 'Texto', em: '2026-11-13T12:00:00.000Z' },
+        { id: 'antigo', tipo: 'aviso', titulo: 'Antes', texto: 'Texto', em: '2026-11-12T12:00:00.000Z' },
+        { id: 'escolhido', tipo: 'aviso', titulo: 'Só para o Regra 3', texto: 'Texto', em: '2026-11-12T12:00:00.000Z', para: [REGRA_3] },
+      ]),
+    );
+    expect((await caixa(dona)).festaSalva.map((a) => a.id)).toEqual(['novo', 'escolhido']);
+    expect((await caixa(b.adm)).festaSalva.map((a) => a.id)).toEqual(['novo', 'antigo']);
+  });
+
   it('marcar como lido vale para o buffet que marcou; "todas" marca as duas abas', async () => {
     const { dona, buffet, bancos } = await montar();
     const b = await buffet('b');
