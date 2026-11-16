@@ -68,7 +68,7 @@ interface Props {
    */
   comLink?: boolean;
   /**
-   * O "Excluir" dentro da janela (13/11/2026, só ao editar na biblioteca): `aoExcluir` mostra a confirmação, que vem
+   * O "Excluir" dentro da janela (13/11/2026, só ao editar; na biblioteca e, desde 16/11/2026, nas lojas): `aoExcluir` mostra a confirmação, que vem
    * pronta em `confirmacao` (a mesma da lista) e aparece no rodapé, junto dos botões.
    */
   aoExcluir?(): void;

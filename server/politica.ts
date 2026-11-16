@@ -279,6 +279,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'compras.gerarDoPax': {},
   // excluir uma receita (21/10/2026): só o administrador
   'receitas.excluir': {},
+  // excluir uma embalagem da loja (16/11/2026): só o administrador
+  'embalagens.excluir': {},
   // a importação da planilha padrão (26/10/2026): só o administrador (grava insumos, estoque, receitas e produtos)
   'importacao.aplicarInsumos': {},
   'importacao.aplicarEstoque': {},

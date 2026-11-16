@@ -259,6 +259,9 @@ class ErroDeGravacao extends ErroDeAcesso {}
 /** `pedidos.criar` recusa um pedido por PIX sem o comprovante (decisão da dona de 07/10/2026). */
 export const MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE = 'O pedido por PIX precisa do comprovante do pagamento.';
 
+/** Excluir uma embalagem da loja (16/11/2026): a que algum produto usa fica (o mesmo aviso da biblioteca, sem "da biblioteca"). */
+export const MENSAGEM_EMBALAGEM_EM_USO_NA_LOJA = 'Esta embalagem é usada por um produto. Troque a embalagem do produto antes de excluir.';
+export const MENSAGEM_EMBALAGEM_NAO_ENCONTRADA = 'Embalagem não encontrada.';
 export const MENSAGEM_FORA_DE_VENDA ='Este produto não está mais à venda.';
 /** O pedido traz um produto que esgotou ou saiu do catálogo (`pedidos.criar` recusa; nada é gravado). */
 export class ErroForaDeVenda extends Error {
@@ -287,7 +290,11 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     /** O arquivo de uma foto ou vídeo (dataURL). No servidor, as telas leem por `/api/midia/:id`. */
     midia(id: string): Promise<string | undefined>;
   };
-  embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
+  /**
+   * `excluir` (16/11/2026, como na biblioteca): apaga de vez a embalagem da loja e a imagem dela; a embalagem que algum
+   * produto da loja usa é recusada (`MENSAGEM_EMBALAGEM_EM_USO_NA_LOJA`).
+   */
+  embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void>; excluir(id: string): Promise<void> };
   /** `garantir`: devolve o fornecedor com este nome (sem olhar maiúsculas, acentos e espaços) ou cadastra um novo. */
   fornecedores: { listar(): Promise<Fornecedor[]>; garantir(nome: string): Promise<Fornecedor> };
   /**
@@ -1076,6 +1083,14 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     embalagens: {
       listar: async () => embalagens(),
       salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagensSemImagem(), embalagemSemImagem(comLinkConferido(e)))),
+      // apagada de vez, como a receita (não vai para os Excluídos): a imagem sai junto
+      excluir: async (id) => {
+        const todas = embalagensSemImagem();
+        if (typeof id !== 'string' || !todas.some((e) => e.id === id)) throw new ErroDeAcesso(MENSAGEM_EMBALAGEM_NAO_ENCONTRADA);
+        if (produtos().some((p) => p.embalagemId === id)) throw new ErroDeAcesso(MENSAGEM_EMBALAGEM_EM_USO_NA_LOJA);
+        gravar(CHAVES.embalagens, todas.filter((e) => e.id !== id));
+        armazenamento.removeItem(chaveDaImagemDaEmbalagem(id));
+      },
     },
     fornecedores: {
       listar: async () => fornecedores(),

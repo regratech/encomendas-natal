@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
-import { criarRepositoriosLocais, ErroDeAcesso } from '@/dados/repositorios';
+import { criarRepositoriosLocais, ErroDeAcesso, MENSAGEM_EMBALAGEM_EM_USO_NA_LOJA } from '@/dados/repositorios';
 import { ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM } from '@/dominio/orientacao-do-envio';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -361,14 +361,52 @@ describe('ADM: embalagens', () => {
     expect(usar.querySelector('.overflow-y-auto, .overflow-auto, [class*="max-h-"]')).toBeNull();
   });
 
-  it('a janela é larga no computador (13/11/2026) e, na loja, não tem "Excluir"', async () => {
+  it('a janela é larga no computador (13/11/2026) e, na loja, tem "Excluir" (16/11/2026); na lista, não', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/embalagens');
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
     const janela = await screen.findByRole('dialog', { name: 'Editar embalagem' });
     expect(janela.className).toMatch(/max-w-3xl/);
-    expect(within(janela).queryByRole('button', { name: 'Excluir' })).toBeNull();
+    expect(within(janela).getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Excluir Embalagem da planilha' })).toBeNull();
+    // cadastrar uma nova não tem "Excluir"
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await u.click(screen.getByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    expect(within(await screen.findByRole('dialog', { name: 'Nova embalagem' })).queryByRole('button', { name: 'Excluir' })).toBeNull();
+  });
+
+  it('na loja, "Excluir" da janela pergunta antes e apaga a embalagem e a imagem; a janela fecha', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.embalagens.salvar({ id: 'caixa', nome: 'Caixa kraft', custo: 3, imagem: 'data:image/png;base64,AAAA' });
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Caixa kraft' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar embalagem' }));
+    await u.click(janela.getByRole('button', { name: 'Excluir' }));
+    const aviso = within(janela.getByRole('alertdialog', { name: 'Excluir embalagem' }));
+    expect(aviso.getByText(/Esta ação não pode ser desfeita./)).toBeInTheDocument();
+    expect((await repos.embalagens.listar()).some((e) => e.id === 'caixa')).toBe(true);
+    await u.click(aviso.getByRole('button', { name: 'Excluir' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await repos.embalagens.listar()).some((e) => e.id === 'caixa')).toBe(false);
+    expect(localStorage.getItem('encomendas:embalagem-imagem:caixa')).toBeNull();
+    expect(screen.queryByText('Caixa kraft')).toBeNull();
+  });
+
+  it('na loja, a embalagem que um produto usa recusa o "Excluir" com a mensagem, e a janela fica', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar embalagem' }));
+    await u.click(janela.getByRole('button', { name: 'Excluir' }));
+    await u.click(within(janela.getByRole('alertdialog', { name: 'Excluir embalagem' })).getByRole('button', { name: 'Excluir' }));
+    expect(await janela.findByText(MENSAGEM_EMBALAGEM_EM_USO_NA_LOJA)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Editar embalagem' })).toBeInTheDocument();
+    expect((await repos.embalagens.listar()).some((e) => e.id === 'embalagem-da-planilha')).toBe(true);
   });
 
   it('"Usar nos produtos": a busca pelo nome e "Hoje usa" ao lado do produto de outra embalagem; marcar o passa para esta', async () => {

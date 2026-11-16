@@ -50,7 +50,10 @@ export function useSalvarEmbalagem() {
   });
 }
 
-/** `/adm/embalagens`: lista, cadastro e edição (sem apagar: podem estar em uso). */
+/**
+ * `/adm/embalagens`: lista, cadastro e edição. "Excluir" (dentro da janela de editar; na biblioteca também na lista) apaga
+ * de vez; a embalagem que algum produto usa é recusada no servidor.
+ */
 export function Embalagens() {
   const lista = useEmbalagens();
   const produtos = useProdutos();
@@ -67,8 +70,10 @@ export function Embalagens() {
   const consultas = useQueryClient();
   const [busca, setBusca] = useState('');
   const [excluindo, setExcluindo] = useState<Embalagem | null>(null);
+  const { embalagens } = useRepositorios();
   const excluir = useMutation({
-    mutationFn: (e: Embalagem) => biblioteca!.excluir('embalagem', e.id),
+    // nas lojas (16/11/2026), pelos repositórios da loja; na biblioteca, pela rota dela
+    mutationFn: (e: Embalagem) => (biblioteca ? biblioteca.excluir('embalagem', e.id) : embalagens.excluir(e.id)),
     onSuccess: async (_, e) => {
       setExcluindo(null);
       // excluída de dentro da janela (13/11/2026): a janela fecha junto
@@ -84,7 +89,7 @@ export function Embalagens() {
   const confirmacao = excluindo && (
     <div role="alertdialog" aria-label="Excluir embalagem" className={cn('grid gap-3', aberto ? 'rounded-md border border-destructive/40 p-3' : 'cartao mb-4 p-4')}>
       <p className="text-sm">
-        <b className="font-semibold">{emFrase(excluindo.nome)}</b>: {AVISO_DE_EXCLUIR_DA_BIBLIOTECA}
+        <b className="font-semibold">{emFrase(excluindo.nome)}</b>: {biblioteca ? AVISO_DE_EXCLUIR_DA_BIBLIOTECA : 'Esta ação não pode ser desfeita.'}
       </p>
       {excluir.isError && <Alerta className="mb-0">{excluir.error instanceof Error ? excluir.error.message : 'Não foi possível excluir.'}</Alerta>}
       <div className="flex flex-wrap justify-end gap-2">
@@ -161,8 +166,8 @@ export function Embalagens() {
             aoCancelar={fechar}
             erroAoSalvar={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
             comLink={!!biblioteca}
-            // o "Excluir" dentro da janela de editar, só na biblioteca (nas lojas as embalagens não se apagam)
-            aoExcluir={biblioteca && editando ? () => pedirParaExcluir(editando) : undefined}
+            // o "Excluir" dentro da janela de editar: na biblioteca e, desde 16/11/2026, nas lojas
+            aoExcluir={editando ? () => pedirParaExcluir(editando) : undefined}
             confirmacao={editando && excluindo?.id === editando.id ? confirmacao : undefined}
             aoSalvar={(embalagem, usarEm, fornecedor) => salvar.mutate({ embalagem, usarEm, fornecedor }, { onSuccess: fechar })}
           />

@@ -144,7 +144,7 @@ describe('loja do cliente', () => {
   });
 
   it('não mostra preços enquanto as embalagens não carregam', async () => {
-    const repositorios = { ...criarRepositoriosLocais(localStorage), embalagens: { listar: () => new Promise<never>(() => {}), salvar: async () => {} } };
+    const repositorios = { ...criarRepositoriosLocais(localStorage), embalagens: { listar: () => new Promise<never>(() => {}), salvar: async () => {}, excluir: async () => {} } };
     renderizarApp('/', { repositorios });
     await screen.findByText('Carregando…');
     await new Promise((r) => setTimeout(r, 100)); // dá tempo de os produtos chegarem

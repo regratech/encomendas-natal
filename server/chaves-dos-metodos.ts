@@ -95,6 +95,8 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     salvar: k('contato-do-buffet'),
   },
   embalagens: {
+    // excluir (16/11/2026): a embalagem que um produto da loja usa fica
+    excluir: k('embalagens', 'produtos'),
     listar: k('embalagens'),
     salvar: k('embalagens'),
   },
