@@ -14,3 +14,4 @@ dist/
 /_trabalho/
 /dist-servidor/
 .vercel/
+!.env.example

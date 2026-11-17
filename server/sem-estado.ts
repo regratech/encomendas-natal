@@ -26,6 +26,7 @@ import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
 import { configuracaoDosEnderecos, criarCatalogoSupabase, type ConfiguracaoDosEnderecos } from './buffets';
 import { criarAdministradoresSupabase, criarMembrosSupabase } from './membros';
 import { criarRegistroDaPlataformaSupabase } from './plataforma';
+import { configuracaoDoRegramais, criarConferidorSupabase, criarVinculosSupabase } from './regramais';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -56,6 +57,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     enviador: enviadores ?? criarEnviadorDeEmail(),
     medidorDeDistancia: medidoresNoBanco(cliente),
   });
+  // a ponte do Regra+ (17/11/2026): liga sozinha com as três variáveis REGRAMAIS_*; sem elas, desligada
+  const configuracaoDaPonte = configuracaoDoRegramais(ambiente);
   return criarApp(fonte, {
     autenticacao,
     registroDeSessoes: criarRegistroSupabase(cliente),
@@ -80,5 +83,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     vitrineDoRegra3SoParaAdministradores: true,
     // a loja Regra 3 (a Loja de Testes) só para a administradora da plataforma (11/11/2026)
     regra3SoDaPlataforma: true,
+    regramais: configuracaoDaPonte
+      ? { conferidor: criarConferidorSupabase(configuracaoDaPonte), vinculos: criarVinculosSupabase(cliente), origens: configuracaoDaPonte.origens }
+      : undefined,
   });
 }
