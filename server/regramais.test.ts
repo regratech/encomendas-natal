@@ -95,6 +95,22 @@ describe('conferidor Supabase', () => {
     await expect(criarConferidorSupabase(CONFIG, falso(async () => resposta({}, 500))).conferir('t')).rejects.toBeInstanceOf(ErroDoRegramaisForaDoAr);
   });
 
+  it('resposta 200 malformada é resposta ruim, não token inválido', async () => {
+    const boa = { usuario_id: 'u1', email: 'a@b.com', dono_id: 'd1', papel: 'editor', admin: false, tem_aba: true, bloqueado: null };
+    const ruins: unknown[] = ['texto', [boa], { ...boa, papel: 'root' }, { ...boa, admin: 'false' }, { ...boa, dono_id: undefined }, { ...boa, bloqueado: 5 }];
+    for (const corpo of ruins) {
+      await expect(criarConferidorSupabase(CONFIG, falso(async () => resposta(corpo))).conferir('t')).rejects.toBeInstanceOf(ErroDoRegramaisForaDoAr);
+    }
+  });
+
+  it('token vazio não chama a rede', async () => {
+    let chamou = false;
+    const c = criarConferidorSupabase(CONFIG, falso(async () => { chamou = true; return resposta(null); }));
+    expect(await c.conferir('')).toBeUndefined();
+    expect(await c.conferir('   ')).toBeUndefined();
+    expect(chamou).toBe(false);
+  });
+
   it('o conferidor na memória acha por token', async () => {
     const c = criarConferidorNaMemoria({ t1: ENTRADA });
     expect(await c.conferir('t1')).toEqual(ENTRADA);
@@ -108,5 +124,6 @@ describe('papel nas Encomendas', () => {
     expect(papelNasEncomendas({ ...ENTRADA, papel: 'admin_equipe' })).toBe('adm');
     expect(papelNasEncomendas({ ...ENTRADA, papel: 'editor' })).toBe('adm');
     expect(papelNasEncomendas({ ...ENTRADA, papel: 'leitura' })).toBe('leitura');
+    expect(papelNasEncomendas({ ...ENTRADA, papel: 'root' as never })).toBe('leitura');
   });
 });

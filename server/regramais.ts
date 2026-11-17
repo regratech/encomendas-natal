@@ -135,9 +135,23 @@ interface RespostaDaEntrada {
   bloqueado: string | null;
 }
 
+const PAPEIS: readonly string[] = ['dono', 'admin_equipe', 'editor', 'leitura'];
+const textoCheio = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+
+function lerEntrada(corpo: unknown): EntradaDoRegramais | undefined {
+  if (typeof corpo !== 'object' || corpo === null || Array.isArray(corpo)) return undefined;
+  const c = corpo as Partial<Record<keyof RespostaDaEntrada, unknown>>;
+  if (!textoCheio(c.usuario_id) || !textoCheio(c.dono_id) || !textoCheio(c.email)) return undefined;
+  if (typeof c.papel !== 'string' || !PAPEIS.includes(c.papel)) return undefined;
+  if (typeof c.admin !== 'boolean' || typeof c.tem_aba !== 'boolean') return undefined;
+  if (c.bloqueado != null && typeof c.bloqueado !== 'string') return undefined;
+  return { usuarioId: c.usuario_id, email: c.email, donoId: c.dono_id, papel: c.papel as PapelNaEquipeDoRegramais, admin: c.admin, temAba: c.tem_aba, bloqueado: c.bloqueado ?? null };
+}
+
 export function criarConferidorSupabase(config: { url: string; chavePublica: string }, buscar: typeof fetch = fetch): ConferidorDoRegramais {
   return {
     async conferir(token) {
+      if (!token?.trim()) return undefined;
       let resposta: Response;
       try {
         resposta = await buscar(`${config.url}/rest/v1/rpc/minha_entrada_nas_encomendas`, {
@@ -156,22 +170,16 @@ export function criarConferidorSupabase(config: { url: string; chavePublica: str
       }
       if (resposta.status === 401 || resposta.status === 403) return undefined;
       if (!resposta.ok) throw new ErroDoRegramaisForaDoAr(`Regra+ respondeu ${resposta.status}.`);
-      let corpo: RespostaDaEntrada | null;
+      let corpo: unknown;
       try {
-        corpo = (await resposta.json()) as RespostaDaEntrada | null;
+        corpo = await resposta.json();
       } catch {
         throw new ErroDoRegramaisForaDoAr('Resposta ilegível.');
       }
-      if (!corpo || !corpo.usuario_id) return undefined;
-      return {
-        usuarioId: corpo.usuario_id,
-        email: corpo.email,
-        donoId: corpo.dono_id,
-        papel: corpo.papel,
-        admin: !!corpo.admin,
-        temAba: !!corpo.tem_aba,
-        bloqueado: corpo.bloqueado ?? null,
-      };
+      if (corpo === null) return undefined;
+      const entrada = lerEntrada(corpo);
+      if (!entrada) throw new ErroDoRegramaisForaDoAr('Resposta inesperada.');
+      return entrada;
     },
   };
 }
@@ -185,4 +193,4 @@ export function configuracaoDoRegramais(ambiente: NodeJS.ProcessEnv): { url: str
   return { url, chavePublica, origens };
 }
 
-export const papelNasEncomendas = (e: EntradaDoRegramais): 'adm' | 'leitura' => (e.papel === 'leitura' ? 'leitura' : 'adm');
+export const papelNasEncomendas = (e: EntradaDoRegramais): 'adm' | 'leitura' => (e.papel === 'dono' || e.papel === 'admin_equipe' || e.papel === 'editor' ? 'adm' : 'leitura');
