@@ -62,11 +62,11 @@ const falso = (f: (url: string, init: RequestInit) => Promise<Response>) => f as
 describe('configuração do Regra+', () => {
   it('sem as três variáveis não há configuração', () => {
     expect(configuracaoDoRegramais({})).toBeUndefined();
-    expect(configuracaoDoRegramais({ REGRAMAIS_URL: 'https://x', REGRAMAIS_CHAVE_PUBLICA: 'k' })).toBeUndefined();
+    expect(configuracaoDoRegramais({ REGRAMAIS_SUPABASE_URL: 'https://x', REGRAMAIS_SUPABASE_CHAVE_PUBLICA: 'k' })).toBeUndefined();
   });
 
   it('as origens vêm separadas por vírgula e sem espaços', () => {
-    const c = configuracaoDoRegramais({ REGRAMAIS_URL: 'https://x.supabase.co/', REGRAMAIS_CHAVE_PUBLICA: 'k', REGRAMAIS_ORIGENS: ' https://a.com , https://b.com ' });
+    const c = configuracaoDoRegramais({ REGRAMAIS_SUPABASE_URL: 'https://x.supabase.co/', REGRAMAIS_SUPABASE_CHAVE_PUBLICA: 'k', REGRAMAIS_ORIGENS: ' https://a.com , https://b.com ' });
     expect(c).toEqual({ url: 'https://x.supabase.co', chavePublica: 'k', origens: ['https://a.com', 'https://b.com'] });
   });
 });

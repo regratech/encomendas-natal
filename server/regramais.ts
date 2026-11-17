@@ -176,10 +176,10 @@ export function criarConferidorSupabase(config: { url: string; chavePublica: str
   };
 }
 
-/** Lê REGRAMAIS_URL, REGRAMAIS_CHAVE_PUBLICA e REGRAMAIS_ORIGENS (separadas por vírgula); sem as três, a ponte fica desligada. */
+/** Lê REGRAMAIS_SUPABASE_URL, REGRAMAIS_SUPABASE_CHAVE_PUBLICA e REGRAMAIS_ORIGENS (separadas por vírgula); sem as três, a ponte fica desligada. */
 export function configuracaoDoRegramais(ambiente: NodeJS.ProcessEnv): { url: string; chavePublica: string; origens: string[] } | undefined {
-  const url = ambiente.REGRAMAIS_URL?.trim().replace(/\/+$/, '');
-  const chavePublica = ambiente.REGRAMAIS_CHAVE_PUBLICA?.trim();
+  const url = ambiente.REGRAMAIS_SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const chavePublica = ambiente.REGRAMAIS_SUPABASE_CHAVE_PUBLICA?.trim();
   const origens = (ambiente.REGRAMAIS_ORIGENS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   if (!url || !chavePublica || origens.length === 0) return undefined;
   return { url, chavePublica, origens };
