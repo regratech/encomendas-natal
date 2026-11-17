@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { criarVinculosNaMemoria, MENSAGEM_LOJA_JA_LIGADA, MENSAGEM_LOJA_NAO_ENCONTRADA } from './regramais';
+import {
+  configuracaoDoRegramais,
+  criarConferidorNaMemoria,
+  criarConferidorSupabase,
+  criarVinculosNaMemoria,
+  ErroDoRegramaisForaDoAr,
+  MENSAGEM_LOJA_JA_LIGADA,
+  MENSAGEM_LOJA_NAO_ENCONTRADA,
+  papelNasEncomendas,
+  type EntradaDoRegramais,
+} from './regramais';
 
 const BIBLIOTECA = '00000000-0000-4000-8000-000000000002';
 
@@ -41,5 +51,62 @@ describe('vínculos do Regra+', () => {
     const v = criarVinculosNaMemoria({ administradoras: ['u9'] });
     expect(await v.ehAdministradora('u9')).toBe(true);
     expect(await v.ehAdministradora('u1')).toBe(false);
+  });
+});
+
+const ENTRADA: EntradaDoRegramais = { usuarioId: 'u1', email: 'a@b.com', donoId: 'd1', papel: 'editor', admin: false, temAba: true, bloqueado: null };
+const CONFIG = { url: 'https://regramais.supabase.co', chavePublica: 'pub' };
+const resposta = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
+const falso = (f: (url: string, init: RequestInit) => Promise<Response>) => f as unknown as typeof fetch;
+
+describe('configuração do Regra+', () => {
+  it('sem as três variáveis não há configuração', () => {
+    expect(configuracaoDoRegramais({})).toBeUndefined();
+    expect(configuracaoDoRegramais({ REGRAMAIS_URL: 'https://x', REGRAMAIS_CHAVE_PUBLICA: 'k' })).toBeUndefined();
+  });
+
+  it('as origens vêm separadas por vírgula e sem espaços', () => {
+    const c = configuracaoDoRegramais({ REGRAMAIS_URL: 'https://x.supabase.co/', REGRAMAIS_CHAVE_PUBLICA: 'k', REGRAMAIS_ORIGENS: ' https://a.com , https://b.com ' });
+    expect(c).toEqual({ url: 'https://x.supabase.co', chavePublica: 'k', origens: ['https://a.com', 'https://b.com'] });
+  });
+});
+
+describe('conferidor Supabase', () => {
+  it('chama a função do Regra+ com o token', async () => {
+    const chamadas: { url: string; init: RequestInit }[] = [];
+    const buscar = falso(async (url, init) => {
+      chamadas.push({ url, init });
+      return resposta({ usuario_id: 'u1', email: 'a@b.com', dono_id: 'd1', papel: 'editor', admin: false, tem_aba: true, bloqueado: null });
+    });
+    expect(await criarConferidorSupabase(CONFIG, buscar).conferir('t1')).toEqual(ENTRADA);
+    expect(chamadas).toHaveLength(1);
+    expect(chamadas[0].url).toBe('https://regramais.supabase.co/rest/v1/rpc/minha_entrada_nas_encomendas');
+    expect(chamadas[0].init.method).toBe('POST');
+    expect(chamadas[0].init.headers).toMatchObject({ apikey: 'pub', Authorization: 'Bearer t1', 'Content-Profile': 'calendario', 'Accept-Profile': 'calendario' });
+  });
+
+  it('token que não vale dá undefined', async () => {
+    expect(await criarConferidorSupabase(CONFIG, falso(async () => resposta({ message: 'JWT expired' }, 401))).conferir('t')).toBeUndefined();
+    expect(await criarConferidorSupabase(CONFIG, falso(async () => resposta(null))).conferir('t')).toBeUndefined();
+  });
+
+  it('Regra+ fora do ar', async () => {
+    await expect(criarConferidorSupabase(CONFIG, falso(async () => { throw new Error('rede'); })).conferir('t')).rejects.toBeInstanceOf(ErroDoRegramaisForaDoAr);
+    await expect(criarConferidorSupabase(CONFIG, falso(async () => resposta({}, 500))).conferir('t')).rejects.toBeInstanceOf(ErroDoRegramaisForaDoAr);
+  });
+
+  it('o conferidor na memória acha por token', async () => {
+    const c = criarConferidorNaMemoria({ t1: ENTRADA });
+    expect(await c.conferir('t1')).toEqual(ENTRADA);
+    expect(await c.conferir('x')).toBeUndefined();
+  });
+});
+
+describe('papel nas Encomendas', () => {
+  it('só a leitura fica de leitura', () => {
+    expect(papelNasEncomendas({ ...ENTRADA, papel: 'dono' })).toBe('adm');
+    expect(papelNasEncomendas({ ...ENTRADA, papel: 'admin_equipe' })).toBe('adm');
+    expect(papelNasEncomendas({ ...ENTRADA, papel: 'editor' })).toBe('adm');
+    expect(papelNasEncomendas({ ...ENTRADA, papel: 'leitura' })).toBe('leitura');
   });
 });

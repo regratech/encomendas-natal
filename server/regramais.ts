@@ -96,3 +96,93 @@ export function criarVinculosSupabase(cliente: SupabaseClient): VinculosDoRegram
     },
   };
 }
+
+export type PapelNaEquipeDoRegramais = 'dono' | 'admin_equipe' | 'editor' | 'leitura';
+
+/** Quem é o usuário do Regra+ que chegou com o token, como o banco do Regra+ responde. */
+export interface EntradaDoRegramais {
+  usuarioId: string;
+  email: string;
+  donoId: string;
+  papel: PapelNaEquipeDoRegramais;
+  admin: boolean;
+  temAba: boolean;
+  bloqueado: string | null;
+}
+
+export interface ConferidorDoRegramais {
+  /** `undefined` = o token não vale. Lança `ErroDoRegramaisForaDoAr` quando não conseguiu perguntar. */
+  conferir(token: string): Promise<EntradaDoRegramais | undefined>;
+}
+
+export class ErroDoRegramaisForaDoAr extends Error {}
+
+export function criarConferidorNaMemoria(porToken: Record<string, EntradaDoRegramais>): ConferidorDoRegramais {
+  return {
+    async conferir(token) {
+      return Object.hasOwn(porToken, token) ? porToken[token] : undefined;
+    },
+  };
+}
+
+interface RespostaDaEntrada {
+  usuario_id: string;
+  email: string;
+  dono_id: string;
+  papel: PapelNaEquipeDoRegramais;
+  admin: boolean;
+  tem_aba: boolean;
+  bloqueado: string | null;
+}
+
+export function criarConferidorSupabase(config: { url: string; chavePublica: string }, buscar: typeof fetch = fetch): ConferidorDoRegramais {
+  return {
+    async conferir(token) {
+      let resposta: Response;
+      try {
+        resposta = await buscar(`${config.url}/rest/v1/rpc/minha_entrada_nas_encomendas`, {
+          method: 'POST',
+          headers: {
+            apikey: config.chavePublica,
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Content-Profile': 'calendario',
+            'Accept-Profile': 'calendario',
+          },
+          body: '{}',
+        });
+      } catch {
+        throw new ErroDoRegramaisForaDoAr('Regra+ fora do ar.');
+      }
+      if (resposta.status === 401 || resposta.status === 403) return undefined;
+      if (!resposta.ok) throw new ErroDoRegramaisForaDoAr(`Regra+ respondeu ${resposta.status}.`);
+      let corpo: RespostaDaEntrada | null;
+      try {
+        corpo = (await resposta.json()) as RespostaDaEntrada | null;
+      } catch {
+        throw new ErroDoRegramaisForaDoAr('Resposta ilegível.');
+      }
+      if (!corpo || !corpo.usuario_id) return undefined;
+      return {
+        usuarioId: corpo.usuario_id,
+        email: corpo.email,
+        donoId: corpo.dono_id,
+        papel: corpo.papel,
+        admin: !!corpo.admin,
+        temAba: !!corpo.tem_aba,
+        bloqueado: corpo.bloqueado ?? null,
+      };
+    },
+  };
+}
+
+/** Lê REGRAMAIS_URL, REGRAMAIS_CHAVE_PUBLICA e REGRAMAIS_ORIGENS (separadas por vírgula); sem as três, a ponte fica desligada. */
+export function configuracaoDoRegramais(ambiente: NodeJS.ProcessEnv): { url: string; chavePublica: string; origens: string[] } | undefined {
+  const url = ambiente.REGRAMAIS_URL?.trim().replace(/\/+$/, '');
+  const chavePublica = ambiente.REGRAMAIS_CHAVE_PUBLICA?.trim();
+  const origens = (ambiente.REGRAMAIS_ORIGENS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+  if (!url || !chavePublica || origens.length === 0) return undefined;
+  return { url, chavePublica, origens };
+}
+
+export const papelNasEncomendas = (e: EntradaDoRegramais): 'adm' | 'leitura' => (e.papel === 'leitura' ? 'leitura' : 'adm');
