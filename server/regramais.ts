@@ -170,6 +170,8 @@ export function criarConferidorSupabase(config: { url: string; chavePublica: str
             'Accept-Profile': 'calendario',
           },
           body: '{}',
+          // Sem resposta em 5 s, o Regra+ conta como fora do ar (cai no catch abaixo).
+          signal: AbortSignal.timeout(5000),
         });
       } catch {
         throw new ErroDoRegramaisForaDoAr('Regra+ fora do ar.');
@@ -194,7 +196,7 @@ export function criarConferidorSupabase(config: { url: string; chavePublica: str
 export function configuracaoDoRegramais(ambiente: NodeJS.ProcessEnv): { url: string; chavePublica: string; origens: string[] } | undefined {
   const url = ambiente.REGRAMAIS_SUPABASE_URL?.trim().replace(/\/+$/, '');
   const chavePublica = ambiente.REGRAMAIS_SUPABASE_CHAVE_PUBLICA?.trim();
-  const origens = (ambiente.REGRAMAIS_ORIGENS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+  const origens = (ambiente.REGRAMAIS_ORIGENS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
   if (!url || !chavePublica || origens.length === 0) return undefined;
   return { url, chavePublica, origens };
 }

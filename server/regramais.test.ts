@@ -65,6 +65,11 @@ describe('configuração do Regra+', () => {
     expect(configuracaoDoRegramais({ REGRAMAIS_SUPABASE_URL: 'https://x', REGRAMAIS_SUPABASE_CHAVE_PUBLICA: 'k' })).toBeUndefined();
   });
 
+  it('as origens perdem a barra do fim', () => {
+    const c = configuracaoDoRegramais({ REGRAMAIS_SUPABASE_URL: 'https://x', REGRAMAIS_SUPABASE_CHAVE_PUBLICA: 'k', REGRAMAIS_ORIGENS: 'https://a.com/, https://b.com//' });
+    expect(c?.origens).toEqual(['https://a.com', 'https://b.com']);
+  });
+
   it('as origens vêm separadas por vírgula e sem espaços', () => {
     const c = configuracaoDoRegramais({ REGRAMAIS_SUPABASE_URL: 'https://x.supabase.co/', REGRAMAIS_SUPABASE_CHAVE_PUBLICA: 'k', REGRAMAIS_ORIGENS: ' https://a.com , https://b.com ' });
     expect(c).toEqual({ url: 'https://x.supabase.co', chavePublica: 'k', origens: ['https://a.com', 'https://b.com'] });
@@ -88,6 +93,16 @@ describe('conferidor Supabase', () => {
   it('token que não vale dá undefined', async () => {
     expect(await criarConferidorSupabase(CONFIG, falso(async () => resposta({ message: 'JWT expired' }, 401))).conferir('t')).toBeUndefined();
     expect(await criarConferidorSupabase(CONFIG, falso(async () => resposta(null))).conferir('t')).toBeUndefined();
+  });
+
+  it('manda um limite de tempo e, estourado, o Regra+ conta como fora do ar', async () => {
+    let sinal: AbortSignal | null | undefined;
+    const lento = falso(async (_u, init) => {
+      sinal = init?.signal;
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    });
+    await expect(criarConferidorSupabase(CONFIG, lento).conferir('t')).rejects.toBeInstanceOf(ErroDoRegramaisForaDoAr);
+    expect(sinal).toBeInstanceOf(AbortSignal);
   });
 
   it('Regra+ fora do ar', async () => {
