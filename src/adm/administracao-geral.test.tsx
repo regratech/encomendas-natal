@@ -92,9 +92,8 @@ describe('Administração geral nas telas', () => {
     expect(lojas.getByText('Em exclusão').previousSibling).toHaveTextContent('1');
     expect(lojas.getByRole('link', { name: 'Nova loja' })).toHaveAttribute('href', '/adm/geral/lojas?nova=1');
     expect(within(screen.getByRole('region', { name: 'Últimos avisos enviados' })).getByText('Fotos novas')).toBeInTheDocument();
-    const novidades = within(screen.getByRole('region', { name: 'Novidades para compartilhar' }));
-    expect(await novidades.findByText('ainda não compartilhada')).toBeInTheDocument();
-    expect(novidades.getByRole('link', { name: 'Novidades para compartilhar' })).toHaveAttribute('href', '/adm/geral/avisos?aba=novidades');
+    // sem o cartão das Novidades (17/11/2026)
+    expect(screen.queryByRole('region', { name: 'Novidades para compartilhar' })).toBeNull();
     const modelos = within(screen.getByRole('region', { name: 'Modelos' }));
     await waitFor(() => expect(modelos.getByText('produtos').previousSibling).toHaveTextContent('2'));
     expect(modelos.getByText('receita oferecida').previousSibling).toHaveTextContent('1');
@@ -105,21 +104,16 @@ describe('Administração geral nas telas', () => {
     expect(menu.getByRole('link', { name: 'Loja Regra 3' })).toHaveAttribute('href', '/adm/pedidos');
   });
 
-  it('Avisos (13/11/2026): uma aba só com as duas partes, Avisos e Novidades; o endereço antigo das Novidades leva à parte dela', async () => {
-    vi.spyOn(relogio, 'agora').mockReturnValue(new Date('2026-11-11T12:00:00.000Z'));
+  it('Avisos (17/11/2026): só o Novo aviso e os enviados, sem a parte Novidades; o endereço antigo das Novidades leva a Avisos', async () => {
     const u = userEvent.setup();
     montar('/adm/geral/novidades', { outrosBuffets: true });
     await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Avisos', level: 1 })).toBeInTheDocument();
     const menu = within(screen.getByRole('navigation', { name: 'Administração geral' }));
     expect(menu.getByRole('link', { name: 'Avisos' })).toHaveAttribute('aria-current', 'page');
-    const partes = within(screen.getByRole('tablist', { name: 'Avisos' }));
-    expect(partes.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Avisos', 'Novidades']);
-    expect(partes.getByRole('tab', { name: 'Novidades' })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByRole('list', { name: 'Novidades Festa salva' })).toBeInTheDocument();
-    await u.click(partes.getByRole('tab', { name: 'Avisos' }));
     expect(await screen.findByRole('heading', { name: 'Novo aviso' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Avisos enviados' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'Avisos' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Novidades Festa salva' })).toBeNull();
   });
 

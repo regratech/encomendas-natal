@@ -3,14 +3,14 @@
  * plataforma, em `/regra3/adm/geral`, com topo e menu próprios (Início, Lojas, Avisos, Modelos e, no fim, a loja Regra 3,
  * que até 12/11/2026 se chamava "Loja de Testes — Regra 3" e tinha também um cartão no Início). Ela usa a mesma sessão do
  * ADM do Regra 3; só a administradora da plataforma entra (o servidor diz, `outrosBuffets`); qualquer outro administrador
- * vai para o ADM da loja. As telas de Lojas, Avisos e Modelos são as de antes, só mudadas de lugar (desde 13/11/2026 as
- * Novidades ficam dentro de Avisos); o Início junta o que já existe nas rotas da plataforma.
+ * vai para o ADM da loja. As telas de Lojas, Avisos e Modelos são as de antes, só mudadas de lugar (desde 17/11/2026
+ * Avisos sem a parte Novidades); o Início junta o que já existe nas rotas da plataforma.
  * Os textos são os da seção 6 da proposta, aprovados pela dona em 11/11/2026.
  */
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Building2, FlaskConical, House, LibraryBig, LogOut, Megaphone, Plus, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Building2, FlaskConical, House, LibraryBig, LogOut, Megaphone, Plus, type LucideIcon } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
 import { irParaEntrarGeral, IrParaEntrarGeral } from '@/cliente/entrar-geral';
@@ -20,22 +20,17 @@ import { Button } from '@/componentes/ui/button';
 import { criarNossosModelos } from '@/dados/nossos-modelos';
 import { INICIO_DA_ADMINISTRACAO_GERAL } from '@/dominio/destinos';
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
-import { novidadesRecentes } from '@/dominio/novidades-do-regra3';
-import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
-import { caixaPadrao, CHAVE_DAS_NOVIDADES, CHAVE_DOS_ENVIADOS, NovidadesDoRegra3, NovoAviso, paraQuem, quando } from './caixa-de-entrada';
+import { caixaPadrao, CHAVE_DOS_ENVIADOS, NovoAviso, paraQuem, quando } from './caixa-de-entrada';
 import { NOME_DA_LOJA_DE_TESTES } from './indicador-da-entrada';
 import { CAMINHO_DA_NOVA_LOJA, CAMINHO_DAS_LOJAS, CHAVE_DOS_BUFFETS, plataformaPadrao } from './outros-buffets';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
-import { AbasDasSecoes } from './secao-de-configuracao';
 
 /** Os textos (aprovados pela dona em 11/11/2026). */
 export const TITULO_DA_ADMINISTRACAO_GERAL = 'Administração geral';
 
 const G = INICIO_DA_ADMINISTRACAO_GERAL;
 const CAMINHO_DOS_AVISOS = `${G}/avisos`;
-/** As Novidades (13/11/2026): uma parte da página Avisos; o endereço antigo `/adm/geral/novidades` leva para cá. */
-export const CAMINHO_DAS_NOVIDADES = `${CAMINHO_DOS_AVISOS}?aba=novidades`;
 const CAMINHO_DOS_MODELOS = `${G}/modelos`;
 /** A Loja de Testes — Regra 3: o ADM de sempre do Regra 3 (mesma aba, mesma sessão). */
 const CAMINHO_DA_LOJA_DE_TESTES = '/adm/pedidos';
@@ -281,28 +276,6 @@ function CartaoDosAvisos() {
   );
 }
 
-function CartaoDasNovidades() {
-  const consulta = useQuery({ queryKey: CHAVE_DAS_NOVIDADES, queryFn: () => caixaPadrao.novidades() });
-  // as mesmas da lista de Novidades (11/11/2026): as do sistema dos últimos 30 dias, ainda não compartilhadas
-  const faltam = consulta.data ? novidadesRecentes(consulta.data, relogio.agora().toISOString()).sistema.filter((n) => !n.compartilhado).length : undefined;
-  return (
-    <Cartao titulo="Novidades para compartilhar" icone={Sparkles} para={CAMINHO_DAS_NOVIDADES}>
-      {consulta.isLoading ? (
-        <Carregando />
-      ) : consulta.isError ? (
-        <Alerta className="mb-0">{erroDe(consulta.error)}</Alerta>
-      ) : faltam === 0 ? (
-        <p className="text-sm text-muted-foreground">Tudo compartilhado.</p>
-      ) : (
-        <p className="flex items-baseline gap-2">
-          <span className="numeros font-titulo text-[28px] font-semibold leading-none">{faltam}</span>
-          <span className="text-[13px] text-muted-foreground">{faltam === 1 ? 'ainda não compartilhada' : 'ainda não compartilhadas'}</span>
-        </p>
-      )}
-    </Cartao>
-  );
-}
-
 function CartaoDosModelos() {
   // da biblioteca dos modelos (12/11/2026), não mais da loja Regra 3
   const consulta = useQuery({ queryKey: ['nossos-modelos-gestao'], queryFn: () => criarNossosModelos(undefined, { gestao: true }).listar() });
@@ -332,45 +305,28 @@ export function InicioDaGeral() {
         <CartaoDasLojas />
         <CartaoDosModelos />
         <CartaoDosAvisos />
-        <CartaoDasNovidades />
       </div>
     </>
   );
 }
 
-type ParteDosAvisos = 'avisos' | 'novidades';
-const PARTES_DOS_AVISOS: { id: ParteDosAvisos; titulo: string; icone: LucideIcon }[] = [
-  { id: 'avisos', titulo: 'Avisos', icone: Megaphone },
-  { id: 'novidades', titulo: 'Novidades', icone: Sparkles },
-];
-
 /**
- * `/adm/geral/avisos` (pedido da dona de 13/11/2026: Avisos e Novidades numa aba só): duas partes, "Avisos" (o Novo aviso
- * e os enviados) e "Novidades" (Novidades Festa salva e Compartilhar); a escolhida fica no endereço (`?aba=novidades`).
+ * `/adm/geral/avisos`: o Novo aviso e os enviados. A parte "Novidades" saiu a pedido da dona (17/11/2026).
  */
 export function AvisosDaGeral() {
-  const [busca, setBusca] = useSearchParams();
-  const parte: ParteDosAvisos = busca.get('aba') === 'novidades' ? 'novidades' : 'avisos';
   return (
     <>
       <Cabecalho titulo="Avisos" />
-      <AbasDasSecoes
-        rotulo="Avisos"
-        deitadas
-        ativa={parte}
-        aoEscolher={(id) => setBusca(id === 'novidades' ? { aba: 'novidades' } : {}, { replace: true })}
-        partes={PARTES_DOS_AVISOS}
-      />
-      <div role="tabpanel" id={`painel-${parte}`} aria-labelledby={`aba-${parte}`} className="mt-5 grid gap-6">
-        {parte === 'avisos' ? <NovoAviso caixa={caixaPadrao} /> : <NovidadesDoRegra3 caixa={caixaPadrao} />}
+      <div className="grid gap-6">
+        <NovoAviso caixa={caixaPadrao} />
       </div>
     </>
   );
 }
 
-/** `/adm/geral/novidades` (o endereço de antes de 13/11/2026): leva à parte Novidades de Avisos. */
+/** `/adm/geral/novidades` (o endereço de antes de 13/11/2026): leva a Avisos. */
 export function NovidadesDaGeral() {
-  return <Navigate to={CAMINHO_DAS_NOVIDADES} replace />;
+  return <Navigate to={CAMINHO_DOS_AVISOS} replace />;
 }
 
 /**
