@@ -37,7 +37,7 @@ import type { ContaDaEquipe } from '@/dominio/usuarios';
  * `plataforma` (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente, no pedido de
  * teste (o servidor confere a sessão de administradora dela no Regra 3: `daPlataformaNaLojaDeTestes`, em `app.ts`).
  */
-export type Papel = 'anonimo' | 'cliente' | 'entregador' | 'cozinha' | 'plataforma';
+export type Papel = 'anonimo' | 'cliente' | 'entregador' | 'cozinha' | 'plataforma' | 'leitura';
 
 /** Quem fez o pedido, pelas sessões válidas do navegador. */
 export interface QuemPede {
@@ -46,6 +46,12 @@ export interface QuemPede {
   membro?: ContaDaEquipe;
   /** A administradora da plataforma na vitrine do Regra 3 (só nos métodos do pedido de teste, 12/11/2026). */
   plataforma?: AdministradoraNaLojaDeTestes;
+  /**
+   * Regra+ parte 1 (17/11/2026): o membro de leitura da equipe do Regra+ na loja ligada ao buffet dele (o papel
+   * `leitura`, conferido no servidor pelo token). Nesta parte nenhum método tem regra `leitura`: cada parte seguinte
+   * acrescenta os de ler das telas que traz.
+   */
+  leitura?: boolean;
 }
 
 /** Quem faz o pedido de teste: o usuário, o e-mail e o nome da sessão de administradora (nunca o que a tela manda). */
@@ -298,6 +304,8 @@ export function regraPara(grupo: string, metodo: string, quem: QuemPede): ((r: R
   const regras = Object.hasOwn(POLITICA, `${grupo}.${metodo}`) ? POLITICA[`${grupo}.${metodo}`] : undefined;
   if (!regras) return undefined;
   const papeis: Papel[] = [];
+  // o membro de leitura do Regra+ (17/11/2026): a regra `leitura` primeiro, depois o que é público
+  if (quem.leitura) papeis.push('leitura');
   if (quem.membro && (quem.membro.perfil === 'entregador' || quem.membro.perfil === 'cozinha')) papeis.push(quem.membro.perfil);
   if (quem.cliente) papeis.push('cliente');
   else if (quem.plataforma) papeis.push('plataforma');

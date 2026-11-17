@@ -48,8 +48,9 @@ const MARCA = 'padrão-dos-textos: manter';
  * (WhatsApp, iFood, OpenRouteService) não precisam estar aqui.
  */
 export const NOMES_PROPRIOS = new Set(
-  // "Festa salva" (a marca, 05/11/2026): só o "Festa" em maiúscula
-  'Google WhatsApp PIX Supabase Vercel OpenRouteService Uber Lalamove iFood Natal Excel Gmail Resend Brasil Chrome Android iPhone Safari Instagram ViaCEP Paulo São Brasília Regra Fiorino Hono Postgres Windows Apple Microsoft Outlook Hotmail Yahoo Facebook Vimeo Festa'.split(' '),
+  // "Festa salva" (a marca, 05/11/2026): só o "Festa" em maiúscula. "Encomendas" (17/11/2026): o nome do sistema e da
+  // aba no Regra+ ("Regra+" passa pelo "Regra", ver `maiusculaPermitida`)
+  'Google WhatsApp PIX Supabase Vercel OpenRouteService Uber Lalamove iFood Natal Excel Gmail Resend Brasil Chrome Android iPhone Safari Instagram ViaCEP Paulo São Brasília Regra Fiorino Hono Postgres Windows Apple Microsoft Outlook Hotmail Yahoo Facebook Vimeo Festa Encomendas'.split(' '),
 );
 
 const minuscula = (s) => s.toLocaleLowerCase('pt-BR');
@@ -84,7 +85,8 @@ function maiusculaPermitida(palavra, depois) {
   const primeira = palavra.split('-')[0];
   if (!NOMES_PROPRIOS.has(primeira)) return false;
   if (primeira === 'São') return /^ Paulo/.test(depois);
-  if (primeira === 'Regra') return /^ 3/.test(depois);
+  // "Regra 3" e "Regra+" (o sistema do Regra 3, 17/11/2026)
+  if (primeira === 'Regra') return /^( 3|\+)/.test(depois);
   return true;
 }
 

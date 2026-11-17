@@ -16,6 +16,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { cors } from 'hono/cors';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
@@ -28,6 +29,7 @@ import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados }
 import { medicaoAtual, medirPedidos } from './medicao';
 import { comPrefixoDaLoja } from './prefixo-da-loja';
 import {
+  BIBLIOTECA,
   buffetDoPedido,
   configuracaoDosEnderecos,
   criarCatalogoNaMemoria,
@@ -141,6 +143,19 @@ import { contaSemSenha, METODOS_DA_LOJA_DE_TESTES, METODOS_SEM_ATALHO_DO_ADM, re
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
 import { COOKIE_DA_RAIZ, gravarCookieDaRaiz, lerBuffetDaRaiz } from './raiz';
 import { caminhoDosCookies, cookieDaSessao, criarSessoes, DURACAO_DA_SESSAO, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import {
+  ErroDeVinculo,
+  ErroDoRegramaisForaDoAr,
+  MENSAGEM_REGRAMAIS_BLOQUEADO,
+  MENSAGEM_REGRAMAIS_FORA_DO_AR,
+  MENSAGEM_REGRAMAIS_SEM_ABA,
+  MENSAGEM_REGRAMAIS_SEM_SESSAO,
+  MENSAGEM_REGRAMAIS_SEM_VINCULO,
+  papelNasEncomendas,
+  type ConferidorDoRegramais,
+  type EntradaDoRegramais,
+  type VinculosDoRegramais,
+} from './regramais';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -244,6 +259,12 @@ export interface OpcoesDoApp {
    * `dados/biblioteca`). Padrão: na memória deste processo.
    */
   biblioteca?: ArmazenamentoDoServidor;
+  /**
+   * Regra+ parte 1 (17/11/2026): a ponte do Regra+. Quem entrou no Regra+ chama esta API com o token dele
+   * (`Authorization: Bearer`, sem cookies, das `origens`) e é o ADM (ou leitura) da loja ligada ao buffet dele. Sem
+   * ela (sem as variáveis `REGRAMAIS_*`), um `Bearer` é ignorado como sempre foi.
+   */
+  regramais?: { conferidor: ConferidorDoRegramais; vinculos: VinculosDoRegramais; origens: readonly string[] };
 }
 
 /** Com a vitrine do Regra 3 fechada, o que continua aberto a todos lá: as cores e o logo da página de entrar. */
@@ -273,8 +294,24 @@ interface EntradaConferida {
 declare module 'hono' {
   interface ContextVariableMap {
     plataforma: EntradaConferida;
+    /** Regra+ (17/11/2026): quem chegou com o token do Regra+, já conferido, na loja ligada a ele (`buffet`). */
+    regramais: { entrada: EntradaDoRegramais; papel: 'adm' | 'leitura' };
+    /** Regra+: o token conferido (em todo pedido com ele, também nos vínculos, que não têm loja). */
+    entradaDoRegramais: EntradaDoRegramais;
   }
 }
+
+/** O pedido que o Regra+ manda: `Authorization: Bearer <token>` (o token, que pode vir vazio), ou `undefined`. */
+const tokenDoBearer = (c: Context): string | undefined => {
+  const m = /^Bearer(?:\s+(.*))?$/i.exec(c.req.header('Authorization')?.trim() ?? '');
+  return m ? (m[1] ?? '').trim() : undefined;
+};
+
+const MENSAGEM_PEDIDO_INVALIDO = 'Pedido inválido ao sistema.';
+const CAMINHO_DOS_VINCULOS = '/api/regramais/vinculos';
+const ehDosVinculos = (caminho: string) => caminho === CAMINHO_DOS_VINCULOS || caminho.startsWith(`${CAMINHO_DOS_VINCULOS}/`);
+/** As sessões (cookies) e a plataforma continuam só com cookie nesta parte: o token do Regra+ não entra lá. */
+const soComCookie = (caminho: string) => ['/api/sessao', '/api/plataforma'].some((p) => caminho === p || caminho.startsWith(`${p}/`));
 
 /** As mensagens da aba "Outros buffets". */
 export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome da loja.';
@@ -416,6 +453,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     previstas: Iterable<string> = [],
     todas = false,
   ): Promise<QuemPede & { perdida: boolean; nomeDoAdm?: string; lidas: Partial<Record<TipoDeSessao, SessaoConferida>> }> {
+    // Regra+ (17/11/2026): o token do Regra+ já conferido diz quem é, na loja ligada a ele; nenhum cookie é lido
+    const doRegramais = c.get('regramais');
+    if (doRegramais) {
+      await execucaoDo(c).precarregar([...CHAVES_DE_QUEM_PEDE, ...previstas]);
+      return { adm: doRegramais.papel === 'adm', leitura: doRegramais.papel === 'leitura', perdida: false, lidas: {} };
+    }
     // F4: a administradora da plataforma dentro de outro buffet (nesta aba) é o administrador dele; as sessões da
     // equipe e do cliente do Regra 3 não valem lá
     const entrada = c.get('plataforma');
@@ -525,14 +568,15 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * a área `cliente`, que não lê a sessão do administrador).
    */
   async function fechadoAoPublico(c: Context, quem: QuemPede): Promise<boolean> {
-    if (!fechadoAosClientes(c) || c.get('plataforma') || quem.adm || quem.membro) return false;
+    if (!fechadoAosClientes(c) || c.get('plataforma') || c.get('regramais') || quem.adm || quem.membro) return false;
     const adm = await sessoes.ler(c, 'adm', false);
     return !(adm && adm !== 'perdida' && adm.buffetId === REGRA_3 && adm.papel === 'adm' && (await podeNaLojaDeTestes(c, 'adm', adm.usuarioId)));
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
   function recusar(c: Context, quem: QuemPede & { perdida: boolean }) {
-    const entrou = quem.adm || !!quem.membro || !!quem.cliente;
+    // quem chegou pelo Regra+ já entrou (o token foi conferido): sem permissão é 403, nunca "entre de novo"
+    const entrou = quem.adm || !!quem.membro || !!quem.cliente || !!c.get('regramais');
     if (!entrou || quem.perdida) return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
     return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
   }
@@ -812,6 +856,28 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return c.json(rodada);
   });
 
+  /**
+   * Regra+ parte 1 (17/11/2026): a ponte. Só com `opcoes.regramais`; sem ela, nada daqui existe e um `Bearer` é
+   * ignorado como sempre foi. Com ela: o CORS só para as origens do Regra+ (sem credenciais: o navegador não manda
+   * cookies daqui) e, num pedido com `Bearer`, nenhum cookie vale (nem para achar o buffet).
+   */
+  const ponte = opcoes.regramais;
+  const comToken = (c: Context) => !!ponte && tokenDoBearer(c) !== undefined;
+  if (ponte) {
+    app.use(
+      '/api/*',
+      cors({ origin: [...ponte.origens], allowHeaders: ['Authorization', 'Content-Type', CABECALHO_DA_AREA, CABECALHO_DA_ABA], allowMethods: ['GET', 'POST', 'PUT', 'DELETE'] }),
+    );
+    // antes do buffet do endereço: a origem do pedido com o token e as rotas que continuam só com cookie
+    app.use('/api/*', async (c, next) => {
+      if (tokenDoBearer(c) === undefined) return next();
+      const origem = c.req.header('Origin');
+      if (origem !== undefined && !ponte.origens.includes(origem)) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 403);
+      if (soComCookie(c.req.path)) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 400);
+      await next();
+    });
+  }
+
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
   app.use(
@@ -820,20 +886,71 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       configuracao: enderecos,
       agora,
       cache: cacheDosBuffets,
-      // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar)
-      buffetDaRaiz: (c) => lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId,
+      // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar); com o
+      // token do Regra+, nenhum cookie (a loja vem do vínculo, logo abaixo)
+      buffetDaRaiz: (c) => (comToken(c) ? undefined : lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId),
       // o buffet suspenso pelo endereço com barra: só a entrada da plataforma desta aba, a mesma conferência de sempre
       // (as fotos e os logos mandam a aba no endereço: lida antes, como no middleware da entrada)
       liberarIndisponivel: async (c) => {
+        if (comToken(c)) return false;
         usarAbaDoEndereco(c);
         return (await entradaDaAba(c))?.modo === 'caminho';
       },
     }),
   );
+  /**
+   * Regra+: quem chega com o token. O Regra+ confere o token (fora do ar: 503, nunca os cookies); a conta bloqueada ou
+   * sem a aba não entra (o admin do Regra+ entra); os vínculos só para a administradora; nas outras rotas, a loja vem
+   * SÓ do vínculo do buffet do Regra+ (por cima do endereço, do cabeçalho da loja e de qualquer cookie) e precisa estar
+   * ativa. Depois daqui o middleware da plataforma não roda e `quemPede` não lê cookie nenhum.
+   */
+  if (ponte) {
+    app.use('/api/*', async (c, next) => {
+      const token = tokenDoBearer(c);
+      if (token === undefined) return next();
+      let entrada: EntradaDoRegramais | undefined;
+      try {
+        entrada = await ponte.conferidor.conferir(token);
+      } catch (erro) {
+        if (!(erro instanceof ErroDoRegramaisForaDoAr)) console.error('Não foi possível conferir o token do Regra+.', erro instanceof Error ? erro.message : erro);
+        return c.json({ erro: MENSAGEM_REGRAMAIS_FORA_DO_AR }, 503);
+      }
+      if (!entrada) return c.json({ erro: MENSAGEM_REGRAMAIS_SEM_SESSAO }, 401);
+      if (!entrada.admin && entrada.bloqueado !== null) return c.json({ erro: MENSAGEM_REGRAMAIS_BLOQUEADO, motivo: 'bloqueado' }, 403);
+      if (!entrada.admin && !entrada.temAba) return c.json({ erro: MENSAGEM_REGRAMAIS_SEM_ABA, motivo: 'sem-aba' }, 403);
+      let loja: ResumoDoBuffet | undefined;
+      try {
+        if (ehDosVinculos(c.req.path)) {
+          if (!(await ponte.vinculos.ehAdministradora(entrada.usuarioId))) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 403);
+          c.set('entradaDoRegramais', entrada);
+          return next();
+        }
+        const lojaId = await ponte.vinculos.lojaDoDono(entrada.donoId);
+        if (!lojaId) {
+          const semVinculo = { erro: MENSAGEM_REGRAMAIS_SEM_VINCULO, motivo: 'sem-vinculo' };
+          if (c.req.path !== '/api/regramais/entrada') return c.json(semVinculo, 404);
+          return c.json({ ...semVinculo, plataforma: await ponte.vinculos.ehAdministradora(entrada.usuarioId) }, 404);
+        }
+        loja = await catalogo.porId?.(lojaId);
+      } catch (erro) {
+        console.error('Não foi possível achar a loja do Regra+.', erro instanceof Error ? erro.message : erro);
+        return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
+      }
+      if (!loja || loja.situacao !== 'ativo') return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
+      const subdominio = loja.subdominios[0] ?? '';
+      c.set('buffet', { id: loja.id, subdominio, situacao: loja.situacao });
+      // os links (e-mails, "Sua vitrine") pela loja com barra da loja ligada, nunca a do endereço
+      c.set('prefixoDaLoja', subdominio ? `/${subdominio}` : '');
+      c.set('enderecoNovo', '');
+      c.set('entradaDoRegramais', entrada);
+      c.set('regramais', { entrada, papel: papelNasEncomendas(entrada) });
+      await next();
+    });
+  }
   // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
-  // respondem; todo o resto pede para entrar
+  // respondem; todo o resto pede para entrar (o Regra+ já entrou: os vínculos não têm loja)
   app.use('/api/*', async (c, next) => {
-    if (c.get('raiz') && !c.get('buffet') && !ROTAS_DA_RAIZ_SEM_BUFFET.includes(`${c.req.method} ${c.req.path}`)) {
+    if (c.get('raiz') && !c.get('buffet') && !c.get('entradaDoRegramais') && !ROTAS_DA_RAIZ_SEM_BUFFET.includes(`${c.req.method} ${c.req.path}`)) {
       return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
     }
     await next();
@@ -956,7 +1073,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não); pelo
   // caminho, as sessões também (o `GET /api/sessao` daquele endereço vê a plataforma), só a plataforma não
   app.use('/api/*', async (c, next) => {
-    if (!c.get('buffet') || c.req.path.startsWith('/api/plataforma/')) return next();
+    // o Regra+ (17/11/2026): a loja já veio do vínculo; a entrada da plataforma (cookie) não vale
+    if (!c.get('buffet') || c.get('entradaDoRegramais') || c.req.path.startsWith('/api/plataforma/')) return next();
     if (c.req.path.startsWith('/api/sessao') && modoDaEntrada(c) !== 'caminho') return next();
     usarAbaDoEndereco(c);
     const entrada = await entradaDaAba(c);
@@ -973,6 +1091,64 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!c.get('buffet')) return c.json({ versao: 0 });
     return c.json({ versao: await fonte.versao(buffetDoPedido(c).id) });
   });
+
+  // Regra+ parte 1 (17/11/2026): as rotas da ponte (só com a opção; quem pede já foi conferido no middleware dela)
+  if (ponte) {
+    /** A loja como o Regra+ mostra: o id, o nome e o endereço público da vitrine (`<origem>/<nome da loja>`). */
+    const lojaParaORegramais = (c: Context, loja: { id: string; nome: string; subdominio: string }) => ({
+      id: loja.id,
+      nome: loja.nome,
+      endereco: `${origemDoPedido(c)}/${loja.subdominio}`,
+    });
+    const semSessao = (c: Context) => c.json({ erro: MENSAGEM_REGRAMAIS_SEM_SESSAO }, 401);
+    const foraDoAr = (c: Context, erro: unknown) => {
+      console.error('Ponte do Regra+.', erro instanceof Error ? erro.message : erro);
+      return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
+    };
+
+    app.get('/api/regramais/entrada', async (c) => {
+      const doRegramais = c.get('regramais');
+      if (!doRegramais) return semSessao(c);
+      const buffet = buffetDoPedido(c);
+      try {
+        const [nome, plataforma] = await Promise.all([nomeOficial(buffet.id), ponte.vinculos.ehAdministradora(doRegramais.entrada.usuarioId)]);
+        return c.json({ loja: lojaParaORegramais(c, { id: buffet.id, nome: nome ?? '', subdominio: buffet.subdominio }), papel: doRegramais.papel, plataforma });
+      } catch (erro) {
+        return foraDoAr(c, erro);
+      }
+    });
+
+    // os vínculos: só a administradora da plataforma no Regra+ (conferida no middleware)
+    app.get(CAMINHO_DOS_VINCULOS, async (c) => {
+      if (!c.get('entradaDoRegramais')) return semSessao(c);
+      try {
+        const [vinculos, lojas] = await Promise.all([ponte.vinculos.listar(), catalogo.listar?.() ?? []]);
+        return c.json({
+          vinculos,
+          lojas: lojas
+            .filter((b) => b.id !== BIBLIOTECA && (b.situacao === 'ativo' || b.situacao === 'suspenso'))
+            .map((b) => lojaParaORegramais(c, { id: b.id, nome: b.nome, subdominio: b.subdominios[0] ?? '' })),
+        });
+      } catch (erro) {
+        return foraDoAr(c, erro);
+      }
+    });
+    const mudarVinculo = async (c: Context, mudanca: () => Promise<void>) => {
+      if (!c.get('entradaDoRegramais')) return semSessao(c);
+      try {
+        await mudanca();
+      } catch (erro) {
+        if (erro instanceof ErroDeVinculo) return c.json({ erro: erro.message }, 400);
+        return foraDoAr(c, erro);
+      }
+      return c.body(null, 204);
+    };
+    app.put(`${CAMINHO_DOS_VINCULOS}/:donoId`, async (c) => {
+      const buffetId = texto((await lerCorpo(c)).buffetId);
+      return mudarVinculo(c, () => ponte.vinculos.ligar(c.req.param('donoId'), buffetId));
+    });
+    app.delete(`${CAMINHO_DOS_VINCULOS}/:donoId`, (c) => mudarVinculo(c, () => ponte.vinculos.desligar(c.req.param('donoId'))));
+  }
 
   /**
    * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
@@ -1006,6 +1182,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   }
 
   async function levarAoLinkNovo(c: Context, novo: string) {
+    // o Regra+ não tem sessões de cookie para levar (e os cookies do pedido não valem para ele)
+    if (c.get('entradaDoRegramais')) return;
     const caminho = `/${novo}/api`;
     await sessoes.levarPara(c, caminho);
     for (const [nome, valor] of Object.entries(getCookie(c))) {
@@ -1615,7 +1793,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * `app_metadata` nem por algo que a tela manda. `adm`: a sessão de administrador já lida neste pedido.
    */
   async function ehAdministradorDaPlataforma(c: Context, adm?: SessaoConferida): Promise<boolean> {
-    if (buffetDoPedido(c).id !== REGRA_3) return false;
+    // o Regra+ (17/11/2026): nunca pelo cookie de administradora que estiver no navegador
+    if (buffetDoPedido(c).id !== REGRA_3 || c.get('entradaDoRegramais')) return false;
     const sessao = adm ?? (await sessoes.ler(c, 'adm', false));
     if (!sessao || sessao === 'perdida' || sessao.buffetId !== REGRA_3 || sessao.papel !== 'adm') return false;
     return administradores.eh(sessao.usuarioId);
@@ -1627,7 +1806,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * ela é (o usuário, o e-mail e o nome da sessão) ou `undefined`.
    */
   async function daPlataformaNaLojaDeTestes(c: Context): Promise<AdministradoraNaLojaDeTestes | undefined> {
-    if (c.get('plataforma') || buffetDoPedido(c).id !== REGRA_3) return undefined;
+    if (c.get('plataforma') || c.get('entradaDoRegramais') || buffetDoPedido(c).id !== REGRA_3) return undefined;
     const sessao = await sessoes.ler(c, 'adm', false);
     if (!sessao || sessao === 'perdida' || !(await ehAdministradorDaPlataforma(c, sessao)) || !sessao.email) return undefined;
     return { usuarioId: sessao.usuarioId, email: sessao.email, nome: nomeDasDeclaracoes({ ...sessao.declaracoes, email: sessao.email }) };

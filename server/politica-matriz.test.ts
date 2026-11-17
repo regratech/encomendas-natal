@@ -40,6 +40,8 @@ const LIBERADOS: Record<Papel, string[]> = {
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
   // o pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente
   plataforma: [...PUBLICOS, 'pedidos.criarDeTeste', 'frete.calcular'],
+  // o membro de leitura do Regra+ (17/11/2026): nesta parte, só o público (cada parte seguinte libera os de ler)
+  leitura: PUBLICOS,
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });
@@ -49,6 +51,7 @@ const QUEM: Record<Papel, Parameters<typeof regraPara>[2]> = {
   entregador: { adm: false, membro: membro('entregador') },
   cozinha: { adm: false, membro: membro('cozinha') },
   plataforma: { adm: false, plataforma: { usuarioId: 'u', email: 'dona@ex.com', nome: 'Dona' } },
+  leitura: { adm: false, leitura: true },
 };
 
 describe('a vitrine sem login', () => {
@@ -91,13 +94,14 @@ describe('a política cobre todos os métodos dos repositórios', () => {
     const repos = criarRepositoriosRemotos('/api', adm.buscar);
     await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
     await repos.entregadores.salvar({ nome: 'Zé', telefones: ['(11) 91111-1111'], vinculo: 'buffet', login: 'ze@equipe.com', senha: 'entrega1' });
-    // a administradora da plataforma (o papel `plataforma`) é conferida em `pedido-de-teste.test.ts` (precisa do Regra 3)
-    const papeis: Record<Exclude<Papel, 'plataforma'>, ReturnType<typeof navegador>> = { anonimo: navegador(app), cliente: navegador(app), entregador: navegador(app), cozinha: navegador(app) };
+    // a administradora da plataforma (o papel `plataforma`) é conferida em `pedido-de-teste.test.ts` (precisa do Regra 3);
+    // o membro de leitura do Regra+ (o papel `leitura`, pelo token), em `regramais-ponte.test.ts`
+    const papeis: Record<Exclude<Papel, 'plataforma' | 'leitura'>, ReturnType<typeof navegador>> = { anonimo: navegador(app), cliente: navegador(app), entregador: navegador(app), cozinha: navegador(app) };
     await papeis.cliente.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     await papeis.entregador.postar('/api/sessao/entrar', { email: 'ze@equipe.com', senha: 'entrega1' });
     await papeis.cozinha.postar('/api/sessao/entrar', { email: 'rita@equipe.com', senha: 'cozinha1' });
 
-    for (const [papel, n] of Object.entries(papeis) as [Exclude<Papel, 'plataforma'>, ReturnType<typeof navegador>][]) {
+    for (const [papel, n] of Object.entries(papeis) as [Exclude<Papel, 'plataforma' | 'leitura'>, ReturnType<typeof navegador>][]) {
       for (const m of metodos.filter((x) => !LIBERADOS[papel].includes(x))) {
         const [grupo, metodo] = m.split('.');
         const versao = armazenamento.versao();

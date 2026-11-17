@@ -46,6 +46,7 @@ describe('padrão dos textos (frase)', () => {
     expect(emFrase('Entrar Com Google ou WhatsApp em São Paulo')).toBe('Entrar com Google ou WhatsApp em São Paulo');
     expect(emFrase('E-Mail Do Cliente')).toBe('E-mail do cliente');
     expect(emFrase('Regra a Conectar · Regra 3')).toBe('Regra a conectar · Regra 3');
+    expect(emFrase('A sessão do Regra+ na aba Encomendas da Regra')).toBe('A sessão do Regra+ na aba Encomendas da regra');
     expect(emFrase(' Pedidos Selecionados', true)).toBe(' pedidos selecionados');
   });
 });

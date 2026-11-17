@@ -8,6 +8,12 @@ import { BIBLIOTECA } from './buffets';
 
 export const MENSAGEM_LOJA_JA_LIGADA = 'Esta loja já está ligada a outro buffet.';
 export const MENSAGEM_LOJA_NAO_ENCONTRADA = 'Loja não encontrada.';
+/** As respostas da ponte (`app.ts`) a quem chega do Regra+ com o token dele (textos provisórios, para a aprovação da dona). */
+export const MENSAGEM_REGRAMAIS_SEM_SESSAO = 'Sua sessão do Regra+ terminou. Entre de novo.';
+export const MENSAGEM_REGRAMAIS_SEM_VINCULO = 'Esta conta ainda não está ligada a uma loja de Encomendas. Fale com a Regra 3.';
+export const MENSAGEM_REGRAMAIS_BLOQUEADO = 'A aba Encomendas está bloqueada para esta conta.';
+export const MENSAGEM_REGRAMAIS_SEM_ABA = 'A aba Encomendas não está liberada para esta conta.';
+export const MENSAGEM_REGRAMAIS_FORA_DO_AR = 'Não foi possível conferir o acesso agora. Tente de novo em instantes.';
 
 export class ErroDeVinculo extends Error {}
 
