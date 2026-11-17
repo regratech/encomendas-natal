@@ -932,6 +932,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           return c.json({ ...semVinculo, plataforma: await ponte.vinculos.ehAdministradora(entrada.usuarioId) }, 404);
         }
         loja = await catalogo.porId?.(lojaId);
+        // a Loja de Testes (a regra de 11/11/2026, "ninguém além de mim"): ligada ao Regra 3, com a opção, só a
+        // administradora da plataforma no Regra+ entra; a equipe do dono, não
+        if (loja?.id === REGRA_3 && opcoes.regra3SoDaPlataforma && !(await ponte.vinculos.ehAdministradora(entrada.usuarioId))) {
+          return c.json({ erro: MENSAGEM_REGRAMAIS_SEM_ABA, motivo: 'sem-aba' }, 403);
+        }
       } catch (erro) {
         console.error('Não foi possível achar a loja do Regra+.', erro instanceof Error ? erro.message : erro);
         return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
@@ -1094,11 +1099,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // Regra+ parte 1 (17/11/2026): as rotas da ponte (só com a opção; quem pede já foi conferido no middleware dela)
   if (ponte) {
-    /** A loja como o Regra+ mostra: o id, o nome e o endereço público da vitrine (`<origem>/<nome da loja>`). */
+    /**
+     * A loja como o Regra+ mostra: o id, o nome e o endereço público da vitrine, `https://<domínio principal>/<nome da
+     * loja>` (o Regra 3, `/regra3`); sem o domínio principal configurado, a origem deste pedido.
+     */
     const lojaParaORegramais = (c: Context, loja: { id: string; nome: string; subdominio: string }) => ({
       id: loja.id,
       nome: loja.nome,
-      endereco: `${origemDoPedido(c)}/${loja.subdominio}`,
+      endereco: `${enderecos.dominioPrincipal ? `https://${enderecos.dominioPrincipal}` : origemDoPedido(c)}/${loja.subdominio}`,
     });
     const semSessao = (c: Context) => c.json({ erro: MENSAGEM_REGRAMAIS_SEM_SESSAO }, 401);
     const foraDoAr = (c: Context, erro: unknown) => {
@@ -1530,7 +1538,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const { grupo, metodo, args = [] } = corpo ?? {};
     const alvo = typeof grupo === 'string' && Object.hasOwn(FORMA_DOS_REPOSITORIOS, grupo) ? FORMA_DOS_REPOSITORIOS[grupo] : undefined;
     const funcao = alvo && typeof metodo === 'string' && Object.hasOwn(alvo, metodo) ? alvo[metodo] : undefined;
-    if (typeof funcao !== 'function' || !Array.isArray(args)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
+    if (typeof funcao !== 'function' || !Array.isArray(args)) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 400);
     const previstas = chavesPrevistas(grupo as string, metodo as string, args);
     const medicao = medicaoAtual();
     if (medicao) medicao.rotulo = `${grupo as string}.${metodo as string}`;

@@ -44,6 +44,8 @@ const BUFFETS = [
 const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
 const ORIGEM = 'https://regramais.exemplo.test';
 const API = 'https://menu.festasalva.com.br';
+/** O endereço público das vitrines: o domínio principal da configuração (`DOMINIO_PRINCIPAL`). */
+const VITRINE = 'https://exemplo.test';
 
 const entrada = (e: Partial<EntradaDoRegramais> = {}): EntradaDoRegramais => ({
   usuarioId: 'u1',
@@ -66,9 +68,12 @@ const TOKENS: Record<string, EntradaDoRegramais> = {
   'tk-sem-vinculo': entrada({ usuarioId: 'u7', donoId: 'd7' }),
   'tk-parada': entrada({ usuarioId: 'u8', donoId: 'd8' }),
   'tk-plataforma': entrada({ usuarioId: 'u9', donoId: 'd9' }),
+  // o dono d3 é ligado ao Regra 3 no teste da Loja de Testes
+  'tk-r3-editor': entrada({ usuarioId: 'u10', donoId: 'd3', papel: 'editor' }),
+  'tk-r3-plataforma': entrada({ usuarioId: 'u9', donoId: 'd3' }),
 };
 
-async function montar(opcoes: { conferidor?: ConferidorDoRegramais; semPonte?: boolean; configuracao?: typeof PRODUCAO } = {}) {
+async function montar(opcoes: { conferidor?: ConferidorDoRegramais; semPonte?: boolean; configuracao?: typeof PRODUCAO; regra3SoDaPlataforma?: boolean } = {}) {
   const bancos = criarBancosNaMemoria();
   const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: true });
   const falsa = criarAutenticacaoFalsa();
@@ -85,6 +90,7 @@ async function montar(opcoes: { conferidor?: ConferidorDoRegramais; semPonte?: b
     membros,
     buffets: { catalogo, configuracao: opcoes.configuracao ?? PRODUCAO },
     ...(!opcoes.semPonte && { regramais }),
+    ...(opcoes.regra3SoDaPlataforma && { regra3SoDaPlataforma: true }),
   });
   // um veículo em cada loja, para saber de quem são os dados lidos
   await noBuffet(fonte, LOJA_A, ['encomendas:veiculos'], (r) => r.veiculos.salvar({ id: 'va', nome: 'Carro da A', placa: 'AAA1A11' } as never));
@@ -138,7 +144,7 @@ describe('a ponte do Regra+', () => {
   it('entrada do dono ligado', async () => {
     const { pedir } = await montar();
     const r = await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-dono'));
-    expect(r).toEqual({ status: 200, corpo: { loja: { id: LOJA_A, nome: 'Loja A', endereco: `${API}/fulano` }, papel: 'adm', plataforma: false } });
+    expect(r).toEqual({ status: 200, corpo: { loja: { id: LOJA_A, nome: 'Loja A', endereco: `${VITRINE}/fulano` }, papel: 'adm', plataforma: false } });
     // o editor do Regra+ também é ADM nas Encomendas
     expect((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-editor'))).corpo?.papel).toBe('adm');
   });
@@ -270,10 +276,10 @@ describe('a ponte do Regra+', () => {
       { donoId: 'd8', buffetId: PARADA },
     ]);
     expect(lista.corpo?.lojas).toEqual([
-      { id: REGRA_3, nome: 'Regra 3', endereco: `${API}/regra3` },
-      { id: LOJA_A, nome: 'Loja A', endereco: `${API}/fulano` },
-      { id: LOJA_B, nome: 'Loja B', endereco: `${API}/outro` },
-      { id: PARADA, nome: 'Parada', endereco: `${API}/parado` },
+      { id: REGRA_3, nome: 'Regra 3', endereco: `${VITRINE}/regra3` },
+      { id: LOJA_A, nome: 'Loja A', endereco: `${VITRINE}/fulano` },
+      { id: LOJA_B, nome: 'Loja B', endereco: `${VITRINE}/outro` },
+      { id: PARADA, nome: 'Parada', endereco: `${VITRINE}/parado` },
     ]);
     const ligar = (dono: string, buffetId: string, token = 'tk-plataforma') => pedir(`${API}/api/regramais/vinculos/${dono}`, token, { method: 'PUT', body: JSON.stringify({ buffetId }) });
     expect((await ligar('d2', LOJA_B)).status).toBe(204);
@@ -289,5 +295,24 @@ describe('a ponte do Regra+', () => {
     expect(await vinculos.lojaDoDono('d1')).toBe(LOJA_A);
     // sem o token: não entra
     expect((await pedir(`${API}/fulano/api/regramais/vinculos`, undefined)).status).toBe(401);
+  });
+
+  it('a Loja de Testes: ligada ao Regra 3, com a opção, só a administradora entra', async () => {
+    const { pedir, vinculos } = await montar({ regra3SoDaPlataforma: true });
+    await vinculos.ligar('d3', REGRA_3);
+    expect(await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-r3-editor'))).toEqual({ status: 403, corpo: { erro: MENSAGEM_REGRAMAIS_SEM_ABA, motivo: 'sem-aba' } });
+    expect(await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-r3-plataforma'))).toEqual({
+      status: 200,
+      corpo: { loja: { id: REGRA_3, nome: 'Regra 3', endereco: `${VITRINE}/regra3` }, papel: 'adm', plataforma: true },
+    });
+    // sem a opção, a equipe do dono entra no Regra 3 como em qualquer loja
+    const semOpcao = await montar();
+    await semOpcao.vinculos.ligar('d3', REGRA_3);
+    expect((await corpo(semOpcao.pedir(`${API}/api/regramais/entrada`, 'tk-r3-editor'))).status).toBe(200);
+  });
+
+  it('sem o domínio principal configurado, o endereço da vitrine sai da origem do pedido', async () => {
+    const { pedir } = await montar({ configuracao: configuracaoDosEnderecos({ NODE_ENV: 'production' }) });
+    expect(((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-dono'))).corpo?.loja as { endereco: string }).endereco).toBe(`${API}/fulano`);
   });
 });
