@@ -6,7 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BIBLIOTECA } from './buffets';
 
-export const MENSAGEM_LOJA_JA_LIGADA = 'Esta loja já está ligada a outro buffet do Regra+.';
+export const MENSAGEM_LOJA_JA_LIGADA = 'Esta loja já está ligada a outro buffet.';
 export const MENSAGEM_LOJA_NAO_ENCONTRADA = 'Loja não encontrada.';
 
 export class ErroDeVinculo extends Error {}
@@ -60,7 +60,7 @@ export function criarVinculosSupabase(cliente: SupabaseClient): VinculosDoRegram
     async lojaDoDono(donoId) {
       if (!UUID.test(donoId)) return undefined;
       const { data, error } = await cliente.from('vinculos_do_regramais').select('buffet_id').eq('regramais_dono_id', donoId).maybeSingle();
-      if (error) throw falha('Vínculo do Regra+', error);
+      if (error) throw falha('Vínculo do buffet', error);
       return (data as { buffet_id: string } | null)?.buffet_id;
     },
     async listar() {
@@ -68,7 +68,7 @@ export function criarVinculosSupabase(cliente: SupabaseClient): VinculosDoRegram
       // de 1000 em 1000 (o limite de linhas por resposta do Supabase)
       for (let inicio = 0; ; inicio += 1000) {
         const { data, error } = await cliente.from('vinculos_do_regramais').select('regramais_dono_id, buffet_id').order('regramais_dono_id').range(inicio, inicio + 999);
-        if (error) throw falha('Vínculos do Regra+', error);
+        if (error) throw falha('Vínculos dos buffets', error);
         const linhas = (data ?? []) as { regramais_dono_id: string; buffet_id: string }[];
         for (const l of linhas) lista.push({ donoId: l.regramais_dono_id, buffetId: l.buffet_id });
         if (linhas.length < 1000) return lista;
@@ -81,17 +81,17 @@ export function criarVinculosSupabase(cliente: SupabaseClient): VinculosDoRegram
       const codigo = (error as { code?: string }).code;
       if (codigo === '23505') throw new ErroDeVinculo(MENSAGEM_LOJA_JA_LIGADA);
       if (codigo === '23503' || codigo === '23514') throw new ErroDeVinculo(MENSAGEM_LOJA_NAO_ENCONTRADA);
-      throw falha('Ligar o buffet do Regra+', error);
+      throw falha('Ligar o buffet', error);
     },
     async desligar(donoId) {
       if (!UUID.test(donoId)) return;
       const { error } = await cliente.from('vinculos_do_regramais').delete().eq('regramais_dono_id', donoId);
-      if (error) throw falha('Desligar o buffet do Regra+', error);
+      if (error) throw falha('Desligar o buffet', error);
     },
     async ehAdministradora(usuarioId) {
       if (!UUID.test(usuarioId)) return false;
       const { data, error } = await cliente.from('administradores_da_plataforma_no_regramais').select('regramais_usuario_id').eq('regramais_usuario_id', usuarioId).maybeSingle();
-      if (error) throw falha('Administradoras do Regra+', error);
+      if (error) throw falha('Administradoras da plataforma', error);
       return !!data;
     },
   };
