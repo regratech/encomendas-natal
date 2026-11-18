@@ -1610,7 +1610,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (painel.buffet) resultado = { ...painel, buffet: { ...painel.buffet, nome: (await nomeOficial(buffetDoPedido(c).id)) ?? '' } };
     }
     // o rodapé dos buffets (05/11/2026): a loja de outro buffet sabe que é de outro (o Regra 3 não recebe o campo)
-    if (!quem.adm && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
+    if (!quem.adm && !quem.leitura && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
       return c.json({ resultado: { ...resultado, outroBuffet: true }, vazio: false });
     }
     // o cliente fez um pedido: o e-mail aos administradores do buffet (04/11/2026), depois de gravado
@@ -1718,9 +1718,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.get('/api/midia/comprovante/:pedidoId', async (c) => {
     const pedidoId = c.req.param('pedidoId');
     const quem = await quemPede(c, ['encomendas:pedidos']);
-    if (!quem.adm && !quem.cliente) return recusar(c, quem);
+    // o membro de leitura do Regra+ (18/11/2026) vê o comprovante como o administrador, na loja ligada a ele
+    const vePedidosDaLoja = quem.adm || !!quem.leitura;
+    if (!vePedidosDaLoja && !quem.cliente) return recusar(c, quem);
     const pedido = await comRepos(c, ['encomendas:pedidos'], (repos) => repos.pedidos.obter(pedidoId));
-    if (!pedido?.comprovante || (!quem.adm && pedido.contaId !== quem.cliente?.id)) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    if (!pedido?.comprovante || (!vePedidosDaLoja && pedido.contaId !== quem.cliente?.id)) return c.json({ erro: 'Arquivo não encontrado' }, 404);
     return servirArquivo(c, `encomendas:comprovante:${pedido.id}`, 'private, no-store', TIPOS_DO_COMPROVANTE);
   });
 

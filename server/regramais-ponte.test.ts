@@ -154,8 +154,8 @@ describe('a ponte do Regra+', () => {
     expect((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-leitura'))).corpo?.papel).toBe('leitura');
     const salvar = await corpo(chamar(`${API}/api/repositorio`, 'tk-leitura', 'produtos', 'salvar', [{ id: 'p1', nome: 'Panetone' }]));
     expect(salvar.status).toBe(403);
-    // nem o que só o ADM lê
-    expect((await corpo(chamar(`${API}/api/repositorio`, 'tk-leitura', 'veiculos', 'listar'))).status).toBe(403);
+    // nem o que só o ADM grava
+    expect((await corpo(chamar(`${API}/api/repositorio`, 'tk-leitura', 'veiculos', 'salvar', [{ id: 'v9', nome: 'X', placa: 'ZZZ9Z99' }]))).status).toBe(403);
   });
 
   it('dono ADM grava na loja dele', async () => {
@@ -188,8 +188,9 @@ describe('a ponte do Regra+', () => {
     // com o token, vale o Regra+
     expect(await veiculos(chamar('https://outro.exemplo.test/api/repositorio', 'tk-dono', 'veiculos', 'listar', [], { Cookie: cookie }))).toEqual(['Carro da A']);
     expect(await veiculos(chamar(`${API}/outro/api/repositorio`, 'tk-dono', 'veiculos', 'listar', [], { Cookie: cookie }))).toEqual(['Carro da A']);
-    // o de leitura com o cookie de ADM de B continua só leitura
-    expect((await corpo(chamar('https://outro.exemplo.test/api/repositorio', 'tk-leitura', 'veiculos', 'listar', [], { Cookie: cookie }))).status).toBe(403);
+    // o de leitura com o cookie de ADM de B continua só leitura, e lê a loja ligada (a A)
+    expect(await veiculos(chamar('https://outro.exemplo.test/api/repositorio', 'tk-leitura', 'veiculos', 'listar', [], { Cookie: cookie }))).toEqual(['Carro da A']);
+    expect((await corpo(chamar('https://outro.exemplo.test/api/repositorio', 'tk-leitura', 'veiculos', 'salvar', [{ id: 'v8', nome: 'Y', placa: 'YYY8Y88' }], { Cookie: cookie }))).status).toBe(403);
   });
 
   it('loja suspensa ou em exclusão', async () => {

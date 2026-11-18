@@ -48,8 +48,8 @@ export interface QuemPede {
   plataforma?: AdministradoraNaLojaDeTestes;
   /**
    * Regra+ parte 1 (17/11/2026): o membro de leitura da equipe do Regra+ na loja ligada ao buffet dele (o papel
-   * `leitura`, conferido no servidor pelo token). Nesta parte nenhum método tem regra `leitura`: cada parte seguinte
-   * acrescenta os de ler das telas que traz.
+   * `leitura`, conferido no servidor pelo token). Só os métodos de ler das telas do Regra+ têm regra `leitura`: cada parte
+   * acrescenta os da tela que traz (parte 2: os de Pedidos).
    */
   leitura?: boolean;
 }
@@ -82,6 +82,15 @@ type Regra = (r: Repositorios, args: unknown[], quem: Required<QuemPede>) => Pro
 export const contaSemSenha = (c: Conta): Conta => ({ ...c, resumoDaSenha: '' });
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/**
+ * Regra+ parte 2 (18/11/2026): o membro de leitura vê o mesmo que o administrador recebe (o método do repositório
+ * como está, sem recorte). Quem grava continua só com o administrador.
+ */
+const comoAdm =
+  (grupo: keyof Repositorios, metodo: string): Regra =>
+  (r, args) =>
+    Promise.resolve((r[grupo] as unknown as Record<string, (...a: unknown[]) => unknown>)[metodo](...args));
 
 /** O que a conta do preço precisa: os produtos, as receitas, os preços, as embalagens e o estoque (insumos e preparos). */
 async function dadosDoPreco(r: Repositorios) {
@@ -174,9 +183,10 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'receitas.listar': { anonimo: async () => [] },
   'precos.obter': { anonimo: async () => ({}) },
   // só os campos públicos (pagamento, retirada, contatos do rodapé e o modo da loja): o resto fica com o administrador
-  'configuracao.obter': { anonimo: async (r) => configuracaoPublica(await r.configuracao.obter()) },
+  'configuracao.obter': { leitura: comoAdm('configuracao', 'obter'), anonimo: async (r) => configuracaoPublica(await r.configuracao.obter()) },
   'identidade.obter': { anonimo: (r) => r.identidade.obter() },
   'pedidos.obter': {
+    leitura: comoAdm('pedidos', 'obter'),
     anonimo: async (r, [id]) => pedidoPara(await r.pedidos.obter(texto(id))),
     cliente: async (r, [id], q) => pedidoPara(await r.pedidos.obter(texto(id)), q.cliente.id),
     // a administradora da plataforma vê inteiro só o pedido de teste dela (a página "Encomenda recebida")
@@ -220,7 +230,13 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
     cliente: (r, [pedidoId, , nota, comentario], q) => r.avaliacoes.avaliar(texto(pedidoId), q.cliente.id, nota as number, comentario as string | undefined),
   },
   'avaliacoes.daLoja': { anonimo: (r) => r.avaliacoes.daLoja() },
-  'avaliacoes.listar': {},
+  'avaliacoes.listar': { leitura: comoAdm('avaliacoes', 'listar') },
+  // as telas de Pedidos do Regra+ (18/11/2026): só ler; gravar continua só com o administrador
+  'pedidos.listar': { leitura: comoAdm('pedidos', 'listar') },
+  'veiculos.listar': { leitura: comoAdm('veiculos', 'listar') },
+  'entregadores.listar': { leitura: comoAdm('entregadores', 'listar') },
+  // padrão-dos-textos: manter (a chave do método, sem acento)
+  'notificacoes.doPedido': { leitura: comoAdm('notificacoes', 'doPedido') },
   'avaliacoes.responder': {},
   'avaliacoes.esconder': {},
   'pedidos.criar': {

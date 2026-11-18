@@ -40,8 +40,8 @@ const LIBERADOS: Record<Papel, string[]> = {
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
   // o pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente
   plataforma: [...PUBLICOS, 'pedidos.criarDeTeste', 'frete.calcular'],
-  // o membro de leitura do Regra+ (17/11/2026): nesta parte, só o público (cada parte seguinte libera os de ler)
-  leitura: PUBLICOS,
+  // o membro de leitura do Regra+ (18/11/2026): o público e os métodos de ler das telas de Pedidos (parte 2)
+  leitura: [...PUBLICOS, 'pedidos.listar', 'veiculos.listar', 'entregadores.listar', 'avaliacoes.listar', 'notificacoes.doPedido'],
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });
