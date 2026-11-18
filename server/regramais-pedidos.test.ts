@@ -112,9 +112,16 @@ describe('Pedidos no Regra+: leitura', () => {
     const gravacoes: [string, string, unknown[]][] = [
       ['pedidos', 'salvar', [pedidoA]],
       ['pedidos', 'cancelar', [pedidoA.id]],
+      ['pedidos', 'reabrir', [pedidoA.id]],
+      ['pedidos', 'excluir', [pedidoA.id]],
+      ['pedidos', 'restaurar', [pedidoA.id]],
+      ['pedidos', 'apagar', [pedidoA.id]],
       ['pedidos', 'mudarEmLote', [{}]],
+      ['pedidos', 'atribuirEntrega', [pedidoA.id, {}]],
       ['avaliacoes', 'responder', [pedidoA.id, 'Obrigada']],
+      ['avaliacoes', 'esconder', [pedidoA.id]],
       ['veiculos', 'salvar', [{ id: 'v2', nome: 'Outro', placa: 'CCC3C33' }]],
+      ['veiculos', 'remover', ['v1']],
     ];
     for (const [grupo, metodo, args] of gravacoes) {
       expect([`${grupo}.${metodo}`, (await chamar('tk-leitura', grupo, metodo, args)).status]).toEqual([`${grupo}.${metodo}`, 403]);
