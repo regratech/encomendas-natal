@@ -900,10 +900,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   );
   /**
    * Regra+: quem chega com o token. O Regra+ confere o token (fora do ar: 503, nunca os cookies); a conta bloqueada ou
-   * sem a aba não entra (o admin do Regra+ entra); os vínculos só para a administradora; nas outras rotas, a loja vem
+   * sem a aba não entra (o admin do Regra+ entra); os vínculos só para quem é da plataforma (admin do Regra+ ou a lista da mão); nas outras rotas, a loja vem
    * SÓ do vínculo do buffet do Regra+ (por cima do endereço, do cabeçalho da loja e de qualquer cookie) e precisa estar
    * ativa. Depois daqui o middleware da plataforma não roda e `quemPede` não lê cookie nenhum.
    */
+  /** Regra de 19/11/2026: toda conta admin do Regra+ é da plataforma; a tabela da mão segue como fonte extra (sem consulta ao banco quando é admin). */
+  const daPlataformaNoRegramais = async (e: EntradaDoRegramais) => e.admin || (await ponte!.vinculos.ehAdministradora(e.usuarioId));
   if (ponte) {
     app.use('/api/*', async (c, next) => {
       const token = tokenDoBearer(c);
@@ -921,7 +923,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       let loja: ResumoDoBuffet | undefined;
       try {
         if (ehDosVinculos(c.req.path)) {
-          if (!(await ponte.vinculos.ehAdministradora(entrada.usuarioId))) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 403);
+          if (!(await daPlataformaNoRegramais(entrada))) return c.json({ erro: MENSAGEM_PEDIDO_INVALIDO }, 403);
           c.set('entradaDoRegramais', entrada);
           return next();
         }
@@ -929,12 +931,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         if (!lojaId) {
           const semVinculo = { erro: MENSAGEM_REGRAMAIS_SEM_VINCULO, motivo: 'sem-vinculo' };
           if (c.req.path !== '/api/regramais/entrada') return c.json(semVinculo, 404);
-          return c.json({ ...semVinculo, plataforma: await ponte.vinculos.ehAdministradora(entrada.usuarioId) }, 404);
+          return c.json({ ...semVinculo, plataforma: await daPlataformaNoRegramais(entrada) }, 404);
         }
         loja = await catalogo.porId?.(lojaId);
         // a Loja de Testes (a regra de 11/11/2026, "ninguém além de mim"): ligada ao Regra 3, com a opção, só a
-        // administradora da plataforma no Regra+ entra; a equipe do dono, não
-        if (loja?.id === REGRA_3 && opcoes.regra3SoDaPlataforma && !(await ponte.vinculos.ehAdministradora(entrada.usuarioId))) {
+        // administradora da plataforma (admin do Regra+ ou a lista da mão) entra; a equipe do dono, não
+        if (loja?.id === REGRA_3 && opcoes.regra3SoDaPlataforma && !(await daPlataformaNoRegramais(entrada))) {
           return c.json({ erro: MENSAGEM_REGRAMAIS_SEM_ABA, motivo: 'sem-aba' }, 403);
         }
       } catch (erro) {
@@ -1119,14 +1121,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (!doRegramais) return semSessao(c);
       const buffet = buffetDoPedido(c);
       try {
-        const [nome, plataforma] = await Promise.all([nomeOficial(buffet.id), ponte.vinculos.ehAdministradora(doRegramais.entrada.usuarioId)]);
+        const [nome, plataforma] = await Promise.all([nomeOficial(buffet.id), daPlataformaNoRegramais(doRegramais.entrada)]);
         return c.json({ loja: lojaParaORegramais(c, { id: buffet.id, nome: nome ?? '', subdominio: buffet.subdominio }), papel: doRegramais.papel, plataforma });
       } catch (erro) {
         return foraDoAr(c, erro);
       }
     });
 
-    // os vínculos: só a administradora da plataforma no Regra+ (conferida no middleware)
+    // os vínculos: só quem é da plataforma no Regra+ (admin do Regra+ ou a lista da mão; conferido no middleware)
     app.get(CAMINHO_DOS_VINCULOS, async (c) => {
       if (!c.get('entradaDoRegramais')) return semSessao(c);
       try {

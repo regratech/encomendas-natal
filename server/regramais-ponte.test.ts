@@ -71,6 +71,9 @@ const TOKENS: Record<string, EntradaDoRegramais> = {
   // o dono d3 é ligado ao Regra 3 no teste da Loja de Testes
   'tk-r3-editor': entrada({ usuarioId: 'u10', donoId: 'd3', papel: 'editor' }),
   'tk-r3-plataforma': entrada({ usuarioId: 'u9', donoId: 'd3' }),
+  // a regra de 19/11/2026: admin do Regra+ (fora da lista da mão) é da plataforma
+  'tk-admin-r3': entrada({ usuarioId: 'u11', donoId: 'd3', admin: true }),
+  'tk-admin-sem-vinculo': entrada({ usuarioId: 'u12', donoId: 'd12', admin: true }),
 };
 
 async function montar(opcoes: { conferidor?: ConferidorDoRegramais; semPonte?: boolean; configuracao?: typeof PRODUCAO; regra3SoDaPlataforma?: boolean } = {}) {
@@ -310,6 +313,29 @@ describe('a ponte do Regra+', () => {
     const semOpcao = await montar();
     await semOpcao.vinculos.ligar('d3', REGRA_3);
     expect((await corpo(semOpcao.pedir(`${API}/api/regramais/entrada`, 'tk-r3-editor'))).status).toBe(200);
+  });
+
+  it('o admin do Regra+ (fora da lista da mão) é da plataforma: vínculos, entrada e Loja de Testes', async () => {
+    const { pedir, vinculos } = await montar({ regra3SoDaPlataforma: true });
+    expect((await corpo(pedir(`${API}/api/regramais/vinculos`, 'tk-admin'))).status).toBe(200);
+    const ligar = (dono: string, buffetId: string, token: string) => pedir(`${API}/api/regramais/vinculos/${dono}`, token, { method: 'PUT', body: JSON.stringify({ buffetId }) });
+    expect((await ligar('d2', LOJA_B, 'tk-admin')).status).toBe(204);
+    expect(await vinculos.lojaDoDono('d2')).toBe(LOJA_B);
+    expect((await pedir(`${API}/api/regramais/vinculos/d2`, 'tk-admin', { method: 'DELETE' })).status).toBe(204);
+    expect(await vinculos.lojaDoDono('d2')).toBeUndefined();
+    // a entrada, com loja ligada e sem vínculo, diz plataforma: true
+    expect((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-admin'))).corpo?.plataforma).toBe(true);
+    expect(await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-admin-sem-vinculo'))).toEqual({
+      status: 404,
+      corpo: { erro: MENSAGEM_REGRAMAIS_SEM_VINCULO, motivo: 'sem-vinculo', plataforma: true },
+    });
+    // a Loja de Testes com a opção: o admin entra; a equipe do dono, não
+    await vinculos.ligar('d3', REGRA_3);
+    expect((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-admin-r3'))).status).toBe(200);
+    expect((await corpo(pedir(`${API}/api/regramais/entrada`, 'tk-r3-editor'))).status).toBe(403);
+    // o dono e o editor comuns seguem recusados nos vínculos
+    expect((await pedir(`${API}/api/regramais/vinculos`, 'tk-editor')).status).toBe(403);
+    expect((await pedir(`${API}/api/regramais/vinculos`, 'tk-dono')).status).toBe(403);
   });
 
   it('sem o domínio principal configurado, o endereço da vitrine sai da origem do pedido', async () => {
