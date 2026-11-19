@@ -30,6 +30,8 @@ const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'pre
 // conferir um código de cupom na sacola (04/11/2026): só o desconto daquele código; listar e salvar ficam com o administrador
 // a lista das categorias da vitrine (04/11/2026): a ordem das abas; criar, renomear, excluir e mover ficam com o administrador
 const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', 'categorias.icones', 'avaliacoes.daLoja', ...VITRINE];
+/** Parte 3 do Regra+ (19/11/2026): ler produtos, receitas e preços (já públicos), estoque, compras, tarefas, cozinha e planos de evento. */
+const LEITURA_DA_PRODUCAO = ['insumos.listar', 'preparos.listar', 'compras.listar', 'compras.faltas', 'tarefas.listar', 'tarefas.comandas', 'equipeDaCozinha.listar', 'planosDeEvento.listar'];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
@@ -40,8 +42,8 @@ const LIBERADOS: Record<Papel, string[]> = {
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
   // o pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente
   plataforma: [...PUBLICOS, 'pedidos.criarDeTeste', 'frete.calcular'],
-  // o membro de leitura do Regra+ (18/11/2026): o público e os métodos de ler das telas de Pedidos (parte 2)
-  leitura: [...PUBLICOS, 'pedidos.listar', 'veiculos.listar', 'entregadores.listar', 'avaliacoes.listar', 'notificacoes.doPedido'],
+  // o membro de leitura do Regra+: o público, os métodos de ler das telas de Pedidos (18/11/2026) e os da produção (19/11/2026)
+  leitura: [...PUBLICOS, 'pedidos.listar', 'veiculos.listar', 'entregadores.listar', 'avaliacoes.listar', 'notificacoes.doPedido', ...LEITURA_DA_PRODUCAO],
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });

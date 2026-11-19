@@ -177,11 +177,11 @@ const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'canc
 
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // a vitrine (03/11/2026): abre sem login, para qualquer visitante; a conta só é pedida ao fechar a compra
-  'produtos.listar': { anonimo: (r) => vitrine(r) },
+  'produtos.listar': { leitura: comoAdm('produtos', 'listar'), anonimo: (r) => vitrine(r) },
   'embalagens.listar': { anonimo: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
   // a loja pergunta as receitas e os preços para refazer o custo: fora do ADM, nada sai (o preço já vem pronto)
-  'receitas.listar': { anonimo: async () => [] },
-  'precos.obter': { anonimo: async () => ({}) },
+  'receitas.listar': { leitura: comoAdm('receitas', 'listar'), anonimo: async () => [] },
+  'precos.obter': { leitura: comoAdm('precos', 'obter'), anonimo: async () => ({}) },
   // só os campos públicos (pagamento, retirada, contatos do rodapé e o modo da loja): o resto fica com o administrador
   'configuracao.obter': { leitura: comoAdm('configuracao', 'obter'), anonimo: async (r) => configuracaoPublica(await r.configuracao.obter()) },
   'identidade.obter': { anonimo: (r) => r.identidade.obter() },
@@ -284,7 +284,7 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // o entregador: a conta é a da sessão; o id que a tela manda não vale
   'entregador.painel': { entregador: (r, _args, q) => r.entregador.painel(q.membro.id) },
   'entregador.marcarComoEntregue': { entregador: (r, [, pedidoId], q) => r.entregador.marcarComoEntregue(q.membro.id, texto(pedidoId)) },
-  'tarefas.comandas': { cozinha: daCozinha('comandas') },
+  'tarefas.comandas': { leitura: comoAdm('tarefas', 'comandas'), cozinha: daCozinha('comandas') },
   'tarefas.comecarEtapa': { cozinha: daCozinha('comecarEtapa') },
   'tarefas.concluirEtapa': { cozinha: daCozinha('concluirEtapa') },
   'tarefas.cancelar': { cozinha: daCozinha('cancelar') },
@@ -292,11 +292,12 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // o responsável de cada etapa da comanda (15/10/2026): só gente ativa da Equipe da Cozinha, só o nome e a função
   'tarefas.atribuirEtapa': { cozinha: daCozinha('atribuirEtapa') },
   'equipeDaCozinha.listar': {
+    leitura: comoAdm('equipeDaCozinha', 'listar'),
     cozinha: async (r) => (await r.equipeDaCozinha.listar()).filter((m) => m.ativo).map(({ id, nome, funcao, ativo }) => ({ id, nome, funcao, ativo })),
   },
   // só o administrador (16/10/2026): produzir um preparo baixa insumos; os planos de evento mostram custos e compras
   'preparos.produzir': {},
-  'planosDeEvento.listar': {},
+  'planosDeEvento.listar': { leitura: comoAdm('planosDeEvento', 'listar') },
   // o PAX da lista de Produtos gera a lista de compras do evento
   'compras.gerarDoPax': {},
   // excluir uma receita (21/10/2026): só o administrador
@@ -310,6 +311,13 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'importacao.aplicarProdutos': {},
   // o Inventário (03/11/2026): só o administrador (lança ajustes no estoque)
   'estoque.inventario': {},
+  // as telas de produção do Regra+ (19/11/2026): o membro de leitura só lê (insumos, preparos, compras, faltas e tarefas);
+  // produtos, receitas, preços, comandas, equipe e planos de evento têm a regra de leitura na linha deles
+  'insumos.listar': { leitura: comoAdm('insumos', 'listar') },
+  'preparos.listar': { leitura: comoAdm('preparos', 'listar') },
+  'compras.listar': { leitura: comoAdm('compras', 'listar') },
+  'compras.faltas': { leitura: comoAdm('compras', 'faltas') },
+  'tarefas.listar': { leitura: comoAdm('tarefas', 'listar') },
 };
 
 /**
