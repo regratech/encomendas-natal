@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Repositorios } from '@/dados/repositorios';
+import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import type { Produto } from '@/dominio/produtos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { criarApp } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
@@ -65,7 +67,25 @@ async function montar() {
     const texto = await r.text();
     return { status: r.status, corpo: (texto ? JSON.parse(texto) : null) as { resultado?: unknown } | null };
   };
-  return { fonte, chamar };
+  // quem não entrou, na loja A pelo endereço dela (a vitrine abre sem login)
+  const chamarSemLogin = async (grupo: string, metodo: string, args: unknown[] = []) => {
+    const r = await app.request('https://fulano.exemplo.test/api/repositorio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grupo, metodo, args }),
+    });
+    const texto = await r.text();
+    return { status: r.status, corpo: (texto ? JSON.parse(texto) : null) as { resultado?: unknown } | null };
+  };
+  return { fonte, bancos, chamar, chamarSemLogin };
+}
+
+/** A loja A com dois produtos da planilha (custo e receita): um à venda e um fora da loja. */
+function comProdutos(bancos: ReturnType<typeof criarBancosNaMemoria>) {
+  const [aVenda, oculto] = PRODUTOS_DA_PLANILHA;
+  const produtos: Produto[] = [aVenda, { ...oculto, disponibilidade: 'oculto' }];
+  bancos.armazenamentoDe(LOJA_A).setItem('encomendas:produtos', JSON.stringify(produtos));
+  return { aVenda, oculto };
 }
 
 describe('Produção no Regra+: leitura', () => {
@@ -124,5 +144,35 @@ describe('Produção no Regra+: leitura', () => {
     const { chamar } = await montar();
     expect((await chamar('tk-dono', 'compras', 'adicionarManual', [{ nome: 'Ovos', unidade: 'un', quantidade: 12 }])).status).not.toBe(403);
     expect((await chamar('tk-dono', 'tarefas', 'atribuirEtapa', ['c', 'e', 'm'])).status).not.toBe(403);
+  });
+});
+
+describe('Produção no Regra+: os produtos da leitura e o guardado da vitrine', () => {
+  it('leitura primeiro, depois quem não entrou: a vitrine não recebe a lista do administrador', async () => {
+    const { bancos, chamar, chamarSemLogin } = await montar();
+    const { aVenda } = comProdutos(bancos);
+    // o administrador abre primeiro (o que a loja semeia na primeira leitura já fica gravado, e o guardado não envelhece)
+    expect((await chamar('tk-dono', 'produtos', 'listar')).status).toBe(200);
+    const leitura = (await chamar('tk-leitura', 'produtos', 'listar')).corpo?.resultado as Produto[];
+    expect(leitura.find((p) => p.id === aVenda.id)).toMatchObject({ custo: aVenda.custo, receitaId: aVenda.receitaId });
+    const semLogin = await chamarSemLogin('produtos', 'listar');
+    expect(semLogin.status).toBe(200);
+    const vitrine = semLogin.corpo?.resultado as Produto[];
+    expect(vitrine.length).toBeGreaterThan(0);
+    // o formato da vitrine: sem o custo e sem a receita de nenhum produto
+    for (const p of vitrine) {
+      expect(p.custo).toBe(0);
+      expect(p).not.toHaveProperty('receitaId');
+    }
+  });
+
+  it('quem não entrou primeiro, depois a leitura: a leitura recebe o mesmo que o administrador', async () => {
+    const { bancos, chamar, chamarSemLogin } = await montar();
+    const { aVenda } = comProdutos(bancos);
+    expect((await chamarSemLogin('produtos', 'listar')).status).toBe(200);
+    const leitura = (await chamar('tk-leitura', 'produtos', 'listar')).corpo?.resultado as Produto[];
+    const adm = (await chamar('tk-dono', 'produtos', 'listar')).corpo?.resultado as Produto[];
+    expect(leitura).toEqual(adm);
+    expect(leitura.find((p) => p.id === aVenda.id)).toMatchObject({ custo: aVenda.custo, receitaId: aVenda.receitaId });
   });
 });
