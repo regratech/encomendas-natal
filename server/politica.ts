@@ -178,7 +178,8 @@ const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'canc
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // a vitrine (03/11/2026): abre sem login, para qualquer visitante; a conta só é pedida ao fechar a compra
   'produtos.listar': { leitura: comoAdm('produtos', 'listar'), anonimo: (r) => vitrine(r) },
-  'embalagens.listar': { anonimo: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
+  // Regra+ parte 4 (23/11/2026): o membro de leitura vê as embalagens e os fornecedores como o administrador (custo, imagem)
+  'embalagens.listar': { leitura: comoAdm('embalagens', 'listar'), anonimo: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
   // a loja pergunta as receitas e os preços para refazer o custo: fora do ADM, nada sai (o preço já vem pronto)
   'receitas.listar': { leitura: comoAdm('receitas', 'listar'), anonimo: async () => [] },
   'precos.obter': { leitura: comoAdm('precos', 'obter'), anonimo: async () => ({}) },
@@ -204,6 +205,7 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'cupons.conferir': { anonimo: (r, [codigo, subtotal]) => r.cupons.conferir(texto(codigo), Number(subtotal)) },
   // a lista das categorias da vitrine (04/11/2026), na ordem das abas: a vitrine abre sem login; criar, renomear,
   // excluir e mover ficam com o administrador
+  'fornecedores.listar': { leitura: comoAdm('fornecedores', 'listar') },
   'categorias.listar': { anonimo: (r) => r.categorias.listar() },
   // o ícone de cada categoria (11/11/2026): a barra da vitrine mostra; escolher fica com o administrador
   'categorias.icones': { anonimo: (r) => r.categorias.icones() },

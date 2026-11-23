@@ -1730,10 +1730,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return servirArquivo(c, `encomendas:comprovante:${pedido.id}`, 'private, no-store', TIPOS_DO_COMPROVANTE);
   });
 
-  /** A imagem de uma embalagem (só o administrador: a loja recebe as embalagens sem imagem). */
+  /** A imagem de uma embalagem (o administrador e o membro de leitura do Regra+: a loja recebe as embalagens sem imagem). */
   app.get('/api/midia/embalagem/:id', async (c) => {
     const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
+    if (!quem.adm && !quem.leitura) return recusar(c, quem);
     return servirArquivo(c, `encomendas:embalagem-imagem:${c.req.param('id')}`, 'private, max-age=300', ['image/jpeg', 'image/png', 'image/webp']);
   });
 

@@ -32,6 +32,8 @@ const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'pre
 const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', 'categorias.listar', 'categorias.icones', 'avaliacoes.daLoja', ...VITRINE];
 /** Parte 3 do Regra+ (19/11/2026): ler produtos, receitas e preços (já públicos), estoque, compras, tarefas, cozinha e planos de evento. */
 const LEITURA_DA_PRODUCAO = ['insumos.listar', 'preparos.listar', 'compras.listar', 'compras.faltas', 'tarefas.listar', 'tarefas.comandas', 'equipeDaCozinha.listar', 'planosDeEvento.listar'];
+/** Parte 4 do Regra+ (23/11/2026): ler os fornecedores (produtos, embalagens, categorias e configuração já eram públicos, e a leitura ganhou a regra do administrador neles). */
+const LEITURA_DOS_PRODUTOS = ['fornecedores.listar'];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
@@ -42,8 +44,8 @@ const LIBERADOS: Record<Papel, string[]> = {
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
   // o pedido de teste (12/11/2026): a administradora da plataforma na vitrine do Regra 3, sem conta de cliente
   plataforma: [...PUBLICOS, 'pedidos.criarDeTeste', 'frete.calcular'],
-  // o membro de leitura do Regra+: o público, os métodos de ler das telas de Pedidos (18/11/2026) e os da produção (19/11/2026)
-  leitura: [...PUBLICOS, 'pedidos.listar', 'veiculos.listar', 'entregadores.listar', 'avaliacoes.listar', 'notificacoes.doPedido', ...LEITURA_DA_PRODUCAO],
+  // o membro de leitura do Regra+: o público, os métodos de ler das telas de Pedidos (18/11/2026) e os da produção (19/11/2026), e os dos produtos (23/11/2026)
+  leitura: [...PUBLICOS, 'pedidos.listar', 'veiculos.listar', 'entregadores.listar', 'avaliacoes.listar', 'notificacoes.doPedido', ...LEITURA_DA_PRODUCAO, ...LEITURA_DOS_PRODUTOS],
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });
