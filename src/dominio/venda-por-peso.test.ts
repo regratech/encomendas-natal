@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA as e, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { itensDaComanda, pedidoProntoNaCozinha } from './comandas';
+import { calcularPlanoDeEvento, pesoDaUnidade, unidadesParaConvidados } from './evento';
 import { necessidadesDaReceita, type Cadastro } from './fichas';
 import type { Insumo } from './insumos';
 import { mensagemDoPedidoNovo } from './notificacoes';
@@ -213,24 +214,57 @@ describe('produção do item por peso, em gramas (Review Focus 3)', () => {
 });
 
 describe('pedido antigo de um produto que passou a ser por peso (Review Focus 4)', () => {
-  it('planilha: 2 unidades continuam pedindo 2 × Peso da Receita gramas, e os mesmos ingredientes de antes', () => {
+  it('planilha: 2 unidades (2 × 1050 g) viram 5 unidades inteiras de 500 g: nunca menos do que o pedido pedia', () => {
     const antigo = pedido([itemDe(LIMAO, 2)]);
-    expect(gramasProduzidas(antigo, LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBeCloseTo(2 * LIMAO.pesoReceita, 6);
+    expect(LIMAO.pesoReceita).toBe(1050);
+    const unidades = unidadesDoItem(antigo, LIMAO.id, LIMAO_POR_PESO, RECEITA_DO_LIMAO);
+    expect(unidades).toBe(5);
+    expect(gramasProduzidas(antigo, LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBe(2500);
     expect(gramasProduzidas(antigo, LIMAO, RECEITA_DO_LIMAO)).toBe(2 * LIMAO.pesoReceita);
-    const antes = ingredientesParaComprar({ [LIMAO.id]: 2 }, [LIMAO], RECEITAS, {});
-    expect(linhas(ingredientesDoPedido(antigo, [LIMAO_POR_PESO], RECEITAS, {}))).toEqual(linhas(antes));
+    expect(linhas(ingredientesDoPedido(antigo, [LIMAO_POR_PESO], RECEITAS, {}))).toEqual(linhas(ingredientesParaComprar({ [LIMAO.id]: 5 }, [LIMAO_POR_PESO], RECEITAS, {})));
     expect(rotuloDaQuantidade(antigo.itens[0])).toBe('2 unidades');
   });
-  it('receita nova: 2 unidades continuam pedindo 2 × peso da unidade (1800 g)', () => {
+  it('a cozinha consegue fazer o pedido antigo: a tarefa nasce com as 5 unidades e o pedido fica pronto', () => {
+    const antigo = pedido([itemDe(LIMAO, 2)]);
+    const [comanda] = itensDaComanda(antigo, [LIMAO_POR_PESO], RECEITAS, [], []);
+    expect(comanda.etapas.length).toBeGreaterThan(0);
+    expect(comanda.etapas.every((x) => x.restantes === 5)).toBe(true);
+    const tarefas = comanda.etapas.map(
+      (x, i) => novasTarefas(antigo, LIMAO_POR_PESO, RECEITA_DO_LIMAO, [], [{ bloco: x.bloco, unidades: x.restantes }], { agora: '2026-12-01T12:00:00.000Z', id: () => `t${i}` })[0],
+    );
+    expect(tarefas.every((t) => t.unidades === 5)).toBe(true);
+    const concluidas = tarefas.map((t) => ({ ...t, estado: 'Concluída' as const }));
+    expect(pedidoProntoNaCozinha(antigo, concluidas, [LIMAO_POR_PESO], RECEITAS)).toBe(true);
+  });
+  it('receita nova: 2 unidades (2 × 900 g = 1800 g) viram 4 unidades de 500 g', () => {
     const antigo = pedido([itemDe(DA_RECEITA_NOVA, 2)]);
-    expect(gramasProduzidas(antigo, DA_RECEITA_NOVA_POR_PESO, NOVA)).toBeCloseTo(1800, 6);
+    expect(unidadesDoItem(antigo, DA_RECEITA_NOVA.id, DA_RECEITA_NOVA_POR_PESO, NOVA)).toBe(4);
     expect(gramasProduzidas(antigo, DA_RECEITA_NOVA, NOVA)).toBe(1800);
+  });
+  it('o item por peso de um produto que voltou a ser por unidade: unidades inteiras, para cima', () => {
+    expect(unidadesDoItem(pedido([itemDe(LIMAO_POR_PESO, 2, 1000)]), LIMAO.id, LIMAO, RECEITA_DO_LIMAO)).toBe(2); // 2000 ÷ 1050 = 1,9
+    expect(unidadesDoItem(pedido([itemDe(LIMAO_POR_PESO, 3, 1500)]), LIMAO.id, LIMAO, RECEITA_DO_LIMAO)).toBe(5); // 4500 ÷ 1050 = 4,3
+    expect(unidadesDoItem(pedido([itemDe(DA_RECEITA_NOVA_POR_PESO, 1, 500)]), DA_RECEITA_NOVA.id, DA_RECEITA_NOVA, NOVA)).toBe(1); // 500 ÷ 900
   });
   it('o produto por unidade com o pedido antigo: a quantidade, exatamente como hoje', () => {
     const antigo = pedido([itemDe(LIMAO, 2)]);
     expect(unidadesDoItem(antigo, LIMAO.id, LIMAO, RECEITA_DO_LIMAO)).toBe(2);
     expect(unidadesDoItem(antigo, LIMAO.id)).toBe(2);
     expect(produtosDoPedido(antigo, [LIMAO], RECEITAS, {})[0].unidades).toBe(2);
+  });
+});
+
+describe('Planejar evento com o produto por peso', () => {
+  it('100 convidados × 70 g pedem 7000 g da receita (14 unidades de 500 g)', () => {
+    const consumo = { tipo: 'quantidade' as const, quantidade: 70, unidade: 'g' as const };
+    expect(pesoDaUnidade(LIMAO_POR_PESO)).toBe(500);
+    expect(unidadesParaConvidados(100, consumo, LIMAO_POR_PESO)).toEqual({ exato: 14, unidades: 14 });
+    const cadastro: Cadastro = { insumos: [], preparos: [], receitas: RECEITAS };
+    const plano = calcularPlanoDeEvento({ convidados: 100, itens: [{ produtoId: LIMAO.id, consumo }], compras: [] } as never, [LIMAO_POR_PESO], cadastro);
+    expect(plano.produtos[0].unidades).toBe(14);
+    expect(necessidadesDoProduto(LIMAO_POR_PESO, 14, cadastro)).toEqual(necessidadesDoProduto({ ...LIMAO, pesoReceita: 7000 }, 1, cadastro));
+    // o produto por unidade continua com o peso dele
+    expect(pesoDaUnidade(LIMAO)).toBe(1050);
   });
 });
 

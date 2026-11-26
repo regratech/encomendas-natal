@@ -91,6 +91,22 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
     expect(await r.pedidos.obter(pedido.id)).toEqual(pronto);
   });
 
+  it('venda por peso: o pedido antigo (2 unidades de 1050 g) de um produto que passou a ser por peso começa em 5 unidades inteiras de 500 g e fica Pronto', async () => {
+    const r = novos();
+    await abastecer(r, TUDO);
+    const pedido = await pedidoDeLimao(r, 2);
+    const limao = (await r.produtos.listar()).find((p) => p.id === LIMAO.produtoId)!;
+    await r.produtos.salvar({ ...limao, modoDePreco: 'informado', precoInformado: 200, vendaPorPeso: { pesos: [500, 1000] } });
+    const [t] = await r.tarefas.comecarEtapa({ ...etapa, pedidoId: pedido.id, bloco: ETAPA.base });
+    expect(t).toMatchObject({ estado: 'Em Andamento', unidades: 5 });
+    await r.tarefas.concluirEtapa({ ...etapa, pedidoId: pedido.id, bloco: ETAPA.base });
+    await fazer(r, pedido.id, ETAPA.creme);
+    await fazer(r, pedido.id, ETAPA.merengue);
+    await fazer(r, pedido.id, ETAPA.montagem);
+    expect((await r.pedidos.obter(pedido.id))!.situacaoDaEntrega).toBe('Pronto');
+    expect((await comandaDe(r, pedido.id)).pronta).toBe(true);
+  });
+
   it('Preparo pronto que cobre a etapa: ela aparece "Pronto no estoque", não é feita e é descontada dos Preparos prontos quando a montagem começa', async () => {
     const r = novos();
     await abastecer(r, TUDO);
