@@ -1,6 +1,10 @@
 import { normalizarNome, pesoDoPreparo, porUnidade, type TabelaDePrecos } from './custos';
-import type { Pedido } from './pedidos';
+import { unidadesEquivalentes, type ItemDoPedido, type Pedido } from './pedidos';
 import type { Produto, Receita } from './produtos';
+
+/** As unidades que o item vale na produção (o item por peso, pelo peso da unidade do produto; `unidadesEquivalentes`). */
+const unidadesDe = (i: ItemDoPedido, produtos: readonly Pick<Produto, 'id' | 'pesoUnitario'>[]) =>
+  unidadesEquivalentes(i, produtos.find((p) => p.id === i.produtoId)?.pesoUnitario);
 
 /** Um produto na lista de produção. */
 export interface ProdutoDaProducao {
@@ -19,8 +23,9 @@ export const entraNaProducao = (p: Pick<Pedido, 'excluidoEm' | 'cancelamento' | 
 /**
  * Soma, por produto, o que ainda está para produzir: os pedidos com pagamento confirmado, fora da lixeira e ainda não
  * entregues, sem data (decisões de 07/10/2026: o preparo só começa com o pagamento confirmado). Em ordem de nome.
+ * `produtos` dá o peso da unidade dos produtos por peso (o item por peso soma as unidades equivalentes).
  */
-export function produtosDaProducao(pedidos: readonly Pedido[]): ProdutoDaProducao[] {
+export function produtosDaProducao(pedidos: readonly Pedido[], produtos: readonly Pick<Produto, 'id' | 'pesoUnitario'>[] = []): ProdutoDaProducao[] {
   const porProduto = new Map<string, ProdutoDaProducao>();
   for (const p of pedidos) {
     if (!entraNaProducao(p)) continue;
@@ -28,7 +33,7 @@ export function produtosDaProducao(pedidos: readonly Pedido[]): ProdutoDaProduca
     for (const i of p.itens) {
       const linha = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: i.nome, unidades: 0, pessoas: 0, pedidos: 0 };
       if (i.modo === 'pessoas') linha.pessoas += i.quantidade;
-      else linha.unidades += i.quantidade;
+      else linha.unidades += unidadesDe(i, produtos);
       if (!contados.has(i.produtoId)) linha.pedidos += 1;
       contados.add(i.produtoId);
       porProduto.set(i.produtoId, linha);
@@ -138,7 +143,7 @@ export function ingredientesPorProduto(
  */
 export function ingredientesDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: readonly Produto[], receitas: readonly Receita[], precos: TabelaDePrecos): ListaDeCompras {
   const unidades: Record<string, number> = {};
-  for (const i of pedido.itens) if (i.modo === 'unidades') unidades[i.produtoId] = (unidades[i.produtoId] ?? 0) + i.quantidade;
+  for (const i of pedido.itens) if (i.modo === 'unidades') unidades[i.produtoId] = (unidades[i.produtoId] ?? 0) + unidadesDe(i, produtos);
   return ingredientesParaComprar(unidades, produtos, receitas, precos);
 }
 
@@ -161,7 +166,7 @@ export function produtosDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: readon
   const ids = [...new Set(pedido.itens.map((i) => i.produtoId))];
   return ids.map((produtoId) => {
     const doProduto = pedido.itens.filter((i) => i.produtoId === produtoId);
-    const unidades = doProduto.filter((i) => i.modo === 'unidades').reduce((s, i) => s + i.quantidade, 0);
+    const unidades = doProduto.filter((i) => i.modo === 'unidades').reduce((s, i) => s + unidadesDe(i, produtos), 0);
     const pessoas = doProduto.filter((i) => i.modo === 'pessoas').reduce((s, i) => s + i.quantidade, 0);
     const nome = produtos.find((p) => p.id === produtoId)?.nome ?? doProduto[0].nome;
     return { produtoId, nome, unidades, pessoas, ingredientes: ingredientesParaComprar(unidades > 0 ? { [produtoId]: unidades } : {}, produtos, receitas, precos) };
@@ -207,8 +212,9 @@ export function itensDaProducao(pedidos: readonly Pedido[], produtos: readonly P
         item.pessoas += i.quantidade;
         doPedido.pessoas += i.quantidade;
       } else {
-        item.unidades += i.quantidade;
-        doPedido.unidades += i.quantidade;
+        const unidades = unidadesDe(i, produtos);
+        item.unidades += unidades;
+        doPedido.unidades += unidades;
       }
       porProduto.set(i.produtoId, item);
     }

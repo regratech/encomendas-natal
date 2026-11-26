@@ -1,5 +1,5 @@
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
-import { modoDePrecoDe, temPrecoDeVenda, temRegraDePrecoCalculado, type Embalagem, type Produto } from './produtos';
+import { modoDePrecoDe, temPrecoDeVenda, temRegraDePrecoCalculado, type Embalagem, type PesoDeVenda, type Produto } from './produtos';
 import { arredondar } from './dinheiro';
 
 export function rendimentoEmPessoas(p: Produto) {
@@ -33,6 +33,14 @@ export function precoDeVenda(p: Produto, e?: Embalagem): number | null {
 /** O preço de venda de uma unidade (o que a loja mostra e o pedido cobra). Sem preço de venda, 0: o produto não se vende. */
 export function valorUnitario(p: Produto, e?: Embalagem) {
   return precoDeVenda(p, e) ?? 0;
+}
+
+/**
+ * O preço de um peso do produto "Por peso" (26/11/2026): proporcional ao preço do kg, que é o `valorUnitario` de sempre
+ * (a embalagem entra no kg e acompanha o peso: 500 g levam meia, decisão da dona), arredondado em centavos.
+ */
+export function precoDoPeso(p: Produto, e: Embalagem | undefined, g: PesoDeVenda): number {
+  return arredondar((valorUnitario(p, e) * g) / 1000);
 }
 
 export function valorPorPessoa(p: Produto, e?: Embalagem) {

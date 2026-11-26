@@ -3,7 +3,7 @@ import { ErroDeAcesso } from './erros';
 import type { Preparo } from './estoque';
 import { ehReceitaNova, necessidadesDaReceita, type Cadastro } from './fichas';
 import { converter, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, type Unidade } from './insumos';
-import type { Pedido } from './pedidos';
+import { unidadesEquivalentes, type Pedido } from './pedidos';
 import { entraNaProducao } from './producao';
 import type { Produto, Receita } from './produtos';
 
@@ -251,9 +251,13 @@ export interface TarefaDeProducao {
   historico: EventoDaTarefa[];
 }
 
-/** Quantas unidades do produto o pedido tem (só as pedidas por unidade; REGRA PENDENTE: pedidos antigos por pessoa). */
-export function unidadesDoItem(pedido: Pick<Pedido, 'itens'>, produtoId: string): number {
-  return pedido.itens.filter((i) => i.produtoId === produtoId && i.modo === 'unidades').reduce((s, i) => s + i.quantidade, 0);
+/**
+ * Quantas unidades do produto o pedido tem (só as pedidas por unidade; REGRA PENDENTE: pedidos antigos por pessoa). O
+ * item por peso vale `quantidade × pesoEscolhido ÷ pesoUnitario` do `produto` (`unidadesEquivalentes`); no item sem peso
+ * (todos os pedidos de antes), a quantidade, como sempre.
+ */
+export function unidadesDoItem(pedido: Pick<Pedido, 'itens'>, produtoId: string, produto?: Partial<Pick<Produto, 'pesoUnitario'>>): number {
+  return pedido.itens.filter((i) => i.produtoId === produtoId).reduce((s, i) => s + unidadesEquivalentes(i, produto?.pesoUnitario), 0);
 }
 
 /** Quantas unidades de uma etapa (de um produto de um pedido) já estão em tarefas não canceladas. */
@@ -282,7 +286,7 @@ export function novasTarefas(
   retrato: { agora: string; id(): string; liberar?: boolean },
 ): TarefaDeProducao[] {
   if (!entraNaProducao(pedido)) throw new ErroDeAcesso(MENSAGEM_PEDIDO_FORA_DA_PRODUCAO);
-  const pedidas = unidadesDoItem(pedido, produto.id);
+  const pedidas = unidadesDoItem(pedido, produto.id, produto);
   if (!(pedidas > 0)) throw new ErroDeAcesso('Este pedido não tem unidades deste produto.');
   if (!Array.isArray(escolhidas) || !escolhidas.length) throw new ErroDeAcesso('Escolha pelo menos uma etapa.');
   const { etapas, semConta } = etapasDoProduto(produto, receita);
@@ -520,7 +524,7 @@ export function composicaoDoPedido<T extends TarefaDeProducao>(
   return ids.map((produtoId) => {
     const itens = pedido.itens.filter((i) => i.produtoId === produtoId);
     const produto = produtos.find((p) => p.id === produtoId);
-    const unidades = unidadesDoItem(pedido, produtoId);
+    const unidades = unidadesDoItem(pedido, produtoId, produto);
     const doProduto = tarefas.filter((t) => t.pedidoId === pedido.id && t.produtoId === produtoId);
     const { etapas, semConta } = produto ? etapasDoProduto(produto, receitas.find((r) => r.id === produto.receitaId)) : etapasDoProduto({ nome: itens[0].nome, pesoReceita: 0 }, undefined);
     return {

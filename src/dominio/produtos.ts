@@ -13,6 +13,15 @@ export const DISPONIBILIDADES: { id: Disponibilidade; nome: string }[] = [
   { id: 'oculto', nome: 'Fora da vitrine' },
 ];
 
+/** Os pesos em que um produto "Por peso" pode ser vendido, em gramas (pedido da dona de 26/11/2026). */
+export const PESOS_DE_VENDA = [500, 1000, 1500, 2000] as const;
+export type PesoDeVenda = (typeof PESOS_DE_VENDA)[number];
+
+/** O peso como o cliente lê: "500 g", "1 kg", "1,5 kg", "2 kg". */
+export function rotuloDoPeso(g: PesoDeVenda): string {
+  return g < 1000 ? `${g} g` : `${String(g / 1000).replace('.', ',')} kg`;
+}
+
 /** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta da planilha (custo, % de venda e embalagem). */
 export type ModoDePreco = 'informado' | 'calculado';
 
@@ -81,7 +90,32 @@ export interface Produto {
    * campo aparecem como "Já no seu cardápio" e podem sair por "Excluir" ali. Depois de trazido, o produto é do buffet.
    */
   origemNoRegra3?: string;
+  /**
+   * Venda por peso (26/11/2026): os pesos que o produto oferece (gramas, de `PESOS_DE_VENDA`). Ausente = "Por unidade",
+   * como sempre. No produto por peso, o preço do produto é o do kg, e `pesoUnitario` (obrigatório) é o que a produção
+   * conta como 1 unidade.
+   */
+  vendaPorPeso?: { pesos: PesoDeVenda[] };
 }
+
+/** O produto é vendido por peso ("Por peso" no cadastro)? */
+export const vendidoPorPeso = (p: Pick<Produto, 'vendaPorPeso'>): boolean => p.vendaPorPeso !== undefined;
+
+/** Os pesos que o produto oferece, do menor para o maior, sem repetir e só os de `PESOS_DE_VENDA`. Por unidade: nenhum. */
+export function pesosDe(p: Pick<Produto, 'vendaPorPeso'>): PesoDeVenda[] {
+  const marcados = new Set<number>(Array.isArray(p.vendaPorPeso?.pesos) ? p.vendaPorPeso.pesos : []);
+  return PESOS_DE_VENDA.filter((g) => marcados.has(g));
+}
+
+/** O menor peso que o produto oferece (o "Pedido mínimo de …" da vitrine). */
+export const menorPeso = (p: Pick<Produto, 'vendaPorPeso'>): PesoDeVenda | undefined => pesosDe(p)[0];
+
+/**
+ * O produto "Por peso" só vai para a vitrine com pelo menos um peso e com o peso da unidade (`pesoUnitario` > 0, a conta
+ * da produção). O produto por unidade não muda.
+ */
+const vendaPorPesoCompleta = (p: Partial<Pick<Produto, 'vendaPorPeso' | 'pesoUnitario'>>) =>
+  !vendidoPorPeso(p) || (pesosDe(p).length > 0 && (p.pesoUnitario ?? 0) > 0);
 
 /** O tamanho máximo da unidade de venda de um produto. */
 export const MAXIMO_DA_UNIDADE_DE_VENDA = 30;
@@ -116,13 +150,13 @@ export function temPrecoDeVenda(p: DadosDoPreco): boolean {
   return temRegraDePrecoCalculado(p);
 }
 
-type DadosDaVenda = DadosDoPreco & Pick<Produto, 'ativo' | 'disponibilidade'>;
+type DadosDaVenda = DadosDoPreco & Pick<Produto, 'ativo' | 'disponibilidade'> & Partial<Pick<Produto, 'vendaPorPeso' | 'pesoUnitario'>>;
 
-/** Produto que o cliente pode pôr na sacola: À Venda e com preço de venda. */
-export const estaAVenda = (p: DadosDaVenda) => disponibilidadeDe(p) === 'a-venda' && temPrecoDeVenda(p);
+/** Produto que o cliente pode pôr na sacola: À Venda e com preço de venda (o "Por peso", com pesos e peso da unidade). */
+export const estaAVenda = (p: DadosDaVenda) => disponibilidadeDe(p) === 'a-venda' && temPrecoDeVenda(p) && vendaPorPesoCompleta(p);
 
-/** Produto que o cliente vê na loja: À Venda ou Esgotado Visível (sem preço de venda, não aparece). */
-export const apareceNaLoja = (p: DadosDaVenda) => disponibilidadeDe(p) !== 'oculto' && temPrecoDeVenda(p);
+/** Produto que o cliente vê na loja: À Venda ou Esgotado Visível (sem preço de venda, não aparece; o "Por peso" incompleto também não). */
+export const apareceNaLoja = (p: DadosDaVenda) => disponibilidadeDe(p) !== 'oculto' && temPrecoDeVenda(p) && vendaPorPesoCompleta(p);
 
 export interface Embalagem {
   id: string;

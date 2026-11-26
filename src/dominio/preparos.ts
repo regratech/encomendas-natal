@@ -346,7 +346,7 @@ export function demandaDosPreparos(
     if (!entraNaProducao(pedido)) continue;
     for (const produtoId of new Set(pedido.itens.map((i) => i.produtoId))) {
       const produto = produtos.find((p) => p.id === produtoId);
-      const unidades = unidadesDoItem(pedido, produtoId);
+      const unidades = unidadesDoItem(pedido, produtoId, produto);
       if (!produto || !(unidades > 0)) continue;
       const receita = cadastro.receitas.find((r) => r.id === produto.receitaId);
       for (const n of necessidadesDoProduto(produto, 1, cadastro).linhas) {

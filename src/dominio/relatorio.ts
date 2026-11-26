@@ -8,6 +8,8 @@ export interface VendaDoProduto {
   nome: string;
   unidades: number;
   pessoas: number;
+  /** Só quando o produto teve itens por peso (26/11/2026): o peso vendido, em gramas (esses itens não somam em `unidades`). */
+  gramas?: number;
   valor: number;
 }
 
@@ -42,6 +44,7 @@ export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): 
   for (const i of doPeriodo.flatMap((p) => p.itens)) {
     const v = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: i.nome, unidades: 0, pessoas: 0, valor: 0 };
     if (i.modo === 'pessoas') v.pessoas += i.quantidade;
+    else if (i.pesoEscolhido) v.gramas = (v.gramas ?? 0) + i.quantidade * i.pesoEscolhido;
     else v.unidades += i.quantidade;
     v.valor = arredondar(v.valor + i.valor);
     porProduto.set(i.produtoId, v);

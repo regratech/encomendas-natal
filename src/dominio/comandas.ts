@@ -117,7 +117,7 @@ export function itensDaComanda<T extends TarefaDeProducao>(
     const doItem = pedido.itens.filter((i) => i.produtoId === produtoId);
     const produto = produtos.find((p) => p.id === produtoId);
     const nome = produto?.nome ?? doItem[0].nome;
-    const unidades = unidadesDoItem(pedido, produtoId);
+    const unidades = unidadesDoItem(pedido, produtoId, produto);
     const pessoas = doItem.filter((i) => i.modo === 'pessoas').reduce((s, i) => s + i.quantidade, 0);
     const receita = produto ? receitas.find((r) => r.id === produto.receitaId) : undefined;
     const { etapas, semConta } = etapasDoProduto(produto ?? { nome, pesoReceita: 0 }, receita);
@@ -226,15 +226,22 @@ function ordemDeFazer(principal: number, filhos: (b: number) => number[]): numbe
 /**
  * O pedido está pronto na cozinha: cada produto pedido por unidade tem a montagem concluída em todas as unidades e
  * nenhuma tarefa do pedido está em curso. Substitui a regra de 13/10/2026 ("todas as tarefas concluídas"), que deixava
- * o pedido pronto ao concluir só a primeira etapa quando a cozinha ainda não tinha começado as outras.
+ * o pedido pronto ao concluir só a primeira etapa quando a cozinha ainda não tinha começado as outras. `produtos` dá o
+ * peso da unidade dos produtos por peso (2 × 1 kg de um produto de 500 g são 4 unidades a concluir).
  */
-export function pedidoProntoNaCozinha(pedido: Pick<Pedido, 'id' | 'itens'>, tarefas: readonly Pick<TarefaDeProducao, 'pedidoId' | 'produtoId' | 'bloco' | 'estado' | 'unidades'>[]): boolean {
-  const produtos = [...new Set(pedido.itens.filter((i) => i.modo === 'unidades' && i.quantidade > 0).map((i) => i.produtoId))];
-  if (!produtos.length) return false;
+export function pedidoProntoNaCozinha(
+  pedido: Pick<Pedido, 'id' | 'itens'>,
+  tarefas: readonly Pick<TarefaDeProducao, 'pedidoId' | 'produtoId' | 'bloco' | 'estado' | 'unidades'>[],
+  produtos: readonly Pick<Produto, 'id' | 'pesoUnitario'>[] = [],
+): boolean {
+  const ids = [...new Set(pedido.itens.filter((i) => i.modo === 'unidades' && i.quantidade > 0).map((i) => i.produtoId))];
+  if (!ids.length) return false;
   const doPedido = tarefas.filter((t) => t.pedidoId === pedido.id);
   if (doPedido.some(tarefaAberta)) return false;
-  return produtos.every(
-    (id) => doPedido.filter((t) => t.produtoId === id && t.bloco === 0 && t.estado === 'Concluída').reduce((s, t) => s + t.unidades, 0) >= unidadesDoItem(pedido, id),
+  return ids.every(
+    (id) =>
+      doPedido.filter((t) => t.produtoId === id && t.bloco === 0 && t.estado === 'Concluída').reduce((s, t) => s + t.unidades, 0) >=
+      unidadesDoItem(pedido, id, produtos.find((p) => p.id === id)),
   );
 }
 

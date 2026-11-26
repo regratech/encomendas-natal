@@ -258,7 +258,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
   /** Depois de concluir ou cancelar uma tarefa: com o pedido todo pronto na cozinha, ele passa a "Pronto". */
   async function conferirPedidoPronto(t: TarefaDeProducao): Promise<TarefaDeProducao> {
     const pedido = base.pedidos().find((p) => p.id === t.pedidoId);
-    if (pedido && pedidoProntoNaCozinha(pedido, tarefas())) await base.aprontarPedido?.(t.pedidoId);
+    if (pedido && pedidoProntoNaCozinha(pedido, tarefas(), base.produtos())) await base.aprontarPedido?.(t.pedidoId);
     return t;
   }
 
@@ -413,7 +413,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
               ...(p.entrega?.tipo === 'retirada' && p.responsavelPelaRetirada ? { horarioDaRetirada: rotuloDoHorarioDaRetirada(p.horarioDaRetirada) } : {}),
               ...(p.observacoes ? { observacoes: p.observacoes } : {}),
               itens,
-              pronta: pedidoProntoNaCozinha(p, quadro),
+              pronta: pedidoProntoNaCozinha(p, quadro, produtos),
               ...(p.teste && { teste: true as const }),
             };
           })
