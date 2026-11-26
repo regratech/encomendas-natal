@@ -185,17 +185,6 @@ export function montarItem(p: Produto, e: Embalagem | undefined, modo: ModoDeQua
 }
 
 /**
- * Quantas unidades do produto o item vale na produção: o item por peso vale `quantidade × pesoEscolhido ÷ pesoUnitario`
- * (2 × 1 kg de um produto de 500 g = 4); o item por unidade, a quantidade, como sempre. Sem o peso da unidade (o
- * cadastro "Por peso" exige), o item por peso conta a quantidade, como antes. O pedido antigo por pessoa vale 0.
- */
-export function unidadesEquivalentes(item: Pick<ItemDoPedido, 'modo' | 'quantidade' | 'pesoEscolhido'>, pesoUnitario?: number): number {
-  if (item.modo !== 'unidades') return 0;
-  if (item.pesoEscolhido && pesoUnitario && pesoUnitario > 0) return (item.quantidade * item.pesoEscolhido) / pesoUnitario;
-  return item.quantidade;
-}
-
-/**
  * O subtotal dos itens e o total: o subtotal menos o desconto do cupom (só nos produtos) mais o frete calculado (o frete
  * "a combinar" não entra).
  */

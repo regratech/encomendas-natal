@@ -111,11 +111,10 @@ export function pesosDe(p: Pick<Produto, 'vendaPorPeso'>): PesoDeVenda[] {
 export const menorPeso = (p: Pick<Produto, 'vendaPorPeso'>): PesoDeVenda | undefined => pesosDe(p)[0];
 
 /**
- * O produto "Por peso" só vai para a vitrine com pelo menos um peso e com o peso da unidade (`pesoUnitario` > 0, a conta
- * da produção). O produto por unidade não muda.
+ * O produto "Por peso" só vai para a vitrine com pelo menos um peso (o preço, só o informado, é conferido em
+ * `temPrecoDeVenda`). O produto por unidade não muda.
  */
-const vendaPorPesoCompleta = (p: Partial<Pick<Produto, 'vendaPorPeso' | 'pesoUnitario'>>) =>
-  !vendidoPorPeso(p) || (pesosDe(p).length > 0 && (p.pesoUnitario ?? 0) > 0);
+const vendaPorPesoCompleta = (p: Partial<Pick<Produto, 'vendaPorPeso'>>) => !vendidoPorPeso(p) || pesosDe(p).length > 0;
 
 /** O tamanho máximo da unidade de venda de um produto. */
 export const MAXIMO_DA_UNIDADE_DE_VENDA = 30;
@@ -142,17 +141,21 @@ export const modoDePrecoDe = (p: Pick<Produto, 'modoDePreco'>): ModoDePreco => p
  */
 export const temRegraDePrecoCalculado = (p: Pick<Produto, 'criadoNoAdm' | 'receitaId'>) => !p.criadoNoAdm || !!p.receitaId;
 
-type DadosDoPreco = Pick<Produto, 'modoDePreco' | 'precoInformado' | 'criadoNoAdm' | 'receitaId'>;
+type DadosDoPreco = Pick<Produto, 'modoDePreco' | 'precoInformado' | 'criadoNoAdm' | 'receitaId'> & Partial<Pick<Produto, 'vendaPorPeso'>>;
 
-/** O produto tem preço de venda (informado maior que zero, ou calculado com regra definida)? */
+/**
+ * O produto tem preço de venda (informado maior que zero, ou calculado com regra definida)? O vendido por peso só tem o
+ * preço informado (o do kg, decisão da dona de 26/11/2026).
+ */
 export function temPrecoDeVenda(p: DadosDoPreco): boolean {
+  if (vendidoPorPeso(p) && modoDePrecoDe(p) !== 'informado') return false;
   if (modoDePrecoDe(p) === 'informado') return typeof p.precoInformado === 'number' && Number.isFinite(p.precoInformado) && p.precoInformado > 0;
   return temRegraDePrecoCalculado(p);
 }
 
-type DadosDaVenda = DadosDoPreco & Pick<Produto, 'ativo' | 'disponibilidade'> & Partial<Pick<Produto, 'vendaPorPeso' | 'pesoUnitario'>>;
+type DadosDaVenda = DadosDoPreco & Pick<Produto, 'ativo' | 'disponibilidade'>;
 
-/** Produto que o cliente pode pôr na sacola: À Venda e com preço de venda (o "Por peso", com pesos e peso da unidade). */
+/** Produto que o cliente pode pôr na sacola: À Venda e com preço de venda (o "Por peso", com algum peso e preço informado). */
 export const estaAVenda = (p: DadosDaVenda) => disponibilidadeDe(p) === 'a-venda' && temPrecoDeVenda(p) && vendaPorPesoCompleta(p);
 
 /** Produto que o cliente vê na loja: À Venda ou Esgotado Visível (sem preço de venda, não aparece; o "Por peso" incompleto também não). */

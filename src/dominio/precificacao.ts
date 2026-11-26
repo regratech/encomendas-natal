@@ -1,5 +1,5 @@
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
-import { modoDePrecoDe, temPrecoDeVenda, temRegraDePrecoCalculado, type Embalagem, type PesoDeVenda, type Produto } from './produtos';
+import { modoDePrecoDe, temPrecoDeVenda, temRegraDePrecoCalculado, vendidoPorPeso, type Embalagem, type PesoDeVenda, type Produto } from './produtos';
 import { arredondar } from './dinheiro';
 
 export function rendimentoEmPessoas(p: Produto) {
@@ -22,6 +22,8 @@ export function valorUnitarioDaPlanilha(p: Produto, e?: Embalagem) {
  * custo é o da receita ligada (`custoDoProdutoNovo`, já posto em `custo`); sem receita ou sem custo, não há preço.
  */
 export function precoDeVenda(p: Produto, e?: Embalagem): number | null {
+  // o produto vendido por peso só tem o preço digitado (o do kg, decisão da dona de 26/11/2026)
+  if (vendidoPorPeso(p) && modoDePrecoDe(p) !== 'informado') return null;
   if (modoDePrecoDe(p) === 'informado') return temPrecoDeVenda(p) ? p.precoInformado! : null;
   if (!temRegraDePrecoCalculado(p)) return null;
   if (!p.criadoNoAdm) return valorUnitarioDaPlanilha(p, e);
@@ -36,11 +38,13 @@ export function valorUnitario(p: Produto, e?: Embalagem) {
 }
 
 /**
- * O preço de um peso do produto "Por peso" (26/11/2026): proporcional ao preço do kg, que é o `valorUnitario` de sempre
- * (a embalagem entra no kg e acompanha o peso: 500 g levam meia, decisão da dona), arredondado em centavos.
+ * O preço de um peso do produto "Por peso" (decisão da dona de 26/11/2026): o produto por peso usa sempre o Preço
+ * Informado, que é o preço do kg, já final (a embalagem não soma, como em todo preço informado). O peso paga a parte
+ * dele, arredondada em centavos. Sem preço informado válido (ou fora do modo informado), 0: o produto não se vende.
  */
-export function precoDoPeso(p: Produto, e: Embalagem | undefined, g: PesoDeVenda): number {
-  return arredondar((valorUnitario(p, e) * g) / 1000);
+export function precoDoPeso(p: Produto, _e: Embalagem | undefined, g: PesoDeVenda): number {
+  if (!vendidoPorPeso(p) || modoDePrecoDe(p) !== 'informado' || !temPrecoDeVenda(p)) return 0;
+  return arredondar((p.precoInformado! * g) / 1000);
 }
 
 export function valorPorPessoa(p: Produto, e?: Embalagem) {

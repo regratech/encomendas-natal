@@ -1,18 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA as e, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { itensDaComanda, pedidoProntoNaCozinha } from './comandas';
+import { necessidadesDaReceita, type Cadastro } from './fichas';
+import type { Insumo } from './insumos';
 import { mensagemDoPedidoNovo } from './notificacoes';
 import { montarItem, rotuloDaQuantidade, type ItemDoPedido, type Pedido } from './pedidos';
-import { precoDoPeso, valorUnitario } from './precificacao';
+import { precoDeVenda, precoDoPeso } from './precificacao';
+import { necessidadesDoProduto } from './preparos';
 import { ingredientesDoPedido, ingredientesParaComprar, itensDaProducao, produtosDaProducao, produtosDoPedido } from './producao';
-import { apareceNaLoja, estaAVenda, menorPeso, PESOS_DE_VENDA, pesosDe, rotuloDoPeso, vendidoPorPeso, type Produto } from './produtos';
+import { apareceNaLoja, estaAVenda, menorPeso, PESOS_DE_VENDA, pesosDe, rotuloDoPeso, vendidoPorPeso, type Produto, type Receita } from './produtos';
 import { relatorio } from './relatorio';
-import { composicaoDoPedido, novasTarefas, unidadesDoItem } from './tarefas';
+import { composicaoDoPedido, etapasDoProduto, novasTarefas, unidadesDoItem } from './tarefas';
+import { gramasPorUnidadeDeProducao } from './unidade-de-producao';
 
 const alho = PRODUTOS_DA_PLANILHA.find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
+/** Produto da planilha com os valores reais da semente (pesoUnitario = porção por convidado, pesoReceita = 1 unidade). */
 const LIMAO = PRODUTOS_DA_PLANILHA.find((p) => p.id === 'torta-de-limao-com-merengue-tostado-20cm')!;
-/** O limão vendido por peso, com a unidade de 500 g (a receita e a conta da produção são as dele). */
-const LIMAO_POR_PESO: Produto = { ...LIMAO, pesoUnitario: 500, vendaPorPeso: { pesos: [1000, 500] } };
+const RECEITA_DO_LIMAO = RECEITAS.find((r) => r.id === LIMAO.receitaId)!;
+/** O mesmo limão, agora vendido por peso: só ganha os pesos e o preço do kg; os pesos da semente ficam. */
+const LIMAO_POR_PESO: Produto = { ...LIMAO, modoDePreco: 'informado', precoInformado: 200, vendaPorPeso: { pesos: [500, 1000] } };
+/** O limão por unidade cuja unidade pesa 2000 g: a régua de "a receita escalada para 2000 g". */
+const LIMAO_DE_2KG: Produto = { ...LIMAO, pesoReceita: 2000 };
+
+// receita nova (insumos), que rende 2 kg
+const FARINHA = { id: 'farinha', nome: 'Farinha Nova', categoria: '', unidade: 'kg', fc: 1.2, precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, saldo: 10 } as Insumo;
+const NOVA: Receita = {
+  id: 'massa-nova',
+  titulo: 'Massa Nova',
+  categoria: '',
+  blocos: [],
+  componentes: [{ tipo: 'insumo', id: 'farinha', quantidade: 1000, unidade: 'g' }],
+  rendimento: { quantidade: 2, unidade: 'kg' },
+};
+const CADASTRO_NOVO: Cadastro = { insumos: [FARINHA], preparos: [], receitas: [NOVA] };
+/** Produto cadastrado à mão, com a receita nova: a unidade dele pesa 900 g. */
+const DA_RECEITA_NOVA: Produto = { ...LIMAO, id: 'bolo-novo', nome: 'Bolo Novo', criadoNoAdm: true, receitaId: NOVA.id, pesoReceita: 0, pesoUnitario: 900 };
+const DA_RECEITA_NOVA_POR_PESO: Produto = { ...DA_RECEITA_NOVA, modoDePreco: 'informado', precoInformado: 120, vendaPorPeso: { pesos: [1000] } };
 
 const informado = (preco: number, extra: Partial<Produto> = {}): Produto => ({
   ...alho,
@@ -20,7 +43,6 @@ const informado = (preco: number, extra: Partial<Produto> = {}): Produto => ({
   nome: 'Costela',
   modoDePreco: 'informado',
   precoInformado: preco,
-  pesoUnitario: 500,
   vendaPorPeso: { pesos: [500, 1000, 1500, 2000] },
   ...extra,
 });
@@ -52,6 +74,16 @@ function pedido(itens: ItemDoPedido[], extra: Partial<Pedido> = {}): Pedido {
   };
 }
 
+/** As gramas da receita que o pedido manda produzir: (gramas por unidade da etapa principal) × unidades do pedido. */
+function gramasProduzidas(p: Pedido, produto: Produto, receita: Receita): number {
+  const principal = etapasDoProduto(produto, receita).etapas.find((x) => x.principal)!;
+  expect(principal.unidade).toBe('g');
+  return principal.quantidadePorUnidade * unidadesDoItem(p, produto.id, produto, receita);
+}
+
+/** As linhas de compra com a quantidade arredondada (para comparar contas que dão o mesmo número por caminhos diferentes). */
+const linhas = (l: ReturnType<typeof ingredientesParaComprar>) => l.linhas.map((x) => [x.nome, x.unidade, Number(x.quantidade.toFixed(6))]);
+
 describe('pesos de venda e rótulos', () => {
   it('os quatro pesos, com os rótulos da dona', () => {
     expect(PESOS_DE_VENDA).toEqual([500, 1000, 1500, 2000]);
@@ -70,24 +102,30 @@ describe('pesos de venda e rótulos', () => {
   });
 });
 
-describe('precoDoPeso', () => {
-  it('é proporcional ao preço do kg (R$ 288,00 / kg)', () => {
+describe('precoDoPeso: o preço informado é o do kg (decisão da dona)', () => {
+  it('R$ 288,00 / kg: 500 g = 144, 1 kg = 288, 1,5 kg = 432, 2 kg = 576', () => {
     const p = informado(288);
     expect([500, 1000, 1500, 2000].map((g) => precoDoPeso(p, undefined, g as 500))).toEqual([144, 288, 432, 576]);
   });
-  it('com preço calculado, o kg já inclui a embalagem, e os 500 g levam metade', () => {
-    const p: Produto = { ...alho, pesoUnitario: 500, vendaPorPeso: { pesos: [500, 1000] } };
-    const kg = valorUnitario(p, e);
-    expect(kg).toBeGreaterThan(valorUnitario(p, undefined));
-    expect(precoDoPeso(p, e, 1000)).toBe(Math.round(kg * 100) / 100);
-    expect(precoDoPeso(p, e, 500)).toBe(Math.round((kg / 2) * 100) / 100);
+  it('a embalagem não soma (o preço informado já é final)', () => {
+    expect(precoDoPeso(informado(288), e, 1000)).toBe(288);
+    expect(precoDoPeso(informado(288), e, 500)).toBe(144);
+  });
+  it('o produto por peso no preço calculado, ou sem preço informado válido, não tem preço e não aparece', () => {
+    const calculado = informado(288, { modoDePreco: 'calculado' });
+    expect([precoDoPeso(calculado, e, 1000), precoDeVenda(calculado, e), apareceNaLoja(calculado), estaAVenda(calculado)]).toEqual([0, null, false, false]);
+    const semPreco = informado(0);
+    expect([precoDoPeso(semPreco, e, 1000), apareceNaLoja(semPreco), estaAVenda(semPreco)]).toEqual([0, false, false]);
+  });
+  it('o produto por unidade no preço calculado continua como hoje', () => {
+    expect(precoDeVenda(alho, e)).toBeCloseTo(164.4, 2);
+    expect(apareceNaLoja(alho)).toBe(true);
   });
 });
 
 describe('montarItem por peso (Review Focus 1)', () => {
   it('o preço aplicado é o do peso, e o valor é preço × porções', () => {
-    const p = informado(288);
-    expect(montarItem(p, undefined, 'unidades', 2, 1500)).toEqual({
+    expect(montarItem(informado(288), e, 'unidades', 2, 1500)).toEqual({
       produtoId: 'costela',
       nome: 'Costela',
       modo: 'unidades',
@@ -119,71 +157,96 @@ describe('rotuloDaQuantidade', () => {
   });
 });
 
-describe('unidadesDoItem (Review Focus 3 e 4)', () => {
-  it('2 × 1 kg de um produto de unidade 500 g são 4 unidades', () => {
-    expect(unidadesDoItem(pedido([itemDe(LIMAO_POR_PESO, 2, 1000)]), LIMAO.id, LIMAO_POR_PESO)).toBe(4);
+describe('a unidade de produção', () => {
+  it('500 g no produto por peso; o peso da unidade na receita nova; o Peso da Receita na planilha', () => {
+    expect(gramasPorUnidadeDeProducao(LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBe(500);
+    expect(gramasPorUnidadeDeProducao(DA_RECEITA_NOVA_POR_PESO, NOVA)).toBe(500);
+    expect(gramasPorUnidadeDeProducao(DA_RECEITA_NOVA, NOVA)).toBe(900);
+    expect(gramasPorUnidadeDeProducao(LIMAO, RECEITA_DO_LIMAO)).toBe(LIMAO.pesoReceita);
   });
-  it('soma os pesos diferentes e os itens antigos do mesmo produto', () => {
-    const p = pedido([itemDe(LIMAO_POR_PESO, 2, 1000), itemDe(LIMAO_POR_PESO, 1, 500), itemDe(LIMAO_POR_PESO, 3)]);
-    expect(unidadesDoItem(p, LIMAO.id, LIMAO_POR_PESO)).toBe(4 + 1 + 3);
-  });
-  it('o pedido antigo (sem peso) de um produto que passou a ser por peso conta como antes', () => {
-    const antigo = pedido([itemDe(LIMAO, 2)]);
-    expect(unidadesDoItem(antigo, LIMAO.id, LIMAO_POR_PESO)).toBe(2);
-    expect(unidadesDoItem(antigo, LIMAO.id)).toBe(2);
-    expect(rotuloDaQuantidade(antigo.itens[0])).toBe('2 unidades');
+  it('2 × 1 kg são 4 unidades de 500 g (sempre inteiro), sem precisar do peso da unidade', () => {
+    expect(unidadesDoItem(pedido([itemDe(LIMAO_POR_PESO, 2, 1000)]), LIMAO.id, LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBe(4);
+    const semPeso = { ...LIMAO_POR_PESO, pesoUnitario: 0 };
+    expect(unidadesDoItem(pedido([itemDe(semPeso, 3, 1500)]), LIMAO.id, semPeso, RECEITA_DO_LIMAO)).toBe(9);
   });
 });
 
-describe('produção com o item por peso', () => {
-  const PRODUTOS = [LIMAO_POR_PESO];
+describe('produção do item por peso, em gramas (Review Focus 3)', () => {
   const p = pedido([itemDe(LIMAO_POR_PESO, 2, 1000)]);
+  const pNovo = pedido([itemDe(DA_RECEITA_NOVA_POR_PESO, 2, 1000)]);
 
-  it('Ordem de produção: por pedido e por item, 4 unidades e os ingredientes de 4', () => {
-    const de4 = ingredientesParaComprar({ [LIMAO.id]: 4 }, PRODUTOS, RECEITAS, {});
-    expect(ingredientesDoPedido(p, PRODUTOS, RECEITAS, {})).toEqual(de4);
-    expect(produtosDoPedido(p, PRODUTOS, RECEITAS, {})[0]).toMatchObject({ unidades: 4, ingredientes: de4 });
-    const [item] = itensDaProducao([p], PRODUTOS, RECEITAS, {});
-    expect(item).toMatchObject({ unidades: 4, pedidos: [{ pedidoId: 'p1', unidades: 4 }], ingredientes: de4 });
-    expect(produtosDaProducao([p], PRODUTOS)[0].unidades).toBe(4);
+  it('produto da planilha: 2 × 1 kg produzem exatamente 2000 g da receita', () => {
+    expect(gramasProduzidas(p, LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBe(2000);
   });
-  it('o pedido antigo continua com as unidades dele na produção', () => {
-    const antigo = pedido([itemDe(LIMAO, 2)]);
-    expect(produtosDoPedido(antigo, PRODUTOS, RECEITAS, {})[0].unidades).toBe(2);
-    expect(itensDaProducao([antigo], PRODUTOS, RECEITAS, {})[0].unidades).toBe(2);
+  it('produto de receita nova: 2 × 1 kg produzem exatamente 2000 g da receita', () => {
+    expect(gramasProduzidas(pNovo, DA_RECEITA_NOVA_POR_PESO, NOVA)).toBe(2000);
+    const semPeso = { ...DA_RECEITA_NOVA_POR_PESO, pesoUnitario: 0 };
+    expect(gramasProduzidas(pedido([itemDe(semPeso, 2, 1000)]), semPeso, NOVA)).toBe(2000);
   });
-  it('comandas e tarefas: 4 unidades', () => {
-    const [comanda] = itensDaComanda(p, PRODUTOS, RECEITAS, [], []);
+  it('lista de compras e Ordem de produção: os ingredientes da receita escalada para 2000 g', () => {
+    const de2kg = ingredientesParaComprar({ [LIMAO.id]: 1 }, [LIMAO_DE_2KG], RECEITAS, {});
+    expect(de2kg.linhas.length).toBeGreaterThan(0);
+    const produtos = [LIMAO_POR_PESO];
+    expect(ingredientesDoPedido(p, produtos, RECEITAS, {})).toEqual(de2kg);
+    expect(produtosDoPedido(p, produtos, RECEITAS, {})[0]).toMatchObject({ unidades: 4, ingredientes: de2kg });
+    expect(itensDaProducao([p], produtos, RECEITAS, {})[0]).toMatchObject({ unidades: 4, pedidos: [{ pedidoId: 'p1', unidades: 4 }], ingredientes: de2kg });
+    expect(produtosDaProducao([p], produtos, RECEITAS)[0].unidades).toBe(4);
+  });
+  it('a demanda dos preparos e dos insumos é a da receita para 2000 g (planilha e receita nova)', () => {
+    const cadastro: Cadastro = { insumos: [], preparos: [], receitas: RECEITAS };
+    expect(necessidadesDoProduto(LIMAO_POR_PESO, 4, cadastro)).toEqual(necessidadesDoProduto(LIMAO_DE_2KG, 1, cadastro));
+    expect(necessidadesDoProduto(DA_RECEITA_NOVA_POR_PESO, 4, CADASTRO_NOVO)).toEqual({ linhas: necessidadesDaReceita(NOVA, CADASTRO_NOVO, 2000 / 2000) });
+  });
+  it('comandas e tarefas: 4 unidades de 500 g', () => {
+    const [comanda] = itensDaComanda(p, [LIMAO_POR_PESO], RECEITAS, [], []);
     expect(comanda.unidades).toBe(4);
-    expect(composicaoDoPedido(p, PRODUTOS, RECEITAS, [])[0].unidades).toBe(4);
-    const t = novasTarefas(p, LIMAO_POR_PESO, RECEITAS.find((r) => r.id === LIMAO.receitaId), [], [{ bloco: 0, unidades: 4 }], { agora: '2026-12-01T12:00:00.000Z', id: () => 't1' });
-    expect(t[0].unidades).toBe(4);
+    expect(comanda.etapas.find((x) => x.principal)).toMatchObject({ quantidadePorUnidade: 500, quantidade: 2000 });
+    expect(composicaoDoPedido(p, [LIMAO_POR_PESO], RECEITAS, [])[0].unidades).toBe(4);
+    const t = novasTarefas(p, LIMAO_POR_PESO, RECEITA_DO_LIMAO, [], [{ bloco: 0, unidades: 4 }], { agora: '2026-12-01T12:00:00.000Z', id: () => 't1' });
+    expect(t[0]).toMatchObject({ unidades: 4, quantidade: 2000 });
   });
   it('o pedido só fica pronto com as 4 unidades concluídas', () => {
     const tarefa = (unidades: number) => ({ pedidoId: 'p1', produtoId: LIMAO.id, bloco: 0, estado: 'Concluída' as const, unidades });
-    expect(pedidoProntoNaCozinha(p, [tarefa(2)], PRODUTOS)).toBe(false);
-    expect(pedidoProntoNaCozinha(p, [tarefa(4)], PRODUTOS)).toBe(true);
+    expect(pedidoProntoNaCozinha(p, [tarefa(2)], [LIMAO_POR_PESO], RECEITAS)).toBe(false);
+    expect(pedidoProntoNaCozinha(p, [tarefa(4)], [LIMAO_POR_PESO], RECEITAS)).toBe(true);
   });
 });
 
-describe('vitrine: o produto "Por peso" precisa do peso da unidade e de um peso', () => {
-  it('sem peso da unidade, não aparece e não se vende', () => {
-    const p = informado(288, { pesoUnitario: 0 });
-    expect([apareceNaLoja(p), estaAVenda(p)]).toEqual([false, false]);
+describe('pedido antigo de um produto que passou a ser por peso (Review Focus 4)', () => {
+  it('planilha: 2 unidades continuam pedindo 2 × Peso da Receita gramas, e os mesmos ingredientes de antes', () => {
+    const antigo = pedido([itemDe(LIMAO, 2)]);
+    expect(gramasProduzidas(antigo, LIMAO_POR_PESO, RECEITA_DO_LIMAO)).toBeCloseTo(2 * LIMAO.pesoReceita, 6);
+    expect(gramasProduzidas(antigo, LIMAO, RECEITA_DO_LIMAO)).toBe(2 * LIMAO.pesoReceita);
+    const antes = ingredientesParaComprar({ [LIMAO.id]: 2 }, [LIMAO], RECEITAS, {});
+    expect(linhas(ingredientesDoPedido(antigo, [LIMAO_POR_PESO], RECEITAS, {}))).toEqual(linhas(antes));
+    expect(rotuloDaQuantidade(antigo.itens[0])).toBe('2 unidades');
   });
+  it('receita nova: 2 unidades continuam pedindo 2 × peso da unidade (1800 g)', () => {
+    const antigo = pedido([itemDe(DA_RECEITA_NOVA, 2)]);
+    expect(gramasProduzidas(antigo, DA_RECEITA_NOVA_POR_PESO, NOVA)).toBeCloseTo(1800, 6);
+    expect(gramasProduzidas(antigo, DA_RECEITA_NOVA, NOVA)).toBe(1800);
+  });
+  it('o produto por unidade com o pedido antigo: a quantidade, exatamente como hoje', () => {
+    const antigo = pedido([itemDe(LIMAO, 2)]);
+    expect(unidadesDoItem(antigo, LIMAO.id, LIMAO, RECEITA_DO_LIMAO)).toBe(2);
+    expect(unidadesDoItem(antigo, LIMAO.id)).toBe(2);
+    expect(produtosDoPedido(antigo, [LIMAO], RECEITAS, {})[0].unidades).toBe(2);
+  });
+});
+
+describe('vitrine: o produto "Por peso" precisa de um peso e do preço informado', () => {
   it('sem nenhum peso marcado, não aparece', () => {
     expect(apareceNaLoja(informado(288, { vendaPorPeso: { pesos: [] } }))).toBe(false);
   });
-  it('com peso da unidade e pesos, aparece; o produto por unidade sem peso da unidade aparece como hoje', () => {
-    expect([apareceNaLoja(informado(288)), estaAVenda(informado(288))]).toEqual([true, true]);
-    const porUnidade = informado(288, { vendaPorPeso: undefined, pesoUnitario: 0 });
-    expect(apareceNaLoja(porUnidade)).toBe(true);
+  it('com um peso e o preço informado, aparece e se vende, mesmo sem o peso da unidade', () => {
+    const p = informado(288, { pesoUnitario: 0 });
+    expect([apareceNaLoja(p), estaAVenda(p)]).toEqual([true, true]);
   });
 });
 
 describe('textos com o item por peso', () => {
   it('o e-mail de pedido novo escreve "2 × 1 kg de Costela"', () => {
-    const p = pedido([{ ...montarItem(informado(288), undefined, 'unidades', 2, 1000) }, itemDe(alho, 1)], { total: 586 });
+    const p = pedido([montarItem(informado(288), undefined, 'unidades', 2, 1000), itemDe(alho, 1)], { total: 586 });
     const { texto } = mensagemDoPedidoNovo(p, 'Buffet');
     expect(texto).toContain('Itens:\n2 × 1 kg de Costela\n1 x Torta Mousse de Alho Poró');
   });
