@@ -4,6 +4,7 @@ import { Campo } from '@/componentes/campo';
 import { QuadroEnviarFoto } from '@/componentes/logo';
 import { Alerta } from '@/componentes/pagina';
 import { buttonVariants } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useCategorias } from '@/dados/consultas';
@@ -25,9 +26,15 @@ import { lerLinkDoVideo, linkDoVideoExterno, MENSAGEM_LINK_DO_VIDEO, nomeDoProve
 import { ORIENTACAO_DAS_FOTOS_DO_PRODUTO } from '@/dominio/orientacao-do-envio';
 import { prepararFoto } from '@/lib/comprimir-imagem';
 import { arredondar, formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
+import { precoDoPeso } from '@/dominio/precificacao';
 import {
   disponibilidadeDe,
   DISPONIBILIDADES,
+  PESOS_DE_VENDA,
+  pesosDe,
+  rotuloDoPeso,
+  vendidoPorPeso,
+  type PesoDeVenda,
   MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
   MAXIMO_DE_VIDEOS,
@@ -68,15 +75,21 @@ export interface RascunhoDoCadastro {
   precoInformado: string;
   /** A % de venda do Preço Calculado (só nos produtos cadastrados à mão: nos da planilha ela fica na seção Custo e Margem). */
   percentualVenda: string;
+  /** "Por peso" (26/11/2026): o produto é vendido em pesos fixos; o preço informado passa a ser o do kg. */
+  porPeso: boolean;
+  /** Os pesos marcados (só valem com `porPeso`). */
+  pesos: PesoDeVenda[];
 }
 
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
-  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'videoExterno' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
+  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'videoExterno' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado' | 'vendaPorPeso'
 > &
   Partial<Pick<Produto, 'percentualVenda'>>;
-export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda' | 'linkDoVideo', string>>;
+export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda' | 'linkDoVideo' | 'pesos', string>>;
+
+export const MENSAGEM_PESOS = 'Marque pelo menos um peso.'; // TEXTO NOVO
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
@@ -97,6 +110,8 @@ export function cadastroEmBranco(categoria: Categoria): RascunhoDoCadastro {
     modoDePreco: 'informado',
     precoInformado: '',
     percentualVenda: '',
+    porPeso: false,
+    pesos: [],
   };
 }
 
@@ -116,6 +131,8 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     modoDePreco: modoDePrecoDe(p),
     precoInformado: emTexto(p.precoInformado),
     percentualVenda: p.criadoNoAdm && !p.percentualVenda ? '' : emTexto(p.percentualVenda),
+    porPeso: vendidoPorPeso(p),
+    pesos: pesosDe(p),
   };
 }
 
@@ -130,8 +147,11 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
   const pessoas = r.servePessoas.trim() ? lerNumero(r.servePessoas) : undefined;
   if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um número inteiro maior que zero.';
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
-  if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = MENSAGEM_PRECO_INFORMADO;
-  const calculadoAMao = r.modoDePreco === 'calculado' && criadoNoAdm;
+  // "Por peso" usa sempre o preço informado (o do kg): a escolha do modo não vale (decisão da dona de 26/11/2026)
+  const modoDePreco: ModoDePreco = r.porPeso ? 'informado' : r.modoDePreco;
+  if (r.porPeso && r.pesos.length === 0) erros.pesos = MENSAGEM_PESOS;
+  if (modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = MENSAGEM_PRECO_INFORMADO;
+  const calculadoAMao = modoDePreco === 'calculado' && criadoNoAdm;
   if (calculadoAMao && !r.receitaId && r.disponibilidade !== 'oculto') erros.receita = MENSAGEM_PRECO_CALCULADO_SEM_RECEITA;
   const percentual = r.percentualVenda.trim() ? lerNumero(r.percentualVenda) : 0;
   if (calculadoAMao && !percentualDeVendaValido(percentual)) erros.percentualVenda = MENSAGEM_PERCENTUAL_DE_VENDA;
@@ -154,7 +174,9 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       unidadeDeVenda: r.unidadeDeVenda.split(' ').filter(Boolean).join(' ').slice(0, MAXIMO_DA_UNIDADE_DE_VENDA) || undefined,
       disponibilidade: r.disponibilidade,
       receitaId: r.receitaId || undefined,
-      modoDePreco: r.modoDePreco,
+      modoDePreco,
+      // sem a chave o produto é "Por unidade": o valor ausente apaga o campo ao salvar
+      vendaPorPeso: r.porPeso ? { pesos: PESOS_DE_VENDA.filter((g) => r.pesos.includes(g)) } : undefined,
       // o preço digitado fica guardado mesmo no modo calculado: voltar ao informado não o perde
       precoInformado: typeof preco === 'number' && preco > 0 ? preco : undefined,
       // a % de venda do produto cadastrado à mão (fica guardada também no Preço Informado)
@@ -260,6 +282,53 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
       </Grupo>
 
       <Grupo titulo="Preço de venda">
+        {/* TEXTO NOVO: "Como é vendido", "Por unidade", "Por peso" */}
+        <div role="radiogroup" aria-label="Como é vendido" className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              [false, 'Por unidade'],
+              [true, 'Por peso'],
+            ] as const
+          ).map(([porPeso, titulo]) => (
+            <label
+              key={titulo}
+              className={cn(
+                'flex cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2.5 transition-colors',
+                r.porPeso === porPeso ? 'border-primary ring-[3px] ring-accent' : 'border-input hover:border-primary/50',
+              )}
+            >
+              <input
+                type="radio"
+                name={`${id}-jeito`}
+                className="h-4 w-4 shrink-0 accent-primary"
+                checked={r.porPeso === porPeso}
+                onChange={() => aoMudar(porPeso ? { porPeso, modoDePreco: 'informado' } : { porPeso })}
+              />
+              <span className="text-[15px] font-semibold leading-snug">{titulo}</span>
+            </label>
+          ))}
+        </div>
+        {r.porPeso && (
+          <PesosDoProduto
+            pesos={r.pesos}
+            aoMudar={(pesos) => aoMudar({ pesos })}
+            erro={erro('pesos')}
+            preco={r.precoInformado.trim() ? lerNumero(r.precoInformado) : null}
+            precoDoKg={
+              <Campo
+                rotulo="Preço do kg (R$)" // TEXTO NOVO
+                inputMode="decimal"
+                placeholder="0,00"
+                className="numeros"
+                value={r.precoInformado}
+                onChange={(e) => aoMudar({ precoInformado: e.target.value.replace(/[^\d.,]/g, '').slice(0, 10) })}
+                erro={erro('precoInformado')}
+              />
+            }
+          />
+        )}
+        {!r.porPeso && (
+          <>
         <div role="radiogroup" aria-label="Como o preço é definido" className="grid gap-2 sm:grid-cols-2">
           {(
             [
@@ -310,6 +379,8 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
               Pela conta da planilha: <b className="font-semibold text-foreground">{formatarReais(precoDaPlanilha)}</b>
             </p>
           )
+        )}
+          </>
         )}
       </Grupo>
 
@@ -388,6 +459,61 @@ function contaDoPreco(custo: ReturnType<typeof custoDaReceitaLigada>, percentual
  * venda e a conta aberta, linha a linha: custo da receita ÷ (1 − % de venda) = preço sem embalagem; mais a embalagem =
  * preço de venda.
  */
+/**
+ * "Por peso": as caixas dos pesos (500 g, 1 kg, 1,5 kg, 2 kg), o preço do kg e o preço de cada peso marcado
+ * (`precoDoPeso`: o preço do kg vezes o peso). Textos novos (26/11/2026): "Pesos à venda", "Preço de cada peso".
+ */
+function PesosDoProduto({
+  pesos,
+  aoMudar,
+  erro,
+  preco,
+  precoDoKg,
+}: {
+  pesos: PesoDeVenda[];
+  aoMudar(pesos: PesoDeVenda[]): void;
+  erro?: string;
+  preco: number | null;
+  precoDoKg: ReactNode;
+}) {
+  const marcados = PESOS_DE_VENDA.filter((g) => pesos.includes(g));
+  // o produto só para a conta do preço de cada peso: a embalagem não entra no preço do kg
+  const conta = (g: PesoDeVenda) => precoDoPeso({ vendaPorPeso: { pesos: marcados }, modoDePreco: 'informado', precoInformado: preco ?? undefined } as Produto, undefined, g);
+  return (
+    <div className="grid gap-3">
+      <fieldset className="grid gap-2">
+        <legend className="mb-1.5 text-sm font-medium">Pesos à venda</legend>
+        <div className="flex flex-wrap gap-2">
+          {PESOS_DE_VENDA.map((g) => (
+            <CaixaDeSelecao
+              key={g}
+              rotulo={rotuloDoPeso(g)}
+              classeDoContorno={cn(
+                'items-center rounded-md border bg-card px-3 py-2 text-[15px] font-semibold transition-colors',
+                marcados.includes(g) ? 'border-primary ring-[3px] ring-accent' : 'border-input hover:border-primary/50',
+              )}
+              checked={marcados.includes(g)}
+              onChange={(e) => aoMudar(PESOS_DE_VENDA.filter((x) => (x === g ? e.target.checked : marcados.includes(x))))}
+            />
+          ))}
+        </div>
+        {erro && <p className="text-[13px] text-destructive">{erro}</p>}
+      </fieldset>
+      <div className="sm:max-w-[14rem]">{precoDoKg}</div>
+      {marcados.length > 0 && preco !== null && preco > 0 && (
+        <ul aria-label="Preço de cada peso" className="numeros grid gap-1 text-sm text-muted-foreground">
+          {marcados.map((g) => (
+            <li key={g} className="flex gap-2">
+              <span>{rotuloDoPeso(g)}</span>
+              <b className="font-semibold text-foreground">{formatarReais(conta(g))}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ContaDoPrecoCalculado(props: {
   id: string;
   percentual: string;

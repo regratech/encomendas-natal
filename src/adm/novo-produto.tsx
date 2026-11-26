@@ -29,7 +29,7 @@ export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Emba
   const valido = Object.keys(lido.erros).length === 0;
 
   const criar = useMutation({
-    mutationFn: () => produtos.criar({ ...lido.dados, categoria: rascunho.categoria, disponibilidade: rascunho.disponibilidade, modoDePreco: rascunho.modoDePreco, embalagemId }),
+    mutationFn: () => produtos.criar({ ...lido.dados, categoria: rascunho.categoria, disponibilidade: rascunho.disponibilidade, modoDePreco: rascunho.porPeso ? 'informado' : rascunho.modoDePreco, embalagemId }),
     onSuccess: async () => {
       await consultas.invalidateQueries({ queryKey: ['produtos'] });
       aoFechar();
