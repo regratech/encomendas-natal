@@ -95,4 +95,47 @@ describe('ADM: produto por unidade ou por peso', () => {
     await waitFor(async () => expect((await peloNome(repos, 'Pernil Assado'))?.vendaPorPeso).toBeUndefined());
     expect(await peloNome(repos, 'Pernil Assado')).not.toHaveProperty('vendaPorPeso');
   });
+  it('produto em Preço calculado: ir a "Por peso" e voltar mantém o modo e não deixa mudança (sem aviso ao fechar)', async () => {
+    const { u, janela } = await abrirNovo();
+    await u.type(within(janela).getByLabelText('Nome'), 'Torta Calculada');
+    await u.click(within(janela).getByRole('radio', { name: /Preço calculado/ }));
+    await u.selectOptions(within(janela).getByLabelText('Receita'), 'torta-mousse-de-alho-poro');
+    await u.type(within(janela).getByLabelText('% de venda'), '40');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo produto' })).toBeNull());
+
+    await u.click(await screen.findByRole('button', { name: /Torta Calculada/ }));
+    const edicao = await screen.findByRole('dialog', { name: 'Torta Calculada' });
+    expect(within(edicao).getByRole('radio', { name: /Preço calculado/ })).toBeChecked();
+    await u.click(within(edicao).getByRole('radio', { name: 'Por peso' }));
+    expect(within(edicao).queryByRole('radio', { name: /Preço calculado/ })).toBeNull();
+    expect(within(edicao).getByLabelText('Preço do kg (R$)')).toBeInTheDocument();
+    await u.click(within(edicao).getByRole('radio', { name: 'Por unidade' }));
+    expect(within(edicao).getByRole('radio', { name: /Preço calculado/ })).toBeChecked();
+    await u.click(within(edicao).getAllByRole('button', { name: 'Fechar' })[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Torta Calculada' })).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('janela de edição: o produto por peso reabre com os pesos e o preço, sem mudança (sem aviso ao fechar)', async () => {
+    const { u, janela } = await abrirNovo();
+    await u.type(within(janela).getByLabelText('Nome'), 'Pernil Assado');
+    await u.click(within(janela).getByRole('radio', { name: 'Por peso' }));
+    await u.click(within(janela).getByRole('checkbox', { name: '1,5 kg' }));
+    await u.click(within(janela).getByRole('checkbox', { name: '2 kg' }));
+    await u.type(within(janela).getByLabelText('Preço do kg (R$)'), '40');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo produto' })).toBeNull());
+
+    await u.click(await screen.findByRole('button', { name: /Pernil Assado/ }));
+    const edicao = await screen.findByRole('dialog', { name: 'Pernil Assado' });
+    expect(within(edicao).getByRole('radio', { name: 'Por peso' })).toBeChecked();
+    expect(within(edicao).getByRole('checkbox', { name: '1,5 kg' })).toBeChecked();
+    expect(within(edicao).getByRole('checkbox', { name: '2 kg' })).toBeChecked();
+    expect(within(edicao).getByRole('checkbox', { name: '1 kg' })).not.toBeChecked();
+    expect(within(edicao).getByLabelText('Preço do kg (R$)')).toHaveValue('40');
+    await u.click(within(edicao).getAllByRole('button', { name: 'Fechar' })[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pernil Assado' })).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

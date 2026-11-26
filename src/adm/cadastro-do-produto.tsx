@@ -302,7 +302,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
                 name={`${id}-jeito`}
                 className="h-4 w-4 shrink-0 accent-primary"
                 checked={r.porPeso === porPeso}
-                onChange={() => aoMudar(porPeso ? { porPeso, modoDePreco: 'informado' } : { porPeso })}
+                onChange={() => aoMudar({ porPeso })}
               />
               <span className="text-[15px] font-semibold leading-snug">{titulo}</span>
             </label>
@@ -455,11 +455,6 @@ function contaDoPreco(custo: ReturnType<typeof custoDaReceitaLigada>, percentual
 }
 
 /**
- * O Preço Calculado de um produto cadastrado à mão (decisão da dona de 15/10/2026, a conta da planilha dela): a % de
- * venda e a conta aberta, linha a linha: custo da receita ÷ (1 − % de venda) = preço sem embalagem; mais a embalagem =
- * preço de venda.
- */
-/**
  * "Por peso": as caixas dos pesos (500 g, 1 kg, 1,5 kg, 2 kg), o preço do kg e o preço de cada peso marcado
  * (`precoDoPeso`: o preço do kg vezes o peso). Textos novos (26/11/2026): "Pesos à venda", "Preço de cada peso".
  */
@@ -482,7 +477,7 @@ function PesosDoProduto({
   return (
     <div className="grid gap-3">
       <fieldset className="grid gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Pesos à venda</legend>
+        <legend className="mb-1.5 text-sm font-medium">Pesos à venda{/* TEXTO NOVO */}</legend>
         <div className="flex flex-wrap gap-2">
           {PESOS_DE_VENDA.map((g) => (
             <CaixaDeSelecao
@@ -501,7 +496,7 @@ function PesosDoProduto({
       </fieldset>
       <div className="sm:max-w-[14rem]">{precoDoKg}</div>
       {marcados.length > 0 && preco !== null && preco > 0 && (
-        <ul aria-label="Preço de cada peso" className="numeros grid gap-1 text-sm text-muted-foreground">
+        <ul aria-label="Preço de cada peso" /* TEXTO NOVO */ className="numeros grid gap-1 text-sm text-muted-foreground">
           {marcados.map((g) => (
             <li key={g} className="flex gap-2">
               <span>{rotuloDoPeso(g)}</span>
@@ -514,6 +509,11 @@ function PesosDoProduto({
   );
 }
 
+/**
+ * O Preço Calculado de um produto cadastrado à mão (decisão da dona de 15/10/2026, a conta da planilha dela): a % de
+ * venda e a conta aberta, linha a linha: custo da receita ÷ (1 − % de venda) = preço sem embalagem; mais a embalagem =
+ * preço de venda.
+ */
 function ContaDoPrecoCalculado(props: {
   id: string;
   percentual: string;
