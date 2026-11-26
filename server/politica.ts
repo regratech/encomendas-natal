@@ -25,6 +25,7 @@
  */
 import type { Endereco } from '@/dominio/contas';
 import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
+import { pesosDe, vendidoPorPeso, type PesoDeVenda } from '@/dominio/produtos';
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { precoDeVenda } from '@/dominio/precificacao';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
@@ -136,6 +137,15 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     const embalagem = embalagens.find((e) => e.id === produto.embalagemId);
     // sem preço de venda agora (a receita perdeu o custo, por exemplo): não se vende
     if (precoDeVenda(comCusto, embalagem) === null) throw new ErroForaDeVenda();
+    // a venda por peso (26/11/2026): o peso vem do cliente, mas só vale se o produto o oferece; o preço é sempre o daqui.
+    // Peso num produto por unidade, peso fora dos marcados e produto por peso sem peso são recusados como indisponível.
+    const mandouPeso = i?.pesoEscolhido !== undefined;
+    if (vendidoPorPeso(produto) !== mandouPeso) throw new ErroForaDeVenda();
+    if (mandouPeso) {
+      const peso = (pesosDe(produto) as number[]).find((g) => g === i.pesoEscolhido);
+      if (peso === undefined) throw new ErroForaDeVenda();
+      return montarItem(comCusto, embalagem, 'unidades', quantidade, peso as PesoDeVenda);
+    }
     return montarItem(comCusto, embalagem, modo, quantidade);
   });
   const emCasa = n.entrega?.tipo !== 'retirada';
