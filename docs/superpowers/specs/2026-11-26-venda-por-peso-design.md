@@ -64,7 +64,7 @@ preço certo de cada peso, sem fazer conta à mão.
   - Para a produção, o item por peso vira o equivalente em unidades do produto pelo peso: `pesoTotal ÷ pesoUnitario`
     quando o produto tem `pesoUnitario`; o produto por peso precisa ter o peso da unidade cadastrado (ou a conta usa
     1 kg como unidade — o construtor escolhe a que mantém as contas de hoje, e diz qual).
-  - Preço do kg = o preço de venda do produto de hoje (informado ou calculado). A embalagem (decisão da dona, 26/11): entra no preço do kg e acompanha o peso — 500 g leva meia, 2 kg leva duas; o "R$ X / kg" do cartão é o que se paga por 1 kg.
+  - Preço do kg (decisão da dona, 26/11): é sempre o preço digitado (modo informado); o cadastro "Por peso" usa o preço informado como preço do kg. A embalagem (decisão da dona, 26/11): entra no preço do kg e acompanha o peso — 500 g leva meia, 2 kg leva duas; o "R$ X / kg" do cartão é o que se paga por 1 kg.
   - Produção: o item por peso conta pelo peso total em gramas; o equivalente em unidades é `gramas ÷ pesoUnitario`, e
     o cadastro "Por peso" exige o peso da unidade (como o produto com receita já exige) — sem ele, não vai para a vitrine.
   - Só o modo "unidades" vale para o produto por peso (o modo "pessoas" é de pedidos antigos).
