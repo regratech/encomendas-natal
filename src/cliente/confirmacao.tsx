@@ -106,7 +106,7 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
       <div className="cartao grid gap-5 p-5 sm:p-6">
         <ul className="divide-y divide-border">
           {pedido.itens.map((i) => (
-            <li key={i.produtoId + i.modo} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0">
+            <li key={`${i.produtoId}:${i.modo}:${i.pesoEscolhido ?? ''}`} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0">
               <div className="min-w-0">
                 <p className="font-semibold">{emFrase(i.nome)}</p>
                 <p className="numeros text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</p>

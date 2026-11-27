@@ -27,7 +27,7 @@ import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
 import { useVitrineAberta } from './vitrine-aberta';
-import { CampoDoCupom, MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
+import { CampoDoCupom, chaveDaLinha, MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
@@ -444,7 +444,7 @@ function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
   return (
     <ul className="grid gap-2.5 text-sm">
       {itens.map((i) => (
-        <li key={i.produtoId} className="flex items-start justify-between gap-3">
+        <li key={chaveDaLinha(i)} className="flex items-start justify-between gap-3">
           <span className="min-w-0">
             <span className="block font-medium leading-snug">{emFrase(i.nome)}</span>
             <span className="numeros text-[13px] text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</span>

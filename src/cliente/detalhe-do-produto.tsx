@@ -1,10 +1,22 @@
-import { Plus, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { Check, Plus, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { useId, useState } from 'react';
 import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
-import { valorUnitario } from '@/dominio/precificacao';
-import { estaAVenda, fotosDaVitrine, unidadeDeVendaDe, videoDaVitrine, type Embalagem, type Produto } from '@/dominio/produtos';
+import { precoDoPeso, valorUnitario } from '@/dominio/precificacao';
+import {
+  estaAVenda,
+  fotosDaVitrine,
+  menorPeso,
+  pesosDe,
+  rotuloDoPeso,
+  vendidoPorPeso,
+  videoDaVitrine,
+  type Embalagem,
+  type PesoDeVenda,
+  type Produto,
+} from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { CarrosselDoProduto } from './carrossel-do-produto';
@@ -37,13 +49,91 @@ export function resumoDoProduto(p: Pick<Produto, 'pesoOuQuantidade' | 'servePess
   return texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
 }
 
-/** O preço de uma unidade de venda, como a loja mostra: "R$ 80,00 / bandeja" (sem unidade no cadastro, "/ unidade"). */
+/**
+ * O preço de uma unidade de venda, como a loja mostra: "R$ 80,00 / bandeja" (sem unidade no cadastro, "/ un.": decisão
+ * da dona de 26/11/2026, como no cardápio dela). O produto vendido por peso mostra o preço do kg ("R$ 288,00 / kg") e,
+ * embaixo, "Pedido mínimo de {o menor peso marcado}".
+ */
 export function PrecoDoProduto({ produto, embalagem, grande, className }: { produto: Produto; embalagem?: Embalagem; grande?: boolean; className?: string }) {
+  const valor = cn('font-semibold text-primary-forte', grande && 'font-titulo text-[22px]');
+  if (vendidoPorPeso(produto)) {
+    const minimo = menorPeso(produto);
+    return (
+      <div className={cn(!grande && 'mt-1 text-[14px]', className)}>
+        <p className="numeros">
+          <span className={valor}>{formatarReais(precoDoPeso(produto, embalagem, 1000))}</span>{' '}
+          <span className="text-[13px] text-muted-foreground">/ kg</span>
+          {/* TEXTO NOVO: "/ kg" */}
+        </p>
+        {minimo && <p className="numeros text-[12px] leading-snug text-muted-foreground">{`Pedido mínimo de ${rotuloDoPeso(minimo)}` /* TEXTO NOVO */}</p>}
+      </div>
+    );
+  }
   return (
     <p className={cn('numeros', !grande && 'mt-1 text-[14px]', className)}>
-      <span className={cn('font-semibold text-primary-forte', grande && 'font-titulo text-[22px]')}>{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
-      <span className="text-[13px] text-muted-foreground">/ {unidadeDeVendaDe(produto)}</span>
+      <span className={valor}>{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
+      <span className="text-[13px] text-muted-foreground">/ {produto.unidadeDeVenda?.trim() || 'un.' /* TEXTO NOVO: "un." no lugar de "unidade" */}</span>
     </p>
+  );
+}
+
+/**
+ * A escolha do peso, na janela do produto vendido por peso (26/11/2026): os pesos que o ADM marcou, cada um com o seu
+ * preço (o menor já vem marcado, para nunca ir à sacola sem peso), quantas porções e "Adicionar". O mesmo peso soma na
+ * linha que já está na sacola; outro peso é outra linha. Depois de pôr, a janela fecha (a barra da sacola mostra o total).
+ */
+function EscolhaDoPeso({ produto, embalagem, aoAdicionar }: { produto: Produto; embalagem?: Embalagem; aoAdicionar(): void }) {
+  const { linhas, adicionar } = useSacola();
+  const { aberta } = useVitrineAberta();
+  const pesos = pesosDe(produto);
+  const [peso, setPeso] = useState<PesoDeVenda | undefined>(pesos[0]);
+  const [quantidade, setQuantidade] = useState(1);
+  const id = useId();
+  if (!estaAVenda(produto)) return <ControleDaSacola produto={produto} />;
+
+  async function por() {
+    if (peso === undefined) return;
+    const jaHavia = linhas.find((l) => l.produtoId === produto.id && l.pesoEscolhido === peso)?.quantidade ?? 0;
+    if (await adicionar(produto.id, jaHavia + quantidade, peso)) aoAdicionar();
+  }
+
+  return (
+    <div className="grid gap-3">
+      <h3 id={`${id}-pesos`} className="sobretitulo">
+        Escolha o peso
+        {/* TEXTO NOVO */}
+      </h3>
+      <div role="radiogroup" aria-labelledby={`${id}-pesos`} className="grid grid-cols-2 gap-2">
+        {pesos.map((g) => {
+          const ligado = g === peso;
+          return (
+            <button
+              key={g}
+              type="button"
+              role="radio"
+              aria-checked={ligado}
+              onClick={() => setPeso(g)}
+              className={cn(
+                'flex min-w-0 items-center gap-2 rounded-md border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                ligado ? 'border-primary bg-accent text-accent-foreground' : 'bg-card hover:border-primary/50',
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="numeros block text-sm font-semibold">{rotuloDoPeso(g)}</span>
+                <span className="numeros block text-[12px] text-muted-foreground">{formatarReais(precoDoPeso(produto, embalagem, g))}</span>
+              </span>
+              {ligado && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-3">
+        <CampoQuantidade compacto rotulo={produto.nome} valor={quantidade} min={1} aoMudar={setQuantidade} />
+        <Button className="h-10 min-w-0 flex-1 rounded-full" disabled={!aberta || peso === undefined} onClick={() => void por()}>
+          Adicionar
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -52,12 +142,26 @@ export function PrecoDoProduto({ produto, embalagem, grande, className }: { prod
  * `forma`: 'texto' (padrão) é o botão "Adicionar"; 'mais' é o botão quadrado "+" da lista da vitrine; 'cartao' (11/11/2026)
  * é o botão cheio "+ Adicionar" dos cartões e dos destaques, que o leitor de tela ouve com o nome do produto; 'lista'
  * (12/11/2026, o desenho da dona) é o mesmo botão cheio com a sacola no lugar do "+", nas linhas da lista.
+ * O produto vendido por peso (26/11/2026) não vai direto à sacola: o botão chama `aoEscolherPeso` (a janela do produto,
+ * com a escolha do peso) e nunca vira − n + (cada peso é uma linha, mudada na página da sacola).
  */
-export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' | 'cartao' | 'lista' }) {
+export function ControleDaSacola({
+  produto,
+  className,
+  forma = 'texto',
+  aoEscolherPeso,
+}: {
+  produto: Produto;
+  className?: string;
+  forma?: 'texto' | 'mais' | 'cartao' | 'lista';
+  aoEscolherPeso?: () => void;
+}) {
   const { linhas, definir, adicionar } = useSacola();
   // a vitrine fechada (06/11/2026): não põe nem aumenta (diminuir e tirar continuam)
   const { aberta } = useVitrineAberta();
-  const linha = linhas.find((l) => l.produtoId === produto.id);
+  const porPeso = vendidoPorPeso(produto);
+  const linha = porPeso ? undefined : linhas.find((l) => l.produtoId === produto.id);
+  const aoAdicionar = () => (porPeso ? aoEscolherPeso?.() : void adicionar(produto.id, 1));
   if (!estaAVenda(produto)) {
     return (
       <span className={cn('inline-flex h-10 items-center justify-center rounded-full border border-border bg-muted px-4 text-[13px] font-semibold text-muted-foreground', className)}>
@@ -83,7 +187,7 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
         type="button"
         aria-label={`Adicionar ${produto.nome}`}
         disabled={!aberta}
-        onClick={() => void adicionar(produto.id, 1)}
+        onClick={aoAdicionar}
         className={cn(
           'inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-[background-color,transform] hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary',
           className,
@@ -100,7 +204,7 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
         type="button"
         aria-label={`Adicionar ${produto.nome}`}
         disabled={!aberta}
-        onClick={() => void adicionar(produto.id, 1)}
+        onClick={aoAdicionar}
         className={cn(
           'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary',
           className,
@@ -115,7 +219,7 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
       variant="outline"
       className={cn('h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent', className)}
       disabled={!aberta}
-      onClick={() => void adicionar(produto.id, 1)}
+      onClick={aoAdicionar}
     >
       Adicionar
     </Button>
@@ -180,11 +284,15 @@ export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Pr
               </dl>
             </section>
           )}
-          <div className="flex justify-end">
-            <div className="flex w-full justify-end sm:w-[9rem]">
-              <ControleDaSacola produto={produto} className="w-full" />
+          {vendidoPorPeso(produto) ? (
+            <EscolhaDoPeso produto={produto} embalagem={embalagem} aoAdicionar={aoFechar} />
+          ) : (
+            <div className="flex justify-end">
+              <div className="flex w-full justify-end sm:w-[9rem]">
+                <ControleDaSacola produto={produto} className="w-full" />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

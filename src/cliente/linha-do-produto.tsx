@@ -22,7 +22,8 @@ const CARTAO =
  * mesmo tamanho, carregada só quando aparece), o nome e a descrição (se houver) e, embaixo, o essencial para comprar
  * numa linha só: o peso ou a quantidade e "serve N pessoas", só o que estiver preenchido (o resto fica na janela do
  * produto, no bloco "Informações"). À direita no computador (embaixo do texto no celular), o preço na cor de destaque
- * com "/ unidade" (ou a unidade de venda do cadastro) e o botão "Adicionar" com a sacola (que vira − n +). Produto sem
+ * com "/ un." (ou a unidade de venda do cadastro; no produto por peso, "/ kg" e o pedido mínimo) e o botão "Adicionar"
+ * com a sacola (que vira − n +; no produto por peso, abre a janela com a escolha do peso). Produto sem
  * foto mostra um espaço neutro do mesmo tamanho, para a lista ficar uniforme. O nome e a foto abrem os detalhes do
  * produto, com as fotos e o vídeo. Esgotado visível: a linha fica apagada, com o aviso "Esgotado" no lugar do botão.
  */
@@ -71,7 +72,7 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap sm:justify-end sm:gap-6">
           <PrecoDoProduto produto={produto} embalagem={embalagem} className={cn('mt-0 whitespace-nowrap text-[15px] sm:text-[17px]', esgotado && 'opacity-55')} />
           <div className="flex sm:w-[8.5rem] sm:justify-end">
-            <ControleDaSacola produto={produto} forma="lista" />
+            <ControleDaSacola produto={produto} forma="lista" aoEscolherPeso={() => setAberto(true)} />
           </div>
         </div>
       </div>
@@ -133,7 +134,7 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5">
           <PrecoDoProduto produto={produto} embalagem={embalagem} className={cn('mt-0 text-[15px]', esgotado && 'opacity-55')} />
-          <ControleDaSacola produto={produto} forma="cartao" className="ml-auto h-9 px-3.5 text-[13px] max-sm:w-full" />
+          <ControleDaSacola produto={produto} forma="cartao" className="ml-auto h-9 px-3.5 text-[13px] max-sm:w-full" aoEscolherPeso={() => setAberto(true)} />
         </div>
       </div>
       {aberto && <DetalheDoProduto produto={produto} embalagem={embalagem} aoFechar={() => setAberto(false)} />}

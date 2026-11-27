@@ -78,7 +78,7 @@ describe('vitrine no desenho da dona', () => {
     await loja('cartoes');
     const cartao = screen.getByText('Beef Wellington').closest('article')!;
     const botao = within(cartao).getByRole('button', { name: 'Adicionar Beef Wellington' });
-    const preco = within(cartao).getByText('/ unidade').closest('p')!;
+    const preco = within(cartao).getByText('/ un.').closest('p')!;
     expect(preco.parentElement).toBe(botao.parentElement);
     expect(preco.querySelector('.text-primary-forte')).not.toBeNull();
     expect(within(cartao).queryByRole('button', { name: /favorit/i })).toBeNull();
@@ -91,6 +91,6 @@ describe('vitrine no desenho da dona', () => {
     const botao = within(linha).getByRole('button', { name: 'Adicionar Beef Wellington' });
     expect(botao).toHaveTextContent('Adicionar');
     expect(botao).toHaveClass('rounded-full', 'bg-primary');
-    expect(within(linha).getByText('/ unidade')).toBeInTheDocument();
+    expect(within(linha).getByText('/ un.')).toBeInTheDocument();
   });
 });

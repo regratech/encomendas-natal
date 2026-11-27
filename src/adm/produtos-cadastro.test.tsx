@@ -274,7 +274,7 @@ describe('ADM: editar o cadastro de um produto da planilha', () => {
     await u.type(within(janela).getByLabelText('Descrição'), 'Massa amanteigada');
     await u.type(within(janela).getByLabelText('Peso ou quantidade'), '1,2 kg');
     await u.type(within(janela).getByLabelText('Serve quantas pessoas'), '10');
-    expect(within(janela).getByLabelText('Unidade de venda')).toHaveValue(''); // sem unidade, a loja mostra "/ unidade"
+    expect(within(janela).getByLabelText('Unidade de venda')).toHaveValue(''); // sem unidade, a loja mostra "/ un."
     await u.type(within(janela).getByLabelText('Unidade de venda'), 'bandeja');
     expect((await peloId(repos, TORTA)).descricao).toMatch(/^Massa brisée/); // nada gravado antes de Salvar
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));

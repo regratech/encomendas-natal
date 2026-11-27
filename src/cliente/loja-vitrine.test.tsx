@@ -41,8 +41,8 @@ describe('loja: apresentação do produto', () => {
     expect(linha.querySelector('video')).toBeNull();
     expect(within(linha).getByText(/Filé mignon em massa folhada/)).toBeInTheDocument();
     expect(within(linha).getByText('1,5 kg · serve 8 pessoas')).toBeInTheDocument();
-    // sem unidade de venda no cadastro, o preço continua "/ unidade"
-    expect(within(linha).getByText('/ unidade')).toBeInTheDocument();
+    // sem unidade de venda no cadastro, o preço mostra "/ un." (decisão da dona de 26/11/2026)
+    expect(within(linha).getByText('/ un.')).toBeInTheDocument();
     expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
@@ -108,7 +108,7 @@ describe('loja: apresentação do produto', () => {
     const informacoes = within(within(janela).getByRole('region', { name: 'Informações' }));
     expect(informacoes.getAllByRole('term').map((t) => t.textContent)).toEqual(['Peso ou quantidade', 'Serve']);
     expect(informacoes.getAllByRole('definition').map((d) => d.textContent)).toEqual(['1,5 kg', '8 pessoas']);
-    expect(within(janela).getByText('/ unidade')).toBeInTheDocument();
+    expect(within(janela).getByText('/ un.')).toBeInTheDocument();
     expect(janela).toHaveTextContent(/R\$\s880,37/); // o preço de hoje, igual à planilha
 
     await u.click(within(janela).getByRole('button', { name: 'Adicionar' }));
@@ -204,7 +204,7 @@ describe('loja: as informações para comprar (16/10/2026)', () => {
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
     expect(within(linha).getByText('/ bandeja')).toBeInTheDocument();
-    expect(within(linha).queryByText('/ unidade')).toBeNull();
+    expect(within(linha).queryByText('/ un.')).toBeNull();
     // o cartão fica com o essencial; o resto vai para a janela
     expect(within(linha).getByText('1,5 kg · serve 8 pessoas')).toBeInTheDocument();
     expect(linha).not.toHaveTextContent('30 x 20 cm');

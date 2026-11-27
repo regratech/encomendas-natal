@@ -13,15 +13,33 @@ import { useVitrineAberta } from './vitrine-aberta';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
-import { estaAVenda } from '@/dominio/produtos';
+import { estaAVenda, pesosDe, PESOS_DE_VENDA, vendidoPorPeso, type PesoDeVenda, type Produto } from '@/dominio/produtos';
 import { useVitrineDoRegra3Fechada } from './so-administradores-no-regra3';
 
-/** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
+/**
+ * A loja vende por unidade; `modo` fica na linha guardada para o formato não mudar. O produto vendido por peso
+ * (26/11/2026) guarda o peso escolhido em `pesoEscolhido` (gramas) e `quantidade` é o número de porções daquele peso;
+ * cada peso é uma linha. As linhas guardadas antes disso não têm o campo e continuam valendo.
+ */
 export interface LinhaDaSacola {
   produtoId: string;
   modo: 'unidades';
   quantidade: number;
+  pesoEscolhido?: PesoDeVenda;
 }
+
+/** A mesma linha: o mesmo produto e o mesmo peso (ou os dois sem peso). */
+const mesmaLinha = (l: LinhaDaSacola, produtoId: string, pesoEscolhido?: PesoDeVenda) => l.produtoId === produtoId && l.pesoEscolhido === pesoEscolhido;
+
+/** A chave de uma linha (ou de um item) da sacola nas listas da tela: o produto e o peso. */
+export const chaveDaLinha = (l: { produtoId: string; pesoEscolhido?: PesoDeVenda }) => `${l.produtoId}:${l.pesoEscolhido ?? ''}`;
+
+/**
+ * A linha combina com o jeito de vender do produto de hoje: a do produto por peso precisa de um peso que ele ainda
+ * oferece; a do produto por unidade, de nenhum peso. A que não combina sai da sacola como as esgotadas (o mesmo aviso).
+ */
+export const linhaValeParaOProduto = (l: Pick<LinhaDaSacola, 'pesoEscolhido'>, p: Pick<Produto, 'vendaPorPeso'>) =>
+  vendidoPorPeso(p) ? l.pesoEscolhido !== undefined && pesosDe(p).includes(l.pesoEscolhido) : l.pesoEscolhido === undefined;
 
 /** A sacola guardada neste navegador: a de cada loja aberta pela barra é só dela (`encomendas:sacola@<nome>`, 03/11/2026). */
 const chave = () => chaveDaLoja('encomendas:sacola');
@@ -31,14 +49,19 @@ export interface AvisoParaASacola {
   aviso?: string;
 }
 
-/** Lê a sacola guardada; linhas antigas "por pessoas" (de quando a loja vendia assim) são descartadas. */
+/** Lê a sacola guardada; linhas antigas "por pessoas" (de quando a loja vendia assim) e pesos que não existem são descartados. */
 function ler(): LinhaDaSacola[] {
   try {
     const bruto = JSON.parse(localStorage.getItem(chave()) ?? '[]');
     if (!Array.isArray(bruto)) return [];
     return bruto.filter(
       (l): l is LinhaDaSacola =>
-        l && typeof l.produtoId === 'string' && l.modo === 'unidades' && Number.isInteger(l.quantidade) && l.quantidade > 0,
+        l &&
+        typeof l.produtoId === 'string' &&
+        l.modo === 'unidades' &&
+        Number.isInteger(l.quantidade) &&
+        l.quantidade > 0 &&
+        (l.pesoEscolhido === undefined || (PESOS_DE_VENDA as readonly unknown[]).includes(l.pesoEscolhido)),
     );
   } catch {
     return [];
@@ -47,13 +70,14 @@ function ler(): LinhaDaSacola[] {
 
 interface ContextoDaSacola {
   linhas: LinhaDaSacola[];
-  definir(produtoId: string, quantidade: number): void;
+  /** A quantidade da linha do produto (e do peso, no produto por peso). Quantidade 0 sem peso tira todas as linhas do produto. */
+  definir(produtoId: string, quantidade: number, pesoEscolhido?: PesoDeVenda): void;
   limpar(): void;
   /**
    * Para pôr (ou aumentar) um item: relê o produto guardado antes. Se acabou de esgotar, recusa, tira o item da sacola,
    * avisa (`esgotouAgora`) e manda a tela reler os produtos. Devolve se entrou.
    */
-  adicionar(produtoId: string, quantidade: number): Promise<boolean>;
+  adicionar(produtoId: string, quantidade: number, pesoEscolhido?: PesoDeVenda): Promise<boolean>;
   /** Algum item guardado esgotou e saiu da sacola (a loja mostra um aviso curto). */
   saiuEsgotado: boolean;
   /** O cliente tentou pôr um produto que acabou de esgotar (a loja e a página da sacola mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
@@ -95,12 +119,17 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   // a vitrine fechada (06/11/2026): nada entra nem aumenta na sacola (as telas também desligam os botões)
   const { aberta } = useVitrineAberta();
 
-  // Ao conhecer o catálogo, as linhas de produtos esgotados saem da sacola guardada.
+  // Ao conhecer o catálogo, as linhas de produtos esgotados saem da sacola guardada; também as de um peso que o
+  // produto não oferece mais (ou sem peso, num produto que agora é por peso), com o mesmo aviso.
   useEffect(() => {
     if (!produtos.data) return;
-    const esgotados = new Set(produtos.data.filter((p) => !estaAVenda(p)).map((p) => p.id));
-    if (!linhas.some((l) => esgotados.has(l.produtoId))) return;
-    setLinhas(linhas.filter((l) => !esgotados.has(l.produtoId)));
+    const catalogo = produtos.data;
+    const sai = (l: LinhaDaSacola) => {
+      const p = catalogo.find((x) => x.id === l.produtoId);
+      return !!p && (!estaAVenda(p) || !linhaValeParaOProduto(l, p));
+    };
+    if (!linhas.some(sai)) return;
+    setLinhas(linhas.filter((l) => !sai(l)));
     setSaiuEsgotado(true);
   }, [produtos.data, linhas]);
 
@@ -112,13 +141,15 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
     }
   }, [linhas]);
 
-  // Um produto tem uma só linha: a quantidade nova substitui, quantidade 0 remove.
-  const definir = useCallback((produtoId: string, quantidade: number) => {
+  // Um produto (e um peso, no produto por peso) tem uma só linha: a quantidade nova substitui, quantidade 0 remove
+  // (0 sem peso remove todas as linhas do produto: é o que a saída dos esgotados usa).
+  const definir = useCallback((produtoId: string, quantidade: number, pesoEscolhido?: PesoDeVenda) => {
     setLinhas((atual) => {
-      if (!(quantidade > 0)) return atual.filter((l) => l.produtoId !== produtoId);
-      const nova: LinhaDaSacola = { produtoId, modo: 'unidades', quantidade };
-      if (!atual.some((l) => l.produtoId === produtoId)) return [...atual, nova];
-      return atual.map((l) => (l.produtoId === produtoId ? nova : l));
+      if (!(quantidade > 0))
+        return atual.filter((l) => (pesoEscolhido === undefined ? l.produtoId !== produtoId : !mesmaLinha(l, produtoId, pesoEscolhido)));
+      const nova: LinhaDaSacola = { produtoId, modo: 'unidades', quantidade, ...(pesoEscolhido !== undefined && { pesoEscolhido }) };
+      if (!atual.some((l) => mesmaLinha(l, produtoId, pesoEscolhido))) return [...atual, nova];
+      return atual.map((l) => (mesmaLinha(l, produtoId, pesoEscolhido) ? nova : l));
     });
   }, []);
   const limpar = useCallback(() => {
@@ -127,7 +158,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   }, []);
 
   const adicionar = useCallback(
-    async (produtoId: string, quantidade: number) => {
+    async (produtoId: string, quantidade: number, pesoEscolhido?: PesoDeVenda) => {
       if (!aberta) return false;
       const esgotou = (await esgotadosNoCatalogo([produtoId])).length > 0;
       if (esgotou) {
@@ -137,7 +168,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
         return false;
       }
       setEsgotouAgora(false);
-      definir(produtoId, quantidade);
+      definir(produtoId, quantidade, pesoEscolhido);
       return true;
     },
     [esgotadosNoCatalogo, definir, consultas, aberta],
@@ -200,7 +231,9 @@ export function useItensDaSacola(): {
         esgotados.push(p.id);
         continue;
       }
-      itens.push(montarItem(p, embalagens.data.find((e) => e.id === p.embalagemId), l.modo, l.quantidade));
+      // um peso que o produto não oferece mais: a sacola tira a linha (com o aviso dos esgotados) e ela não entra no total
+      if (!linhaValeParaOProduto(l, p)) continue;
+      itens.push(montarItem(p, embalagens.data.find((e) => e.id === p.embalagemId), l.modo, l.quantidade, l.pesoEscolhido));
     }
     return { itens, ...totais(itens), carregando, esgotados };
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);

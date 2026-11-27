@@ -33,12 +33,12 @@ describe('loja do cliente', () => {
     expect(screen.queryByText(/pessoa/i)).toBeNull();
   });
 
-  it('cada linha da lista tem nome, "R$ x / unidade" e o botão Adicionar', async () => {
+  it('cada linha da lista tem nome, "R$ x / un." e o botão Adicionar', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(cartao).getByRole('heading', { name: 'Torta de Limão com Merengue Tostado - 20cm' })).toBeInTheDocument();
     expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument();
-    expect(within(cartao).getByText('/ unidade')).toBeInTheDocument();
+    expect(within(cartao).getByText('/ un.')).toBeInTheDocument();
     expect(within(cartao).queryByText(/\/ pessoa/)).toBeNull();
     expect(within(cartao).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
     expect(within(cartao).queryByRole('radiogroup')).toBeNull();

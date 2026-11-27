@@ -14,6 +14,7 @@ import type { Endereco } from '@/dominio/contas';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { enderecoCompletoParaOFrete, valorQueEntraNoTotal, type FreteDoPedido, type MotivoDoFreteACombinar } from '@/dominio/frete';
 import { rotuloDaQuantidade } from '@/dominio/pedidos';
+import { rotuloDoPeso } from '@/dominio/produtos';
 import { enderecoDaMiniatura } from '@/lib/midia';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,7 @@ import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import type { EstadoDoFinalizar } from './finalizar';
 import { useCompraDeTeste } from './compra-de-teste';
 import { JanelaDeEntrar } from './janela-de-entrar';
-import { AVISO_DE_ESGOTADOS, CampoDoCupom, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useItensDaSacola, useSacola, type AvisoParaASacola } from './sacola';
+import { AVISO_DE_ESGOTADOS, CampoDoCupom, chaveDaLinha, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useItensDaSacola, useSacola, type AvisoParaASacola } from './sacola';
 import { useVitrineAberta } from './vitrine-aberta';
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
@@ -121,7 +122,7 @@ export function PaginaDaSacola() {
         {itens.map((i) => {
           const capa = produtos.data?.find((p) => p.id === i.produtoId)?.fotos?.[0];
           return (
-            <li key={i.produtoId} className="flex items-center gap-3 py-3.5">
+            <li key={chaveDaLinha(i)} className="flex items-center gap-3 py-3.5">
               <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted" aria-hidden>
                 {capa ? (
                   <img src={enderecoDaMiniatura(capa)} alt="" width={56} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -135,10 +136,11 @@ export function PaginaDaSacola() {
               </div>
               <CampoQuantidade
                 compacto
-                rotulo={emFrase(i.nome)}
+                // por peso, o peso vai no nome dos botões ("Aumentar Costela 2 kg"): cada peso é uma linha
+                rotulo={i.pesoEscolhido ? `${emFrase(i.nome)} ${rotuloDoPeso(i.pesoEscolhido)}` : emFrase(i.nome)}
                 valor={i.quantidade}
                 {...(!aberta && { max: i.quantidade })}
-                aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
+                aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n, i.pesoEscolhido) : definir(i.produtoId, n, i.pesoEscolhido))}
               />
               <p className="numeros w-24 shrink-0 text-right text-sm font-semibold">{formatarReais(i.valor)}</p>
             </li>
