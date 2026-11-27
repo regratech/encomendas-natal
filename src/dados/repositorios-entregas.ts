@@ -172,7 +172,7 @@ function paraOEntregador(p: Pedido): EntregaDoEntregador {
       },
     }),
     ...(h && { horarioParaReceber: { periodo: h.periodo, ...(h.de && { de: h.de }), ...(h.ate && { ate: h.ate }) } }),
-    itens: p.itens.map((i) => ({ nome: i.nome, modo: i.modo, quantidade: i.quantidade })),
+    itens: p.itens.map((i) => ({ nome: i.nome, modo: i.modo, quantidade: i.quantidade, ...(i.pesoEscolhido && { pesoEscolhido: i.pesoEscolhido }) })),
   };
 }
 

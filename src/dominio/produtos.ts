@@ -18,7 +18,7 @@ export const PESOS_DE_VENDA = [500, 1000, 1500, 2000] as const;
 export type PesoDeVenda = (typeof PESOS_DE_VENDA)[number];
 
 /** O peso como o cliente lê: "500 g", "1 kg", "1,5 kg", "2 kg". */
-export function rotuloDoPeso(g: PesoDeVenda): string {
+export function rotuloDoPeso(g: number): string {
   return g < 1000 ? `${g} g` : `${String(g / 1000).replace('.', ',')} kg`;
 }
 

@@ -16,6 +16,7 @@ import { chaveDoIngrediente, estadoDoIngrediente, origemDoPedido, origemDoProdut
 import { normalizarNome, porUnidade } from '@/dominio/custos';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { rotuloDoPeso } from '@/dominio/produtos';
 import {
   entraNaProducao,
   ingredientesDoPedido,
@@ -43,9 +44,11 @@ export const TABELA = {
 };
 
 /** "2 unidades · 20 pessoas" (o que houver). */
-export function rotuloDasQuantidades(l: Pick<ProdutoDaProducao, 'unidades' | 'pessoas'>): string {
+export function rotuloDasQuantidades(l: Pick<ProdutoDaProducao, 'unidades' | 'pessoas'> & { gramas?: number }): string {
   const partes = [];
   if (l.unidades) partes.push(rotuloDaQuantidade({ modo: 'unidades', quantidade: l.unidades }));
+  // o que foi vendido por peso (relatório): o total em kg, não em unidades de produção
+  if (l.gramas) partes.push(rotuloDoPeso(l.gramas));
   if (l.pessoas) partes.push(rotuloDaQuantidade({ modo: 'pessoas', quantidade: l.pessoas }));
   return emFrase(partes.join(' · '));
 }
