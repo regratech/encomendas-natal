@@ -12,7 +12,7 @@ import { useRepositorios } from '@/dados/contexto';
 import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
 import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
 import { MENSAGEM_SEM_CONTA, tarefaAberta } from '@/dominio/tarefas';
-import type { EtapaDaComanda, ItemDaComanda, SituacaoDaEtapa } from '@/dominio/comandas';
+import { pesosDoPedidoNaComanda, type EtapaDaComanda, type ItemDaComanda, type SituacaoDaEtapa } from '@/dominio/comandas';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { SeloDeTeste } from '@/componentes/selo-de-teste';
 import { rotuloDoHorario } from '@/dominio/recebimento';
@@ -177,6 +177,7 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
             {c.itens.map((i) => (
               <span key={i.produtoId} className="numeros break-words">
                 <span className="font-semibold">{i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`}</span> {emFrase(i.nome)}
+                {pesosDoPedidoNaComanda(i)}
               </span>
             ))}
           </span>
@@ -343,6 +344,7 @@ function ItemDaComandaAberta({ pedidoId, item, modo, aoAbrir }: { pedidoId: stri
           <h2 className={cn('break-words font-titulo font-semibold leading-tight', grande ? 'text-2xl' : 'text-xl')}>{emFrase(item.nome)}</h2>
           <p className="numeros mt-0.5 text-sm text-muted-foreground">
             {item.unidades > 0 ? rotuloDasUnidades(item.unidades) : `${item.pessoas} pessoas`}
+            {item.unidades > 0 && pesosDoPedidoNaComanda(item)}
             {item.unidades > 0 && feitas.length > 0 && ` · ${feitas.length === 1 ? 'Feito de uma vez' : `Feito em ${feitas.length} etapas, uma depois da outra`}`}
           </p>
         </div>

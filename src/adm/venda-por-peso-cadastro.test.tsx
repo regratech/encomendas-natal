@@ -138,4 +138,27 @@ describe('ADM: produto por unidade ou por peso', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pernil Assado' })).toBeNull());
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  // revisão final (27/11/2026): na lista do ADM, o preço do produto por peso é o do kg e diz isso
+  it('a lista de produtos mostra "R$ 288,00 / kg" no produto por peso; o por unidade fica sem unidade', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const torta = (await repos.produtos.listar()).find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
+    await repos.produtos.salvar({ ...torta, vendaPorPeso: { pesos: [1000] }, modoDePreco: 'informado', precoInformado: 288 });
+    await abrirProdutos();
+    expect(screen.getByRole('button', { name: /Torta Mousse de Alho Poró/ })).toHaveTextContent(/R\$\s288,00 \/ kg/);
+    expect(screen.getByRole('button', { name: /Beef Wellington/ })).not.toHaveTextContent('/ kg');
+  });
+
+  // da prévia (27/11/2026): o "Valor calculado" é o preço de uma unidade pela receita e confundia no produto por peso
+  it('"Por peso" esconde a linha "Valor calculado"; voltar a "Por unidade" a mostra de novo', async () => {
+    const { u, janela } = await abrirNovo();
+    await u.click(within(janela).getByRole('radio', { name: /Preço calculado/ }));
+    await u.selectOptions(within(janela).getByLabelText('Receita'), 'torta-mousse-de-alho-poro');
+    await u.type(within(janela).getByLabelText('% de venda'), '40');
+    expect(within(janela).getByText(/Valor calculado:/)).toBeInTheDocument();
+    await u.click(within(janela).getByRole('radio', { name: 'Por peso' }));
+    expect(within(janela).queryByText(/Valor calculado:/)).toBeNull();
+    await u.click(within(janela).getByRole('radio', { name: 'Por unidade' }));
+    expect(within(janela).getByText(/Valor calculado:/)).toBeInTheDocument();
+  });
 });

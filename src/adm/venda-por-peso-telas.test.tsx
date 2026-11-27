@@ -64,6 +64,30 @@ describe('item por peso nas telas da equipe (2 × 1 kg)', () => {
     expect(await screen.findByText('2 × 1 kg')).toBeInTheDocument();
   });
 
+  // revisão final (27/11/2026): a chave das linhas era produto + modo e repetia com dois pesos do mesmo produto
+  it('dois pesos do mesmo produto no pedido: o detalhe e a comanda mostram cada um na sua linha, sem chave repetida', async () => {
+    const avisos = vi.spyOn(console, 'error');
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar({
+      itens: [
+        { ...LIMAO, modo: 'unidades', quantidade: 2, pesoEscolhido: 1000, precoAplicado: 200, valor: 400 },
+        { ...LIMAO, modo: 'unidades', quantidade: 1, pesoEscolhido: 500, precoAplicado: 100, valor: 100 },
+      ],
+      subtotal: 500,
+      total: 500,
+    });
+    const { unmount } = renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('2 × 1 kg')).toBeInTheDocument();
+    expect(screen.getByText('1 × 500 g')).toBeInTheDocument();
+    unmount();
+    renderizarApp(`/adm/pedidos/${pedido.id}/comanda`, { repositorios: repos });
+    const comanda = await screen.findByRole('article', { name: 'Comanda' });
+    expect(within(comanda).getByText('2 × 1 kg')).toBeInTheDocument();
+    expect(within(comanda).getByText('1 × 500 g')).toBeInTheDocument();
+    expect(avisos.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+  });
+
   it('a Ordem de produção mostra "2 × 1 kg" e conta 4 unidades de 500 g; a Lista de compras (Por item) conta as mesmas 4', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();

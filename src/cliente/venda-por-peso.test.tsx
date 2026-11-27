@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
+import { criarRepositoriosLocais, ErroForaDeVenda, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ItemDoPedido } from '@/dominio/pedidos';
 import { cabeNoCelular } from '../../testes/celular';
 import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
@@ -209,6 +209,46 @@ describe('vitrine: produto por peso', () => {
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.itens).toEqual([expect.objectContaining({ produtoId: TORTA, modo: 'unidades', quantidade: 2, pesoEscolhido: 2000, precoAplicado: 576, valor: 1152 })]);
     expect(pedido.total).toBe(1152);
+  }, 30_000);
+
+  // revisão final (27/11/2026): o peso sai do produto entre a lista e o Finalizar; o servidor recusa (409, produto
+  // indisponível) e a sacola tira só a linha daquele peso, com o aviso de hoje
+  it('o peso que saiu do produto antes de confirmar: o servidor recusa e a sacola tira a linha com o aviso de hoje', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar({ conta: true });
+    guardarSacola([
+      { produtoId: TORTA, modo: 'unidades', quantidade: 2, pesoEscolhido: 2000 },
+      { produtoId: TORTA, modo: 'unidades', quantidade: 1, pesoEscolhido: 1000 },
+    ]);
+    // como o servidor: o peso que o produto de agora não oferece é recusado como produto indisponível
+    const criar = repos.pedidos.criar;
+    repos.pedidos.criar = async (novo) => {
+      const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
+      if (novo.itens.some((i) => i.pesoEscolhido !== undefined && !torta.vendaPorPeso!.pesos.includes(i.pesoEscolhido))) throw new ErroForaDeVenda();
+      return criar(novo);
+    };
+    renderizarApp('/finalizar', { repositorios: repos });
+    expect(await screen.findAllByText('2 × 2 kg')).not.toHaveLength(0);
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário para receber o pedido'), 'Manhã');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await anexarComprovanteNoFinalizar(u, 'pix.png');
+    // o ADM tira o 2 kg enquanto o cliente pagava
+    const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
+    await repos.produtos.salvar({ ...torta, vendaPorPeso: { pesos: [1000] } });
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+
+    expect(await screen.findByText(AVISO_DE_ESGOTADOS)).toBeInTheDocument();
+    await waitFor(() => expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1, pesoEscolhido: 1000 }]));
+    expect(await repos.pedidos.listar()).toEqual([]);
+    expect(screen.queryByText('2 × 2 kg')).toBeNull();
   }, 30_000);
 
   it('a confirmação e o pedido em Meus pedidos mostram cada peso na sua linha', async () => {

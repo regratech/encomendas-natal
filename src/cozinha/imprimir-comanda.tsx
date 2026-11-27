@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Seletor } from '@/componentes/ui/seletor';
 import type { ComandaDaCozinha } from '@/dados/repositorios-cozinha';
 import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
+import { pesosDoPedidoNaComanda } from '@/dominio/comandas';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { emFrase } from '@/lib/titulo';
@@ -98,6 +99,7 @@ export function ComandaImpressa({ comanda: c, largura, impressaEm }: { comanda: 
             <div key={i.produtoId} style={{ marginTop: '1.5mm' }}>
               <p style={{ fontWeight: 700, margin: 0 }}>
                 {i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`} {emFrase(i.nome)}
+                {pesosDoPedidoNaComanda(i)}
               </p>
               {i.unidades > 0 && etapas.length > 0 && (
                 <ol style={{ margin: '0.5mm 0 0', paddingLeft: '1.4em' }}>

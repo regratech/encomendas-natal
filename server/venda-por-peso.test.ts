@@ -8,8 +8,9 @@ import type { Conta } from '@/dados/repositorios';
 import { criarRepositoriosRemotos } from '@/dados/remotos';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import type { Endereco } from '@/dominio/contas';
-import type { Pedido } from '@/dominio/pedidos';
-import type { Produto } from '@/dominio/produtos';
+import { montarItem, type Pedido } from '@/dominio/pedidos';
+import type { Embalagem, Produto } from '@/dominio/produtos';
+import { linhaValeParaOProduto, type LinhaDaSacola } from '@/cliente/sacola';
 import { criarAppDeTeste } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarArmazenamento } from './armazenamento';
@@ -45,7 +46,7 @@ async function cenario() {
   await repos.produtos.salvar({ ...SEM_PRECO, ...base, modoDePreco: 'calculado', precoInformado: undefined, vendaPorPeso: { pesos: [1000] } });
   const ana = navegador(app);
   ((await (await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' })).json()) as { cliente: Conta }).cliente;
-  return { ana, repos };
+  return { app, ana, repos };
 }
 
 const recusado = async (resposta: Response) => {
@@ -99,5 +100,33 @@ describe('venda por peso no servidor (26/11/2026)', () => {
     const { ana, repos } = await cenario();
     await recusado(await ana.chamar('pedidos', 'criar', pedido([item(POR_UNIDADE), item(POR_PESO, { pesoEscolhido: 1500 })])));
     expect(await repos.pedidos.listar()).toHaveLength(0);
+  });
+
+  // revisão final (27/11/2026): a projeção da vitrine (`produtoDaVitrine`) deixava `vendaPorPeso` de fora, e fora do ADM
+  // o produto por peso aparecia "/ un." e o pedido voltava 409
+  it('produtos.listar leva o "Por peso" e o preço do kg ao visitante sem conta e ao cliente com conta', async () => {
+    const { app, ana } = await cenario();
+    const visitante = navegador(app);
+    for (const quem of [visitante, ana]) {
+      const lista = await resultado<Produto[]>(quem.chamar('produtos', 'listar'));
+      const porPeso = lista.find((p) => p.id === POR_PESO.id)!;
+      expect(porPeso).toMatchObject({ vendaPorPeso: { pesos: [500, 1000, 2000] }, modoDePreco: 'informado', precoInformado: 288 });
+      expect(lista.find((p) => p.id === POR_UNIDADE.id)).not.toHaveProperty('vendaPorPeso');
+    }
+  });
+
+  it('a compra inteira pelo servidor: lista, monta o item como a sacola e grava 2 × 1 kg', async () => {
+    const { ana } = await cenario();
+    const lista = await resultado<Produto[]>(ana.chamar('produtos', 'listar'));
+    const embalagens = await resultado<Embalagem[]>(ana.chamar('embalagens', 'listar'));
+    const linha: LinhaDaSacola = { produtoId: POR_PESO.id, modo: 'unidades', quantidade: 2, pesoEscolhido: 1000 };
+    const p = lista.find((x) => x.id === linha.produtoId)!;
+    // a sacola só monta a linha que combina com o produto que a loja recebeu
+    expect(linhaValeParaOProduto(linha, p)).toBe(true);
+    const montado = montarItem(p, embalagens.find((e) => e.id === p.embalagemId), linha.modo, linha.quantidade, linha.pesoEscolhido);
+    expect(montado).toMatchObject({ precoAplicado: 288, valor: 576 });
+    const feito = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido([{ ...montado }])));
+    expect(feito.itens[0]).toMatchObject({ produtoId: POR_PESO.id, quantidade: 2, pesoEscolhido: 1000, precoAplicado: 288, valor: 576 });
+    expect(feito.subtotal).toBe(576);
   });
 });

@@ -9,7 +9,7 @@ import { custoDoProduto, type TabelaDePrecos } from './custos';
 import type { Cadastro } from './fichas';
 import type { Pedido } from './pedidos';
 import { precoDeVenda } from './precificacao';
-import { disponibilidadeDe, fotosDaVitrine, videoDaVitrine, type Embalagem, type Midia, type Produto, type Receita } from './produtos';
+import { disponibilidadeDe, fotosDaVitrine, pesosDe, videoDaVitrine, vendidoPorPeso, type Embalagem, type Midia, type Produto, type Receita } from './produtos';
 
 /** Os insumos e os preparos prontos: o custo das receitas dos produtos cadastrados à mão sai deles. */
 export type EstoqueDoCusto = Pick<Cadastro, 'insumos' | 'preparos'>;
@@ -50,6 +50,8 @@ export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], preco
     ...(p.pesoOuQuantidade !== undefined && { pesoOuQuantidade: p.pesoOuQuantidade }),
     ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
     ...(p.unidadeDeVenda !== undefined && { unidadeDeVenda: p.unidadeDeVenda }),
+    // a venda por peso (26/11/2026): os pesos à venda; o preço (o do kg digitado) já vem em `precoInformado`
+    ...(vendidoPorPeso(p) && { vendaPorPeso: { pesos: pesosDe(p) } }),
     unidade: p.unidade,
     porPax: 0,
     pesoUnitario: 0,
