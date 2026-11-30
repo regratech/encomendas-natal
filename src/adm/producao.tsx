@@ -28,6 +28,7 @@ import {
   type ProdutoDaProducao,
   type ProdutoDoPedido,
 } from '@/dominio/producao';
+import { pesosDoPedidoNaComanda } from '@/dominio/comandas';
 import { AREAS } from '@/dominio/permissoes';
 import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -369,6 +370,7 @@ function BlocoDoItem({
         </span>
         <span className="numeros min-w-0 break-words">
           {emFrase(item.nome)} · {rotuloDoBloco(item)}
+          {item.unidades > 0 && pesosDoPedidoNaComanda(item)}
         </span>
       </h3>
       <p className="numeros mb-3 break-words text-[13px] text-muted-foreground">{rotuloDosPedidos(item)}</p>

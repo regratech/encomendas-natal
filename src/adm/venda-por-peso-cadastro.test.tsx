@@ -162,3 +162,49 @@ describe('ADM: produto por unidade ou por peso', () => {
     expect(within(janela).getByText(/Valor calculado:/)).toBeInTheDocument();
   });
 });
+
+// pedido da dona (30/11/2026): por peso, "Custo e margem" e "Valor sugerido de venda" (números por unidade) somem
+describe('ADM: produto da planilha por peso esconde custo, margem e valor sugerido', () => {
+  it('na janela: "Por peso" esconde as duas e "Por unidade" as traz de volta; os outros blocos ficam', async () => {
+    const { u } = await abrirProdutos();
+    await u.click(screen.getByRole('button', { name: /Torta Mousse de Alho Poró/ }));
+    const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
+    expect(within(janela).getByRole('region', { name: 'Custo e margem' })).toBeInTheDocument();
+    expect(within(janela).getByText('Valor sugerido de venda')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('radio', { name: 'Por peso' }));
+    expect(within(janela).queryByRole('region', { name: 'Custo e margem' })).toBeNull();
+    expect(within(janela).queryByText('Valor sugerido de venda')).toBeNull();
+    expect(within(janela).getByRole('region', { name: 'Quantidades' })).toBeInTheDocument();
+    expect(within(janela).getByRole('region', { name: 'Venda' })).toBeInTheDocument();
+    await u.click(within(janela).getByRole('radio', { name: 'Por unidade' }));
+    expect(within(janela).getByRole('region', { name: 'Custo e margem' })).toBeInTheDocument();
+    expect(within(janela).getByText('Valor sugerido de venda')).toBeInTheDocument();
+  });
+
+  it('na página do produto: por peso some, por unidade continua', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const torta = (await repos.produtos.listar()).find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
+    await repos.produtos.salvar({ ...torta, vendaPorPeso: { pesos: [1000] }, modoDePreco: 'informado', precoInformado: 288 });
+    renderizarApp(`/adm/produtos/${torta.id}`, { repositorios: repos });
+    const u = userEvent.setup();
+    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    await screen.findByText('Peso da receita');
+    expect(screen.queryByText('Custo e margem')).toBeNull();
+    expect(screen.queryByText('Valor sugerido de venda')).toBeNull();
+    expect(screen.getByText('Valor total unitário')).toBeInTheDocument();
+  });
+
+  it('na página do produto por unidade: as duas aparecem', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const torta = (await repos.produtos.listar()).find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
+    renderizarApp(`/adm/produtos/${torta.id}`, { repositorios: repos });
+    const u = userEvent.setup();
+    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText('Custo e margem')).toBeInTheDocument();
+    expect(screen.getByText('Valor sugerido de venda')).toBeInTheDocument();
+  });
+});

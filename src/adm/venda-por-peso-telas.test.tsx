@@ -17,13 +17,13 @@ const SENHA = 'entrega1';
 beforeEach(() => vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 20, 10)));
 afterEach(() => vi.restoreAllMocks());
 
-async function preparar(extra: Partial<NovoPedido> = {}) {
-  const repos = criarRepositoriosLocais(localStorage);
+async function preparar(extra: Partial<NovoPedido> = {}, repositorios?: Repositorios) {
+  const repos = repositorios ?? criarRepositoriosLocais(localStorage);
   const torta = (await repos.produtos.listar()).find((p) => p.id === LIMAO.produtoId)!;
   await repos.produtos.salvar({ ...torta, vendaPorPeso: { pesos: [500, 1000] }, modoDePreco: 'informado', precoInformado: 200 });
-  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  const contaId = repositorios ? (await repos.pedidos.listar())[0].contaId : (await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' })).id;
   const pedido = await repos.pedidos.criar({
-    contaId: conta.id,
+    contaId,
     itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, pesoEscolhido: 1000, precoAplicado: 200, valor: 400 }],
     subtotal: 400,
     total: 400,
@@ -106,6 +106,27 @@ describe('item por peso nas telas da equipe (2 × 1 kg)', () => {
     await entrarNoAdm(u);
     const item = within(await screen.findByRole('listitem', { name: LIMAO.nome }));
     expect(item.getByText(/4 unidades/)).toBeInTheDocument();
+    expect(item.getByText(/4 unidades \(2 × 1 kg\)/)).toBeInTheDocument();
+  });
+
+  it('"Por item" com dois pedidos lista cada linha pedida; produto por unidade fica sem parênteses', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    await preparar({
+      itens: [
+        { ...LIMAO, modo: 'unidades', quantidade: 1, pesoEscolhido: 500, precoAplicado: 100, valor: 100 },
+        { produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 2, precoAplicado: 10, valor: 20 },
+      ],
+      subtotal: 120,
+      total: 120,
+    }, repos);
+    renderizarApp('/adm/producao?visao=item', { repositorios: repos });
+    await entrarNoAdm(u);
+    const item = within(await screen.findByRole('listitem', { name: LIMAO.nome }));
+    expect(item.getByText(/5 unidades \(2 × 1 kg, 1 × 500 g\)/)).toBeInTheDocument();
+    const alho = within(await screen.findByRole('listitem', { name: 'Torta Mousse de Alho Poró' }));
+    expect(alho.getByText(/2 unidades/)).toBeInTheDocument();
+    expect(alho.getByText(/2 unidades/).textContent).not.toContain('(');
   });
 
   it('o relatório soma o valor e mostra a quantidade em kg', async () => {
