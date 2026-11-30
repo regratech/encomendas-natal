@@ -330,6 +330,10 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'compras.listar': { leitura: comoAdm('compras', 'listar') },
   'compras.faltas': { leitura: comoAdm('compras', 'faltas') },
   'tarefas.listar': { leitura: comoAdm('tarefas', 'listar') },
+  // Regra+ parte 5 (26/11/2026): as telas de receitas, insumos e preparos também leem o histórico do estoque e os usos de
+  // um insumo; receitas, preços, categorias e fornecedores já têm a regra de leitura na linha deles. Gravar segue só do ADM
+  'estoque.movimentacoes': { leitura: comoAdm('estoque', 'movimentacoes') },
+  'insumos.usos': { leitura: comoAdm('insumos', 'usos') },
 };
 
 /**
