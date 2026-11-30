@@ -61,12 +61,11 @@ preço certo de cada peso, sem fazer conta à mão.
   - O produto ganha `vendaPorPeso?: { pesos: (500 | 1000 | 1500 | 2000)[] }` (gramas); ausente = por unidade.
   - O item do pedido por peso guarda o peso escolhido em gramas (`pesoEscolhido`), a quantidade de porções e o preço
     aplicado daquele peso; `valor = precoAplicado × quantidade`.
-  - Para a produção, o item por peso vira o equivalente em unidades do produto pelo peso: `pesoTotal ÷ pesoUnitario`
-    quando o produto tem `pesoUnitario`; o produto por peso precisa ter o peso da unidade cadastrado (ou a conta usa
-    1 kg como unidade — o construtor escolhe a que mantém as contas de hoje, e diz qual).
   - Preço do kg (decisão da dona, 26/11): é sempre o preço digitado (modo informado); o cadastro "Por peso" usa o preço informado como preço do kg. A embalagem (decisão da dona, 26/11): não soma — o preço digitado já é final, como em todo preço informado; o preço de cada peso é `preço do kg × gramas ÷ 1000`, arredondado em centavos, e o "R$ X / kg" do cartão é o que se paga por 1 kg.
-  - Produção: o item por peso conta pelo peso total em gramas; o equivalente em unidades é `gramas ÷ pesoUnitario`, e
-    o cadastro "Por peso" exige o peso da unidade (como o produto com receita já exige) — sem ele, não vai para a vitrine.
+  - Produção (27/11): o produto por peso é produzido em porções de 500 g — cada 500 g pedido é 1 unidade para a
+    cozinha, e a receita rende 500 g por unidade (`gramasPorUnidadeDeProducao`); 2 × 1 kg = 4 unidades. Não exige o
+    peso da unidade. A cozinha mostra ao lado o que foi pedido: "4 × Costela (2 × 1 kg)". Item antigo de um produto que
+    mudou de jeito de vender é arredondado para cima.
   - Só o modo "unidades" vale para o produto por peso (o modo "pessoas" é de pedidos antigos).
   - Na sacola, o mesmo produto no mesmo peso soma na mesma linha; pesos diferentes são linhas diferentes.
   - "Pedido mínimo de …" é só o rótulo do menor peso liberado (ele sempre pode ser escolhido); não é uma trava.
