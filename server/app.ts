@@ -1871,6 +1871,23 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (buffetDoPedido(c).id === FONTE_DOS_MODELOS) return c.json({ erro: MENSAGEM_SO_NOS_OUTROS_BUFFETS, acesso: true }, 403);
     return undefined;
   }
+  /**
+   * Regra+ parte 6 (02/12/2026): ver um modelo (o produto, a receita, as fotos). O administrador, como sempre, e o membro
+   * de leitura do Regra+, na loja ligada a ele. Só para as rotas de ler: as que gravam ficam com `doAdmDeOutroBuffet`.
+   */
+  async function doAdmOuDaLeitura(c: Context): Promise<Response | undefined> {
+    const quem = await quemPede(c);
+    if (!quem.adm && !quem.leitura) return recusar(c, quem);
+    if (buffetDoPedido(c).id === FONTE_DOS_MODELOS) return c.json({ erro: MENSAGEM_SO_NOS_OUTROS_BUFFETS, acesso: true }, 403);
+    return undefined;
+  }
+  /**
+   * `?endereco=1` nas rotas de arquivo (02/12/2026): em vez do arquivo, o endereço assinado em JSON, para o `<video>` do
+   * Regra+ tocar aos pedaços (ele não manda o token). `null`: a fonte não assina e o arquivo sai pela própria API. Só
+   * depois das conferências da rota.
+   */
+  const pedeOEndereco = (c: Context) => c.req.query('endereco') === '1';
+  const responderEndereco = (c: Context, url: string | null) => c.json({ url }, 200, { 'Cache-Control': 'private, no-store' });
   const idsDoCorpo = (corpo: Record<string, unknown>) => (Array.isArray(corpo.ids) ? [...new Set(corpo.ids.filter((p): p is string => typeof p === 'string'))] : []);
 
   app.get('/api/produtos-festasalva', async (c) => {
@@ -1904,11 +1921,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // -------------------------------------------------------------------------------------------------------------------
   // A caixa de entrada do ADM (09/11/2026): o sino no topo. Ler e marcar como lido: só o administrador do buffet do
-  // endereço (a marca de lido é do buffet). Escrever um aviso para os buffets: só a administradora da plataforma, no Regra 3.
+  // endereço (a marca de lido é do buffet); o membro de leitura do Regra+ só lê (02/12/2026). Escrever um aviso
+  // para os buffets: só a administradora da plataforma, no Regra 3.
 
   app.get('/api/caixa-de-entrada', async (c) => {
     const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
+    if (!quem.adm && !quem.leitura) return recusar(c, quem);
     try {
       return c.json(await lerCaixaDeEntrada(fonte, buffetDoPedido(c).id, execucaoDo(c)));
     } catch (erro) {
@@ -1998,13 +2016,13 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * Um anexo (foto, vídeo ou PDF) de um aviso (11/11/2026): só o administrador da loja a quem o aviso vale (pela lista do
-   * aviso; o id do anexo precisa estar nele) e, no Regra 3, a administradora da plataforma (os avisos enviados). O vídeo
-   * sai aos pedaços (`Range`), para tocar na hora; o PDF, para baixar.
+   * Um anexo (foto, vídeo ou PDF) de um aviso (11/11/2026): só o administrador (e, desde 02/12/2026, o membro de leitura
+   * do Regra+) da loja a quem o aviso vale (pela lista do aviso; o id do anexo precisa estar nele) e, no
+   * Regra 3, a administradora da plataforma (os avisos enviados). O vídeo sai aos pedaços (`Range`), para tocar na hora; o PDF, para baixar.
    */
   app.get('/api/caixa-de-entrada/anexos/:aviso/:anexo', async (c) => {
     const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
+    if (!quem.adm && !quem.leitura) return recusar(c, quem);
     const buffetId = buffetDoPedido(c).id;
     const todos = buffetId === REGRA_3 && (await ehAdministradorDaPlataforma(c, quem.lidas.adm));
     const anexo = await anexoParaBaixar(fonte, buffetId, c.req.param('aviso'), c.req.param('anexo'), todos);
@@ -2014,9 +2032,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (fonte.enderecoDoArquivo) {
       const endereco = await fonte.enderecoDoArquivo(REGRA_3, chave);
       if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      if (pedeOEndereco(c)) return responderEndereco(c, endereco);
       c.header('Cache-Control', cache);
       return c.redirect(endereco, 302);
     }
+    if (pedeOEndereco(c)) return responderEndereco(c, null);
     const texto = await lerAnexo(fonte, anexo.id);
     const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
     const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
@@ -2135,7 +2155,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   app.get('/api/nossos-modelos', async (c) => {
     const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
+    if (!quem.adm && !quem.leitura) return recusar(c, quem);
     try {
       return c.json(await nossosModelos(fonte, buffetDoPedido(c).id));
     } catch (erro) {
@@ -2284,10 +2304,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   /**
    * Abrir produtos e receitas ao clicar (pedido da dona de 11/11/2026): o produto e a receita do Festa salva que a loja
    * ainda não copiou, inteiros e só para ler, e as fotos e os vídeos do produto. Só o administrador de outra loja (no Regra
-   * 3 os itens são dele e abrem pelas telas de sempre), e só o que o Regra 3 oferece (o servidor confere).
+   * 3 os itens são dele e abrem pelas telas de sempre) ou o membro de leitura dela no Regra+ (02/12/2026), e só o que o
+   * Regra 3 oferece (o servidor confere).
    */
   app.get('/api/nossos-modelos/produtos/:id', async (c) => {
-    const recusa = await doAdmDeOutroBuffet(c);
+    const recusa = await doAdmOuDaLeitura(c);
     if (recusa) return recusa;
     try {
       return c.json({ produto: await produtoParaVer(fonte, buffetDoPedido(c).id, c.req.param('id')) });
@@ -2298,7 +2319,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   app.get('/api/nossos-modelos/receitas/:id', async (c) => {
-    const recusa = await doAdmDeOutroBuffet(c);
+    const recusa = await doAdmOuDaLeitura(c);
     if (recusa) return recusa;
     try {
       return c.json({ receita: await receitaParaVer(fonte, buffetDoPedido(c).id, c.req.param('id')) });
@@ -2310,16 +2331,18 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // a foto ou o vídeo do produto do Festa salva: só o arquivo do produto pedido, e só de produto oferecido
   app.get('/api/nossos-modelos/midia/:produto/:midia', async (c) => {
-    const recusa = await doAdmDeOutroBuffet(c);
+    const recusa = await doAdmOuDaLeitura(c);
     if (recusa) return recusa;
     const arquivo = await arquivoDoModelo(fonte, c.req.param('produto'), c.req.param('midia'));
     if (!arquivo) return c.json({ erro: 'Arquivo não encontrado' }, 404);
     if (fonte.enderecoDoArquivo) {
       const endereco = await fonte.enderecoDoArquivo(FONTE_DOS_MODELOS, arquivo.chave);
       if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      if (pedeOEndereco(c)) return responderEndereco(c, endereco);
       c.header('Cache-Control', 'private, max-age=300');
       return c.redirect(endereco, 302);
     }
+    if (pedeOEndereco(c)) return responderEndereco(c, null);
     const texto = await arquivo.ler();
     const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
     const achado = /^data:((?:image|video)\/[a-z0-9.+-]+);base64,/.exec(conteudo.slice(0, 200));
