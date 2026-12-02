@@ -85,7 +85,7 @@ type ComSaldo = { id: string; saldo: number };
 async function primeiroInsumo(fonte: FonteDeDados) {
   const chaves = chavesPrevistas('insumos', 'salvar', []);
   const insumo = await noBuffet(fonte, LOJA_A, chaves, (r) =>
-    r.insumos.salvar({ nome: 'Farinha de teste', categoria: '', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1 }),
+    r.insumos.salvar({ nome: 'Farinha de teste', categoria: '', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' }),
   );
   return { id: insumo.id };
 }
