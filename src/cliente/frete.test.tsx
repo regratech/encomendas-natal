@@ -177,6 +177,18 @@ describe('Configurações › Frete: tabela do sistema travada ou frete próprio
     await waitFor(async () => expect(await repos.frete.obter()).toMatchObject({ modo: 'proprio', valorProprio: 20.5 }));
   });
 
+  it.each([
+    ['1.000,00', 1000],
+    ['12.50', 12.5],
+  ])('frete próprio: "%s" grava %d', async (texto, valor) => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    await u.click(await screen.findByRole('radio', { name: 'Frete próprio (valor fixo)' }));
+    await u.type(screen.getByLabelText('Valor do frete'), texto);
+    await u.click(screen.getByRole('button', { name: 'Salvar frete' }));
+    await waitFor(async () => expect(await repos.frete.obter()).toMatchObject({ modo: 'proprio', valorProprio: valor }));
+  });
+
   it('Endereço de saída das entregas: o de retirada em uma linha, com o link para a aba Retirada', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });

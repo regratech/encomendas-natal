@@ -9,7 +9,6 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ENDERECO_VAZIO, formatarEndereco, type Endereco } from '@/dominio/contas';
-import { lerNumero } from '@/dominio/dinheiro';
 import {
   enderecoCompletoParaOFrete,
   errosDaConfiguracaoDoFrete,
@@ -19,6 +18,7 @@ import {
   type ModoDoFrete,
 } from '@/dominio/frete';
 import { cn } from '@/lib/utils';
+import { lerValor } from './ler-valor';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from './secao-de-configuracao';
 
 const emTexto = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
@@ -85,7 +85,7 @@ export function SecaoFrete() {
   function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
-    const valor = lerNumero(valorProprio);
+    const valor = lerValor(valorProprio);
     const c: ConfiguracaoDoFrete = {
       ...REGRA_PADRAO_DO_FRETE,
       modo,

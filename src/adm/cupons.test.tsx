@@ -115,6 +115,34 @@ describe('Configurações › Cupons de desconto (04/11/2026)', () => {
     expect((await repos.cupons.listar())[0].usos).toBe(2);
   });
 
+  /** Abre a edição de um cupom de valor fixo já guardado, com estas regras. */
+  async function editarFixo(regras: { desconto: number; pedidoMinimo?: number }) {
+    await criarRepositoriosLocais(localStorage).cupons.salvar({ id: 'c1', codigo: 'FIXO', tipo: 'valor', ativo: true, usos: 0, ...regras });
+    const { u, repos } = await abrirCupons();
+    await u.click(await screen.findByRole('button', { name: 'Editar FIXO' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'FIXO' }));
+    const salvar = async () => {
+      await u.click(janela.getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      return (await repos.cupons.listar())[0];
+    };
+    return { u, janela, salvar };
+  }
+
+  it('editar e salvar sem mexer nos valores de mil ou mais não muda o cupom ("1.000" era lido como 1)', async () => {
+    const { salvar } = await editarFixo({ desconto: 1000, pedidoMinimo: 1000 });
+    expect(await salvar()).toMatchObject({ desconto: 1000, pedidoMinimo: 1000 });
+  });
+
+  it('os milhares digitados com ponto valem: desconto, pedido mínimo e limite de usos', async () => {
+    const { u, janela, salvar } = await editarFixo({ desconto: 20 });
+    await u.clear(janela.getByLabelText('Desconto'));
+    await u.type(janela.getByLabelText('Desconto'), '1.000');
+    await u.type(janela.getByLabelText('Pedido mínimo'), '2.500,50');
+    await u.type(janela.getByLabelText('Limite de usos'), '1.000');
+    expect(await salvar()).toMatchObject({ desconto: 1000, pedidoMinimo: 2500.5, limiteDeUsos: 1000 });
+  });
+
   it('um código que já é de outro cupom (sem diferença de maiúsculas nem espaços) avisa e não grava', async () => {
     await criarRepositoriosLocais(localStorage).cupons.salvar({ id: 'c1', codigo: 'NATAL10', tipo: 'porcentagem', desconto: 10, ativo: true, usos: 0 });
     const { u, repos } = await abrirCupons();

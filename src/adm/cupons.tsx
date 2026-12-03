@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, TicketPercent } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { lerValor } from '@/adm/ler-valor';
 import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { TABELA } from '@/adm/producao';
 import { Campo } from '@/componentes/campo';
@@ -12,7 +13,7 @@ import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useRepositorios } from '@/dados/contexto';
 import { codigoRepetido, MENSAGEM_CODIGO_REPETIDO, NOME_DO_TIPO_DE_DESCONTO, normalizarCodigo, TIPOS_DE_DESCONTO, type Cupom, type TipoDeDesconto } from '@/dominio/cupons';
-import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
+import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { cn } from '@/lib/utils';
 
 const textoDoNumero = (n?: number) => (n === undefined ? '' : numeroBR(n, 2));
@@ -48,15 +49,15 @@ function FormularioDoCupom({
 
   /** A porcentagem fica em no máximo 100 (digitar acima do máximo fica no máximo). */
   const comLimite = (texto: string, t: TipoDeDesconto = tipo) => {
-    const n = lerNumero(texto);
+    const n = lerValor(texto);
     return t === 'porcentagem' && n !== null && n > 100 ? '100' : texto;
   };
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    const valor = lerNumero(desconto);
-    const minimo = pedidoMinimo.trim() ? lerNumero(pedidoMinimo) : undefined;
-    const limite = limiteDeUsos.trim() ? lerNumero(limiteDeUsos) : undefined;
+    const valor = lerValor(desconto);
+    const minimo = pedidoMinimo.trim() ? lerValor(pedidoMinimo) : undefined;
+    const limite = limiteDeUsos.trim() ? lerValor(limiteDeUsos) : undefined;
     const novos = {
       codigo: codigoRepetido(codigo, inicial?.id, guardados) ? MENSAGEM_CODIGO_REPETIDO : undefined,
       desconto: valor !== null && valor > 0 ? undefined : 'Use um valor maior que zero.',
