@@ -334,6 +334,12 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // um insumo; receitas, preços, categorias e fornecedores já têm a regra de leitura na linha deles. Gravar segue só do ADM
   'estoque.movimentacoes': { leitura: comoAdm('estoque', 'movimentacoes') },
   'insumos.usos': { leitura: comoAdm('insumos', 'usos') },
+  // Regra+ parte 7 (03/12/2026): as Configurações da loja. A configuração, a identidade, os entregadores e os veículos já
+  // respondem à leitura; a lista das contas da equipe sai sem o resumo da senha (`semSenha`). Gravar segue só do ADM
+  'frete.obter': { leitura: comoAdm('frete', 'obter') },
+  'cupons.listar': { leitura: comoAdm('cupons', 'listar') },
+  'contatoDoBuffet.obter': { leitura: comoAdm('contatoDoBuffet', 'obter') },
+  'usuarios.listar': { leitura: comoAdm('usuarios', 'listar') },
 };
 
 /**
